@@ -1225,7 +1225,7 @@ public class ServerDeploymentService
 
         // Forge/NeoForge 安装(在 server/ 内)
         string? forgeArgs = await InstallForgeIfNeededAsync(serverId, serverDir, request.core ?? "", request.java ?? "",
-            report);
+            report, server.DockerImage);
         if (!string.IsNullOrEmpty(forgeArgs))
         {
             coreForCommand = forgeArgs;

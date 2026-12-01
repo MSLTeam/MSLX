@@ -87,4 +87,38 @@ public static class ServerPropertiesPathUtils
 
         return Path.Combine(server.Base, "eula.txt");
     }
+
+    /// <summary>
+    /// 解析真实服务端工作目录相对实例根目录的路径（来自 ServerPropertiesPath 的父目录）。
+    /// 例如 "server/server.properties" -> "server"，"server.properties" -> ""。
+    /// 路径非法时返回空字符串。
+    /// </summary>
+    public static string ResolveServerDirectoryRelative(McServerInfo.ServerInfo server)
+    {
+        try
+        {
+            var relativePath = NormalizeRelativePath(server.ServerPropertiesPath);
+            var lastSlash = relativePath.LastIndexOf('/');
+            return lastSlash > 0 ? relativePath[..lastSlash] : string.Empty;
+        }
+        catch (ArgumentException)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// 解析真实服务端工作目录的完整安全路径。路径非法或实例目录不存在时回退到 server.Base。
+    /// </summary>
+    public static string ResolveServerDirectory(McServerInfo.ServerInfo server)
+    {
+        var relativeDir = ResolveServerDirectoryRelative(server);
+        if (string.IsNullOrEmpty(relativeDir))
+        {
+            return server.Base;
+        }
+
+        var check = FileUtils.GetSafePath(server.Base, relativeDir);
+        return check.IsSafe ? check.FullPath : server.Base;
+    }
 }

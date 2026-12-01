@@ -110,10 +110,19 @@ async function initInstanceInfo() {
       formData.pluginsList = '';
     }
     // 获取最新日志
+    const rawPropsPath = (res_info.mcConfig?.serverPropertiesPath || 'server.properties').trim().replace(/\\/g, '/');
+    const slashIdx = rawPropsPath.lastIndexOf('/');
+    const serverDirPrefix = slashIdx > 0 ? `${rawPropsPath.slice(0, slashIdx)}/` : '';
     try {
-      formData.logContent = await getFileContent(props.serverId, 'logs/latest.log');
+      formData.logContent = await getFileContent(props.serverId, `${serverDirPrefix}logs/latest.log`);
     } catch {
-      /* empty */
+      if (serverDirPrefix) {
+        try {
+          formData.logContent = await getFileContent(props.serverId, 'logs/latest.log');
+        } catch {
+          /* empty */
+        }
+      }
     }
   } catch (e) {
     MessagePlugin.error(e.message);

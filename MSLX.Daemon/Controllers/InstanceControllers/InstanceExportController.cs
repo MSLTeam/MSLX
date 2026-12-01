@@ -54,13 +54,36 @@ public class InstanceExportController : ControllerBase
         {
             try
             {
-                var excludes = (request.Excludes ?? []).Select(exclude => exclude switch
+                var serverDirRel = ServerPropertiesPathUtils.ResolveServerDirectoryRelative(server);
+                var excludes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var exclude in request.Excludes ?? [])
                 {
-                    "mods" => ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", "模组目录路径无效"),
-                    "plugins" => ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", "插件目录路径无效"),
-                    "world" => ServerPropertiesPathUtils.NormalizeRelativePath(server.WorldPath, "world", "地图目录路径无效"),
-                    _ => exclude
-                }).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    switch (exclude)
+                    {
+                        case "mods":
+                            excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", "模组目录路径无效"));
+                            break;
+                        case "plugins":
+                            excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", "插件目录路径无效"));
+                            break;
+                        case "world":
+                            excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.WorldPath, "world", "地图目录路径无效"));
+                            break;
+                        case "logs":
+                        case "config":
+                        case "crash-reports":
+                        case "versions":
+                            excludes.Add(exclude);
+                            if (!string.IsNullOrEmpty(serverDirRel))
+                            {
+                                excludes.Add($"{serverDirRel}/{exclude}");
+                            }
+                            break;
+                        default:
+                            excludes.Add(exclude);
+                            break;
+                    }
+                }
 
                 using var archive = ZipFile.Open(exportPath, ZipArchiveMode.Create, System.Text.Encoding.GetEncoding("GBK"));
                 var baseUri = new Uri(server.Base.TrimEnd('\\', '/') + "/");

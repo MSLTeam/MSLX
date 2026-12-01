@@ -83,6 +83,30 @@ public class ServerPropertiesPathUtilsEulaTests
         }
     }
 
+    [Theory]
+    [InlineData("server.properties", "")]
+    [InlineData("server/server.properties", "server")]
+    [InlineData(@"custom\mc\server.properties", "custom/mc")]
+    [InlineData("../evil/server.properties", "")]
+    public void ResolveServerDirectory_resolves_subdirectory_safely(string propertiesPath, string expectedRel)
+    {
+        var basePath = CreateTempDir();
+        try
+        {
+            var server = MakeServer(basePath, propertiesPath);
+            Assert.Equal(expectedRel, ServerPropertiesPathUtils.ResolveServerDirectoryRelative(server));
+
+            var expectedFull = string.IsNullOrEmpty(expectedRel)
+                ? basePath
+                : Path.GetFullPath(Path.Combine(basePath, expectedRel));
+            Assert.Equal(expectedFull, ServerPropertiesPathUtils.ResolveServerDirectory(server));
+        }
+        finally
+        {
+            Directory.Delete(basePath, true);
+        }
+    }
+
     private static string CreateTempDir()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

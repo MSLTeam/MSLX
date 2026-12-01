@@ -156,6 +156,82 @@ public sealed class PluginsAndModsPathTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task ExportMcdrExcludesSubdirLogsConfigCrashReportsAndVersions()
+    {
+        _server.ServerPropertiesPath = "server/server.properties";
+        SaveServer();
+        foreach (var file in new[]
+        {
+            "config.yml",
+            "plugins/mcdr_plugin.py",
+            "logs/MCDR.log",
+            "server/logs/latest.log",
+            "server/config/mod.toml",
+            "server/crash-reports/crash.txt",
+            "server/versions/1.21/1.21.jar",
+            "server/server.properties"
+        })
+        {
+            var full = Path.Combine(_root, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllText(full, "test");
+        }
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var manager = new BackgroundTaskManager(NullLogger<BackgroundTaskManager>.Instance, new CreationTaskTracker());
+        var controller = new InstanceExportController(cache, null!, manager) { ControllerContext = _context };
+        Assert.IsType<OkObjectResult>(controller.ExportInstance(990290, new ExportInstanceRequest
+        {
+            Excludes = ["logs", "config", "crash-reports", "versions"]
+        }));
+        var task = Assert.Single(manager.GetUserTasks("pm-path-test"));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        while (task.State is TaskState.Pending or TaskState.Running)
+            await Task.Delay(20, timeout.Token);
+        Assert.Equal(TaskState.Success, task.State);
+        ZipArchive? zip = null;
+        while (zip == null)
+        {
+            timeout.Token.ThrowIfCancellationRequested();
+            try { zip = ZipFile.OpenRead(Assert.Single(Directory.GetFiles(Path.Combine(_root, "mslx-packs"), "*.zip"))); }
+            catch (IOException) { await Task.Delay(20, timeout.Token); }
+        }
+        using (zip)
+        {
+            var entries = zip.Entries.Select(entry => entry.FullName).ToArray();
+            Assert.Contains("config.yml", entries);
+            Assert.Contains("plugins/mcdr_plugin.py", entries);
+            Assert.Contains("server/server.properties", entries);
+            Assert.DoesNotContain("logs/MCDR.log", entries);
+            Assert.DoesNotContain("server/logs/latest.log", entries);
+            Assert.DoesNotContain("server/config/mod.toml", entries);
+            Assert.DoesNotContain("server/crash-reports/crash.txt", entries);
+            Assert.DoesNotContain("server/versions/1.21/1.21.jar", entries);
+        }
+    }
+
+    [Fact]
+    public void PlayerManagerReadsAndWritesInsideMcdrServerDirectory()
+    {
+        _server.ServerPropertiesPath = "server/server.properties";
+        SaveServer();
+        var serverDir = Directory.CreateDirectory(Path.Combine(_root, "server")).FullName;
+        var uuid = "00000000-0000-0000-0000-000000000001";
+        File.WriteAllText(Path.Combine(serverDir, "usercache.json"),
+            $$"""[{"name":"Steve","uuid":"{{uuid}}","expiresOn":"2099-01-01 00:00:00 +0000"}]""");
+
+        var controller = new PlayerManagerController(null!, null!) { ControllerContext = _context };
+        Assert.IsType<OkObjectResult>(controller.AddWhitelist(990290, new AddPlayerRequest { Name = "Steve" }));
+        Assert.True(File.Exists(Path.Combine(serverDir, "whitelist.json")));
+        Assert.False(File.Exists(Path.Combine(_root, "whitelist.json")));
+
+        var history = Assert.IsType<OkObjectResult>(controller.GetHistoryPlayers(990290));
+        var payload = JObject.FromObject(history.Value!);
+        var players = payload["Data"]?["Players"]?.ToObject<List<UserCacheItem>>() ?? [];
+        Assert.Contains(players, p => p.Name == "Steve" && p.Uuid == uuid);
+    }
+
     public void Dispose()
     {
         IConfigBase.ServerList.Dispose();

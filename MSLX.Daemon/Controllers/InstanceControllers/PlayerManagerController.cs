@@ -56,8 +56,8 @@ public class PlayerManagerController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         try
         {
-            var basePath = GetServerBasePath(id);
-            var result = PlayerActivityTracker.GetHistoryData(basePath);
+            var (basePath, serverDir) = GetServerPaths(id);
+            var result = PlayerActivityTracker.GetHistoryData(basePath, serverDir);
             return Success(result);
         }
         catch (Exception e) { return Error(e.Message); }
@@ -305,8 +305,13 @@ public class PlayerManagerController : ControllerBase
 
     private string GetServerBasePath(uint id)
     {
+        return GetServerPaths(id).ServerDir;
+    }
+
+    private (string BasePath, string ServerDir) GetServerPaths(uint id)
+    {
         var server = IConfigBase.ServerList.GetServer(id) ?? throw new Exception("实例不存在");
-        return server.Base;
+        return (server.Base, ServerPropertiesPathUtils.ResolveServerDirectory(server));
     }
 
     private List<T> ReadJsonFile<T>(string filePath)
@@ -319,6 +324,11 @@ public class PlayerManagerController : ControllerBase
 
     private void WriteJsonFile<T>(string filePath, List<T> data)
     {
+        var dir = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
         var json = JsonSerializer.Serialize(data, _jsonOptions);
         System.IO.File.WriteAllText(filePath, json);
     }

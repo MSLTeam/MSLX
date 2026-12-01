@@ -615,6 +615,7 @@ const onSubmit = async () => {
     coreFileKey: formData.value.coreFileKey || null,
     args: formData.value.args || null,
     mcdr: true,
+    mcdrPython: deployMode.value === 'docker' ? 'python' : formData.value.mcdrPython,
     mcdrHandler: handlerType.value === 'manual' ? formData.value.mcdrHandler : '',
     dockerImage: javaType.value === 'docker' ? formData.value.dockerImage : undefined,
     dockerPorts: javaType.value === 'docker' ? formData.value.dockerPorts : undefined,

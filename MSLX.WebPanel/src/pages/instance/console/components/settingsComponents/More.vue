@@ -42,6 +42,12 @@ let initialCropX = 0;
 let initialCropY = 0;
 let initialCropSize = 0;
 
+const getServerDir = () => {
+  const raw = (instanceInfo.value?.mcConfig?.serverPropertiesPath || 'server.properties').trim().replace(/\\/g, '/');
+  const idx = raw.lastIndexOf('/');
+  return idx > 0 ? raw.slice(0, idx) : '';
+};
+
 // --- 获取当前图标 ---
 const fetchCurrentIcon = async () => {
   if (!isCurrent()) return;
@@ -49,7 +55,13 @@ const fetchCurrentIcon = async () => {
   errorMsg.value = '';
 
   try {
-    const blobData = await downloadFileStream(instanceId, 'server-icon.png');
+    if (!instanceInfo.value) {
+      await fetchInstanceInfo();
+      if (!isCurrent()) return;
+    }
+    const serverDir = getServerDir();
+    const iconRelPath = serverDir ? `${serverDir}/server-icon.png` : 'server-icon.png';
+    const blobData = await downloadFileStream(instanceId, iconRelPath);
     const blob = (blobData as any).data || blobData;
 
     if (blob instanceof Blob) {
@@ -209,7 +221,7 @@ const confirmCropAndUpload = async () => {
 
     //  server-icon.png
     if (!isCurrent()) return;
-    await saveUploadedFile(instanceId, uploadId, 'server-icon.png', '');
+    await saveUploadedFile(instanceId, uploadId, 'server-icon.png', getServerDir());
 
     MessagePlugin.success('服务器图标已成功更新！');
     showCropDialog.value = false;
@@ -282,9 +294,9 @@ const handleExport = async () => {
 };
 
 // --- 生命周期 ---
-onMounted(() => {
-  fetchCurrentIcon();
-  fetchInstanceInfo();
+onMounted(async () => {
+  await fetchInstanceInfo();
+  await fetchCurrentIcon();
 });
 
 </script>
