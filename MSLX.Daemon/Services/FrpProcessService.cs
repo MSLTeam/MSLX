@@ -29,10 +29,15 @@ public class FrpProcessService : IFrpProcessService
         public Process? Process { get; set; }
         public ConcurrentQueue<string> Logs { get; set; } = new();
         public bool IsInitializing { get; set; } = false; // 初始化中
+        public bool UsingDefaultClient { get; set; } = false; // 是否使用内置默认Frpc
     }
 
     private readonly ConcurrentDictionary<int, FrpContext> _activeProcesses = new();
     private const int MaxLogLines = 200;
+    private const string FrpcVersionConfigKey = "frpcVersion";
+    private const string LegacyDefaultFrpcVersion = "0.69";
+    private readonly SemaphoreSlim _frpcUpdateLock = new(1, 1);
+    private DateTime _lastUpdateCheckUtc = DateTime.MinValue;
     
     private readonly string _frpcExecutablePath;
     private readonly string _toolsDir;
@@ -153,18 +158,16 @@ public class FrpProcessService : IFrpProcessService
                 RecordLog(id, context, $">>> [MSLX-FrpcService] 发现隧道专属 Frpc 客户端: {targetExecutable}");
             }
 
-            if (!isCustom && !File.Exists(targetExecutable)) 
+            if (!isCustom)
             {
-                RecordLog(id, context, ">>> [MSLX-FrpcService] 检测到 Frpc 核心文件缺失，准备开始自动下载...");
-                bool downloadSuccess = await DownloadFrpcAsync(id, context);
-                
-                if (!downloadSuccess)
+                context.UsingDefaultClient = true;
+                bool ready = await EnsureFrpcReadyAsync(id, context);
+                if (!ready)
                 {
                     RecordLog(id, context, ">>> [MSLX-FrpcService] 核心文件下载失败，启动终止。");
                     _activeProcesses.TryRemove(id, out _); // 移除占位
                     return;
                 }
-                RecordLog(id, context, ">>> [MSLX-FrpcService] 核心文件准备就绪，正在启动...");
             }
 
             // 给个运行权限
@@ -249,9 +252,64 @@ public class FrpProcessService : IFrpProcessService
         }
     }
 
-    // 这里实现下载Frpc逻辑
-    private async Task<bool> DownloadFrpcAsync(int id, FrpContext context)
+    private bool IsDefaultFrpcInUse(int excludeId)
     {
+        return _activeProcesses.Any(kvp =>
+            kvp.Key != excludeId &&
+            kvp.Value.UsingDefaultClient &&
+            kvp.Value.Process != null &&
+            !kvp.Value.Process.HasExited);
+    }
+
+    private async Task<bool> EnsureFrpcReadyAsync(int id, FrpContext context)
+    {
+        await _frpcUpdateLock.WaitAsync();
+        try
+        {
+            bool hasLocalFile = File.Exists(_frpcExecutablePath);
+            if (!hasLocalFile)
+            {
+                RecordLog(id, context, ">>> [MSLX-FrpcService] 检测到 Frpc 核心文件缺失，准备开始自动下载...");
+                bool downloadSuccess = await DownloadFrpcAsync(id, context, hasLocalFile: false);
+                if (downloadSuccess)
+                {
+                    _lastUpdateCheckUtc = DateTime.UtcNow;
+                    RecordLog(id, context, ">>> [MSLX-FrpcService] 核心文件准备就绪，正在启动...");
+                }
+                return downloadSuccess;
+            }
+
+            if (IsDefaultFrpcInUse(id))
+            {
+                RecordLog(id, context, ">>> [MSLX-FrpcService] 检测到已有隧道正在运行内置 Frpc，跳过本次更新检查。");
+                return true;
+            }
+
+            if (DateTime.UtcNow - _lastUpdateCheckUtc < TimeSpan.FromSeconds(10))
+            {
+                return true;
+            }
+
+            _lastUpdateCheckUtc = DateTime.UtcNow;
+            await DownloadFrpcAsync(id, context, hasLocalFile: true);
+            return true;
+        }
+        finally
+        {
+            _frpcUpdateLock.Release();
+        }
+    }
+
+    // 这里实现下载/更新Frpc逻辑
+    private async Task<bool> DownloadFrpcAsync(int id, FrpContext context, bool hasLocalFile)
+    {
+        string? tempFileName = null;
+        string localVersion = IConfigBase.Config.ReadConfigKey(FrpcVersionConfigKey)?.ToString()?.Trim() ?? "";
+        if (hasLocalFile && string.IsNullOrEmpty(localVersion))
+        {
+            localVersion = LegacyDefaultFrpcVersion;
+        }
+
         try
         {
             string os = PlatFormServices.GetOs();
@@ -269,32 +327,42 @@ public class FrpProcessService : IFrpProcessService
                 }
             }
 
-            RecordLog(id, context, $">>> [MSLX-FrpcService] 正在获取版本信息 (System: {os}, Arch: {arch}{(isWin7 ? ", Win7 Legacy" : "")})...");
+            RecordLog(id, context, hasLocalFile
+                ? $">>> [MSLX-FrpcService] 正在检查 Frpc 更新 (当前版本: {localVersion})..."
+                : $">>> [MSLX-FrpcService] 正在获取版本信息 (System: {os}, Arch: {arch}{(isWin7 ? ", Win7 Legacy" : "")})...");
 
-            var jsonStr = await _apiClient.GetStringAsync("https://user.mslmc.net/api/frp/download");
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(hasLocalFile ? 5 : 30));
+            var jsonStr = await _apiClient.GetStringAsync("https://user.mslmc.net/api/frp/download", cts.Token);
             var apiResp = JObject.Parse(jsonStr);
 
             // 获取 cli 列表数组
             var cliList = apiResp["data"]?["cli"]?.ToObject<JArray>();
             if (cliList == null || !cliList.Any())
             {
-                RecordLog(id, context, ">>> [MSLX-FrpcService] 错误：API 返回的版本列表为空。");
-                return false;
+                RecordLog(id, context, hasLocalFile
+                    ? $">>> [MSLX-FrpcService] 检查更新失败：API 返回的版本列表为空，将使用本地版本 ({localVersion}) 启动。"
+                    : ">>> [MSLX-FrpcService] 错误：API 返回的版本列表为空。");
+                return hasLocalFile;
             }
 
             JToken? targetNode = null;
 
             if (isWin7)
             {
-                RecordLog(id, context, ">>> [MSLX-FrpcService] 检测到 Windows 7 系统，正在查找 Frpc 兼容版本 (0.51.2)...");
-                RecordLog(id, context, ">>> [MSLX-FrpcService] 此系统已经过时，建议你您升级到 Windows 10或者更高版本使用～");
+                if (!hasLocalFile)
+                {
+                    RecordLog(id, context, ">>> [MSLX-FrpcService] 检测到 Windows 7 系统，正在查找 Frpc 兼容版本 (0.51.2)...");
+                    RecordLog(id, context, ">>> [MSLX-FrpcService] 此系统已经过时，建议你您升级到 Windows 10或者更高版本使用～");
+                }
                 // 查找0.51.2版本
                 targetNode = cliList.FirstOrDefault(x => x["version"]?.ToString() == "0.51.2");
 
                 if (targetNode == null)
                 {
-                    RecordLog(id, context, ">>> [MSLX-FrpcService] 警告：未找到 0.51.2 兼容版本，启动取消！");
-                    return false;
+                    RecordLog(id, context, hasLocalFile
+                        ? $">>> [MSLX-FrpcService] 未找到 0.51.2 兼容版本，将使用本地版本 ({localVersion}) 启动。"
+                        : ">>> [MSLX-FrpcService] 警告：未找到 0.51.2 兼容版本，启动取消！");
+                    return hasLocalFile;
                 }
             }
             else
@@ -308,19 +376,29 @@ public class FrpProcessService : IFrpProcessService
 
             if (downloadNode == null)
             {
-                RecordLog(id, context, $">>> [MSLX-FrpcService] 错误：在版本 {targetNode?["version"]} 中未找到适配当前系统的下载项。");
-                return false;
+                RecordLog(id, context, hasLocalFile
+                    ? $">>> [MSLX-FrpcService] 在版本 {targetNode?["version"]} 中未找到适配当前系统的下载项，将使用本地版本 ({localVersion}) 启动。"
+                    : $">>> [MSLX-FrpcService] 错误：在版本 {targetNode?["version"]} 中未找到适配当前系统的下载项。");
+                return hasLocalFile;
             }
 
             string downloadUrl = downloadNode["url"]?.ToString() ?? "";
-            string version = targetNode?["version"]?.ToString() ?? "Unknown";
+            string version = targetNode?["version"]?.ToString()?.Trim() ?? "Unknown";
 
-            if (string.IsNullOrEmpty(downloadUrl)) return false;
+            if (string.IsNullOrEmpty(downloadUrl)) return hasLocalFile;
 
-            RecordLog(id, context, $">>> [MSLX-FrpcService] 获取成功 (Ver: {version})，准备下载...");
+            if (hasLocalFile && string.Equals(localVersion, version, StringComparison.OrdinalIgnoreCase))
+            {
+                RecordLog(id, context, $">>> [MSLX-FrpcService] 当前 Frpc 已是最新版本 (Ver: {localVersion})。");
+                return true;
+            }
+
+            RecordLog(id, context, hasLocalFile
+                ? $">>> [MSLX-FrpcService] 发现新版本 Frpc ({localVersion} -> {version})，准备自动更新..."
+                : $">>> [MSLX-FrpcService] 获取成功 (Ver: {version})，准备下载...");
 
             // 临时文件名
-            string tempFileName = Path.Combine(_toolsDir, $"frpc_temp_{Guid.NewGuid()}");
+            tempFileName = Path.Combine(_toolsDir, $"frpc_temp_{Guid.NewGuid()}");
             if (downloadUrl.Contains(".zip")) tempFileName += ".zip";
             else if (downloadUrl.Contains(".tar.gz")) tempFileName += ".tar.gz";
 
@@ -359,31 +437,43 @@ public class FrpProcessService : IFrpProcessService
 
             if (!isDownloadSuccess)
             {
-                RecordLog(id, context, $">>> [MSLX-FrpcService] 下载失败: {downloadError}");
-                try { File.Delete(tempFileName); } catch { }
-                return false;
+                RecordLog(id, context, hasLocalFile
+                    ? $">>> [MSLX-FrpcService] 更新下载失败 ({downloadError})，将回退使用本地版本 ({localVersion}) 启动。"
+                    : $">>> [MSLX-FrpcService] 下载失败: {downloadError}");
+                return hasLocalFile;
             }
 
             RecordLog(id, context, ">>> [MSLX-FrpcService] 下载完成，正在解压...");
 
             bool extractSuccess = ExtractCoreFile(tempFileName, _toolsDir, os);
-            try { File.Delete(tempFileName); } catch { }
 
             if (extractSuccess)
             {
-                RecordLog(id, context, ">>> [MSLX-FrpcService] Frpc 核心文件安装成功！");
+                IConfigBase.Config.WriteConfigKey(FrpcVersionConfigKey, version);
+                RecordLog(id, context, $">>> [MSLX-FrpcService] Frpc 核心文件{(hasLocalFile ? "更新" : "安装")}成功 (Ver: {version})！");
                 return true;
             }
             else
             {
-                RecordLog(id, context, ">>> [MSLX-FrpcService] Frpc 安装失败：未在压缩包中找到核心文件。");
-                return false;
+                RecordLog(id, context, hasLocalFile
+                    ? $">>> [MSLX-FrpcService] Frpc 更新解压失败，将回退使用本地版本 ({localVersion}) 启动。"
+                    : ">>> [MSLX-FrpcService] Frpc 安装失败：未在压缩包中找到核心文件。");
+                return hasLocalFile;
             }
         }
         catch (Exception ex)
         {
-            RecordLog(id, context, $">>> [MSLX-FrpcService] 自动下载流程异常: {ex.Message}");
-            return false;
+            RecordLog(id, context, hasLocalFile
+                ? $">>> [MSLX-FrpcService] 检查/更新 Frpc 异常 ({ex.Message})，将回退使用本地版本 ({localVersion}) 启动。"
+                : $">>> [MSLX-FrpcService] 自动下载流程异常: {ex.Message}");
+            return hasLocalFile;
+        }
+        finally
+        {
+            if (!string.IsNullOrEmpty(tempFileName))
+            {
+                try { if (File.Exists(tempFileName)) File.Delete(tempFileName); } catch { }
+            }
         }
     }
 
@@ -394,6 +484,7 @@ public class FrpProcessService : IFrpProcessService
     {
         string targetFileName = os == "Windows" ? "frpc.exe" : "frpc";
         string destPath = Path.Combine(destDir, targetFileName);
+        string tempDestPath = destPath + $".{Guid.NewGuid():N}.tmp";
         bool found = false;
 
         try
@@ -407,7 +498,7 @@ public class FrpProcessService : IFrpProcessService
                 {
                     if (entry.Name.Equals(targetFileName, StringComparison.OrdinalIgnoreCase))
                     {
-                        entry.ExtractToFile(destPath, overwrite: true);
+                        entry.ExtractToFile(tempDestPath, overwrite: true);
                         found = true;
                         break;
                     }
@@ -426,16 +517,26 @@ public class FrpProcessService : IFrpProcessService
                     string entryName = Path.GetFileName(entry.Name); // Flatten path
                     if (entryName.Equals(targetFileName, StringComparison.Ordinal))
                     {
-                        entry.ExtractToFile(destPath, overwrite: true);
+                        entry.ExtractToFile(tempDestPath, overwrite: true);
                         found = true;
                         break;
                     }
                 }
             }
+
+            if (found)
+            {
+                File.Move(tempDestPath, destPath, overwrite: true);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "解压核心文件时出错");
+            found = false;
+        }
+        finally
+        {
+            try { if (File.Exists(tempDestPath)) File.Delete(tempDestPath); } catch { }
         }
         return found;
     }
