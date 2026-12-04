@@ -98,7 +98,8 @@ public class InstanceConsoleService
                 var serverInfo = IConfigBase.ServerList.GetServer(instanceId);
                 if (serverInfo != null && !string.IsNullOrEmpty(serverInfo.Base))
                 {
-                    PlayerActivityTracker.RecordLogin(serverInfo.Base, activity.PlayerName, activity.PlayerIp);
+                    string serverDir = ServerPropertiesPathUtils.ResolveServerDirectory(serverInfo);
+                    PlayerActivityTracker.RecordLogin(serverInfo.Base, activity.PlayerName, activity.PlayerIp, userCacheBasePath: serverDir);
                 }
             }
             catch

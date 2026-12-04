@@ -73,9 +73,18 @@ public class InstanceInfoController : ControllerBase
                 
                 try
                 {
-                    if (Directory.Exists(item["Base"]?.Value<string>()))
+                    var baseDir = item["Base"]?.Value<string>();
+                    if (!string.IsNullOrEmpty(baseDir) && Directory.Exists(baseDir))
                     {
-                        if (System.IO.File.Exists(Path.Combine(item["Base"]?.Value<string>() ?? "", "server-icon.png")))
+                        var iconServer = new McServerInfo.ServerInfo
+                        {
+                            Name = string.Empty,
+                            Base = baseDir,
+                            Java = string.Empty,
+                            Core = string.Empty,
+                            ServerPropertiesPath = item["ServerPropertiesPath"]?.Value<string>() ?? ServerPropertiesPathUtils.DefaultServerPropertiesPath
+                        };
+                        if (ResolveServerIconPath(iconServer) != null)
                         {
                             icon = "server-icon";
                         }
@@ -250,8 +259,8 @@ public class InstanceInfoController : ControllerBase
         {
             McServerInfo.ServerInfo server =
                 IConfigBase.ServerList.GetServer(id) ?? throw new Exception("找不到指定的服务器");
-            string iconPath = Path.Combine(server.Base, "server-icon.png");
-            if (!System.IO.File.Exists(iconPath))
+            string? iconPath = ResolveServerIconPath(server);
+            if (iconPath == null)
             {
                 return NotFound(new ApiResponse<object>()
                 {
@@ -270,5 +279,14 @@ public class InstanceInfoController : ControllerBase
                 Message = e.Message
             });
         }
+    }
+
+    private static string? ResolveServerIconPath(McServerInfo.ServerInfo server)
+    {
+        string dirIcon = Path.Combine(ServerPropertiesPathUtils.ResolveServerDirectory(server), "server-icon.png");
+        if (System.IO.File.Exists(dirIcon)) return dirIcon;
+
+        string rootIcon = Path.Combine(server.Base, "server-icon.png");
+        return System.IO.File.Exists(rootIcon) ? rootIcon : null;
     }
 }

@@ -837,7 +837,7 @@ public class ServerDeploymentService
         JObject downloadInfo = JObject.Parse(response.Content);
         string? url = downloadInfo["data"]?["url"]?.ToString();
         string? sha256 = downloadInfo["data"]?["sha256"]?.ToString();
-        string fileName = PlatFormServices.GetOs() == "Windows" ? $"{javaVersion}.zip" : $"{javaVersion}.tar.gz";
+        string fileName = $"{javaVersion}{ResolveJavaArchiveExtension(url, PlatFormServices.GetOs())}";
         string savePath = Path.Combine(javaBaseDir, fileName);
 
         Directory.CreateDirectory(javaBaseDir);
@@ -1225,7 +1225,7 @@ public class ServerDeploymentService
 
         // Forge/NeoForge 安装(在 server/ 内)
         string? forgeArgs = await InstallForgeIfNeededAsync(serverId, serverDir, request.core ?? "", request.java ?? "",
-            report);
+            report, server.DockerImage);
         if (!string.IsNullOrEmpty(forgeArgs))
         {
             coreForCommand = forgeArgs;
@@ -1482,7 +1482,33 @@ public class ServerDeploymentService
         return $"{bytes:0.##} {sizes[order]}";
     }
 
-    private async Task ExtractJavaSmartAsync(string archivePath, string version, string baseDir)
+    /// <summary>
+    /// 根据下载 URL 后缀解析 Java 压缩包扩展名，无法识别时回退到当前系统的默认格式
+    /// </summary>
+    public static string ResolveJavaArchiveExtension(string? downloadUrl, string os)
+    {
+        if (!string.IsNullOrWhiteSpace(downloadUrl))
+        {
+            string path = Uri.TryCreate(downloadUrl, UriKind.Absolute, out var uri)
+                ? uri.AbsolutePath
+                : downloadUrl;
+
+            if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return ".zip";
+            }
+
+            if (path.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase))
+            {
+                return ".tar.gz";
+            }
+        }
+
+        return os == "Windows" ? ".zip" : ".tar.gz";
+    }
+
+    public async Task ExtractJavaSmartAsync(string archivePath, string version, string baseDir)
     {
         string finalDestDir = Path.Combine(baseDir, version);
         string tempExtractPath = Path.Combine(Path.GetTempPath(), $"MSLX_Java_{Guid.NewGuid()}");
@@ -1491,21 +1517,43 @@ public class ServerDeploymentService
         {
             Directory.CreateDirectory(tempExtractPath);
 
-            // 解压逻辑
-            if (archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            // 优先通过文件头魔数判断格式，避免扩展名与实际包格式不一致
+            byte[] header = new byte[2];
+            int headerRead;
+            using (var headerStream = File.OpenRead(archivePath))
             {
-                ZipFile.ExtractToDirectory(archivePath, tempExtractPath);
+                headerRead = headerStream.Read(header, 0, 2);
             }
-            else if (archivePath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase))
+
+            bool isZipMagic = headerRead == 2 && header[0] == 0x50 && header[1] == 0x4B;
+            bool isGzipMagic = headerRead == 2 && header[0] == 0x1F && header[1] == 0x8B;
+            bool isZip = isZipMagic || (!isGzipMagic && archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+            bool isGzipTar = isGzipMagic || (!isZipMagic &&
+                (archivePath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
+                 archivePath.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase)));
+
+            // 解压逻辑
+            if (isZip)
+            {
+                ZipFile.ExtractToDirectory(archivePath, tempExtractPath, overwriteFiles: true);
+            }
+            else if (isGzipTar)
             {
                 using var fs = File.OpenRead(archivePath);
                 using var gzip = new GZipStream(fs, CompressionMode.Decompress);
                 TarFile.ExtractToDirectory(gzip, tempExtractPath, true);
             }
+            else
+            {
+                throw new NotSupportedException($"不支持的 Java 压缩包格式: {Path.GetFileName(archivePath)}");
+            }
 
             // 寻找 JavaHome
             string javaExec = PlatFormServices.GetOs() == "Windows" ? "java.exe" : "java";
             string? validJavaHome = Directory.GetFiles(tempExtractPath, javaExec, SearchOption.AllDirectories)
+                .Where(f => string.Equals(Path.GetFileName(Path.GetDirectoryName(f)), "bin",
+                    StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f.Length)
                 .Select(f => Directory.GetParent(Path.GetDirectoryName(f)!)?.FullName)
                 .FirstOrDefault();
 
@@ -1534,15 +1582,27 @@ public class ServerDeploymentService
                 File.Copy(newPath, newPath.Replace(validJavaHome, finalDestDir), true);
             }
 
-            // Linux 权限处理
+            // Unix 权限处理（.zip 解压后可能丢失可执行权限）
             if (PlatFormServices.GetOs() != "Windows")
             {
                 try
                 {
-                    string binPath = Path.Combine(finalDestDir, "bin");
-                    if (Directory.Exists(binPath))
+                    foreach (string relDir in new[] { "bin", Path.Combine("jre", "bin") })
                     {
-                        System.Diagnostics.Process.Start("chmod", $"-R +x \"{binPath}\"").WaitForExit();
+                        string binPath = Path.Combine(finalDestDir, relDir);
+                        if (Directory.Exists(binPath))
+                        {
+                            System.Diagnostics.Process.Start("chmod", $"-R +x \"{binPath}\"")?.WaitForExit();
+                        }
+                    }
+
+                    foreach (string relHelper in new[] { Path.Combine("lib", "jspawnhelper"), Path.Combine("jre", "lib", "jspawnhelper") })
+                    {
+                        string helperPath = Path.Combine(finalDestDir, relHelper);
+                        if (File.Exists(helperPath))
+                        {
+                            System.Diagnostics.Process.Start("chmod", $"+x \"{helperPath}\"")?.WaitForExit();
+                        }
                     }
                 }
                 catch

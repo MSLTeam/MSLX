@@ -77,16 +77,13 @@ public class CreateServerRequest : IValidatableObject
     
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        // coreFileKey是上传核心 如果还有下载参数和整合包参数 那绝对是来捣乱的 （似乎也不是不能一起？算了 以后再改叭～）
-        if (!string.IsNullOrWhiteSpace(coreFileKey))
+        // coreFileKey 是上传核心，允许与整合包参数组合使用，但不能与核心远程下载同时使用
+        if (!string.IsNullOrWhiteSpace(coreFileKey) && !string.IsNullOrWhiteSpace(coreUrl))
         {
-            if (!string.IsNullOrWhiteSpace(packageFileKey) || !string.IsNullOrWhiteSpace(coreUrl))
-            {
-                yield return new ValidationResult(
-                    "冲突：'单核心文件上传 (coreFileKey)' 不能与 '压缩包上传' 或 '远程下载' 同时使用。如果是整合包请使用 packageFileKey。",
-                    new[] { nameof(coreFileKey) } 
-                );
-            }
+            yield return new ValidationResult(
+                "冲突：'单核心文件上传 (coreFileKey)' 不能与 '远程下载 (coreUrl)' 同时使用。",
+                new[] { nameof(coreFileKey) }
+            );
         }
 
         // 你总不能又上传整合包又叫我下载吧？不可以贪心～

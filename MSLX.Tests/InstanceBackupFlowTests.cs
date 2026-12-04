@@ -203,4 +203,85 @@ public class InstanceBackupFlowTests : IDisposable
         Assert.Empty(events.FailedBackups);
         Assert.False(Directory.Exists(Path.Combine(baseDir, "mslx-backups")));
     }
+
+    [Fact]
+    public async Task Backup_McdrServerWithWorldInSubdir_SucceedsAndKeepsNormalZipHierarchy()
+    {
+        string baseDir = Path.Combine(_tempRoot, "mcdr-srv");
+        string serverDir = Path.Combine(baseDir, "server");
+        Directory.CreateDirectory(Path.Combine(serverDir, "world", "region"));
+        File.WriteAllText(Path.Combine(serverDir, "server.properties"), "level-name=world\n");
+        File.WriteAllText(Path.Combine(serverDir, "world", "level.dat"), "data");
+        File.WriteAllText(Path.Combine(serverDir, "world", "region", "r.0.0.mca"), "chunk");
+
+        var server = MakeServer(990005, baseDir);
+        server.Java = "none";
+        server.Core = "none";
+        server.Args = "python -m mcdreforged start";
+        server.ServerPropertiesPath = "server/server.properties";
+        server.WorldPath = "server/world";
+        SeedServer(server);
+
+        var (svc, mc, events, _) = CreateSut();
+        mc.Running = true;
+
+        await svc.BackupServer(990005, new ServerContext());
+
+        Assert.Single(events.CompletedBackups);
+        Assert.Empty(events.FailedBackups);
+        var zips = Directory.GetFiles(Path.Combine(baseDir, "mslx-backups"), "mslx-backup_*.zip");
+        Assert.Single(zips);
+        using var zip = ZipFile.OpenRead(zips[0]);
+        var entryNames = zip.Entries.Select(e => e.FullName.Replace('\\', '/')).ToList();
+        Assert.Contains("world/level.dat", entryNames);
+        Assert.Contains("world/region/r.0.0.mca", entryNames);
+        Assert.DoesNotContain(entryNames, n => n.StartsWith("server/", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Backup_McdrServerWithCustomLevelName_UsesServerPropertiesLevelName()
+    {
+        string baseDir = Path.Combine(_tempRoot, "mcdr-custom-level");
+        string serverDir = Path.Combine(baseDir, "server");
+        Directory.CreateDirectory(Path.Combine(serverDir, "survival"));
+        File.WriteAllText(Path.Combine(serverDir, "server.properties"), "level-name=survival\n");
+        File.WriteAllText(Path.Combine(serverDir, "survival", "level.dat"), "custom");
+
+        var server = MakeServer(990006, baseDir);
+        server.Java = "none";
+        server.ServerPropertiesPath = "server/server.properties";
+        server.WorldPath = "server/world";
+        SeedServer(server);
+
+        var (svc, _, events, _) = CreateSut();
+        await svc.BackupServer(990006, new ServerContext());
+
+        Assert.Single(events.CompletedBackups);
+        var zipPath = Assert.Single(Directory.GetFiles(Path.Combine(baseDir, "mslx-backups"), "mslx-backup_*.zip"));
+        using var zip = ZipFile.OpenRead(zipPath);
+        Assert.Contains(zip.Entries, e => e.FullName.Replace('\\', '/') == "survival/level.dat");
+    }
+
+    [Fact]
+    public async Task Backup_McdrServerWithoutProperties_FallsBackToWorldPath()
+    {
+        string baseDir = Path.Combine(_tempRoot, "mcdr-no-props");
+        string serverDir = Path.Combine(baseDir, "server");
+        Directory.CreateDirectory(Path.Combine(serverDir, "world"));
+        File.WriteAllText(Path.Combine(serverDir, "world", "level.dat"), "data");
+
+        var server = MakeServer(990007, baseDir);
+        server.Java = "none";
+        server.ServerPropertiesPath = "server/server.properties";
+        server.WorldPath = "server/world";
+        SeedServer(server);
+
+        var (svc, _, events, _) = CreateSut();
+        await svc.BackupServer(990007, new ServerContext());
+
+        Assert.Single(events.CompletedBackups);
+        var zipPath = Assert.Single(Directory.GetFiles(Path.Combine(baseDir, "mslx-backups"), "mslx-backup_*.zip"));
+        using var zip = ZipFile.OpenRead(zipPath);
+        Assert.Contains(zip.Entries, e => e.FullName.Replace('\\', '/') == "world/level.dat");
+    }
 }

@@ -686,7 +686,10 @@ public partial class InstanceSettingsTab : UserControl
             req.Core = "none";
             req.MinM = 1027;
             req.MaxM = 1102;
-            req.Java = "none";
+            if (!IsDockerMode(javaTypeTag))
+            {
+                req.Java = "none";
+            }
             req.CoreUrl = null;
             req.CoreSha256 = null;
             req.CoreFileKey = null;

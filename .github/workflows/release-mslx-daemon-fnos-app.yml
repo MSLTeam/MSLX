@@ -5,15 +5,23 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      version:
+        description: '可选版本号 (例如 1.8.0.1，留空则使用 beta)'
+        required: false
+        default: ''
 
 permissions:
-  contents: write 
+  contents: write
+
+env:
+  FNPACK_VERSION: '1.3.3'
 
 jobs:
   build-fnos-app:
     runs-on: ubuntu-latest
     name: 构建飞牛应用包 (${{ matrix.arch }})
-    
+
     strategy:
       matrix:
         include:
@@ -25,8 +33,15 @@ jobs:
         id: version
         shell: bash
         run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            TAG_NAME="${{ github.ref_name }}"
+          set -euo pipefail
+          RAW_VERSION="${{ github.ref_type == 'tag' && github.ref_name || github.event.inputs.version }}"
+
+          if [[ -n "$RAW_VERSION" && "$RAW_VERSION" != "beta" ]]; then
+            if [[ "$RAW_VERSION" == v* ]]; then
+              TAG_NAME="$RAW_VERSION"
+            else
+              TAG_NAME="v$RAW_VERSION"
+            fi
             CLEAN_VERSION="${TAG_NAME#v}"
             if [[ "$CLEAN_VERSION" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\.([0-9]+) ]]; then
               FNOS_VERSION="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}"
@@ -38,11 +53,12 @@ jobs:
           else
             TAG_NAME="beta"
             CLEAN_VERSION="beta"
-            FNOS_VERSION="beta"
+            FNOS_VERSION=""
           fi
-          echo "TAG_NAME=$TAG_NAME" >> $GITHUB_ENV
-          echo "CLEAN_VERSION=$CLEAN_VERSION" >> $GITHUB_ENV
-          echo "FNOS_VERSION=$FNOS_VERSION" >> $GITHUB_ENV
+
+          echo "TAG_NAME=$TAG_NAME" >> "$GITHUB_ENV"
+          echo "CLEAN_VERSION=$CLEAN_VERSION" >> "$GITHUB_ENV"
+          echo "FNOS_VERSION=$FNOS_VERSION" >> "$GITHUB_ENV"
 
       - name: 签出飞牛应用配置仓库
         uses: actions/checkout@v4
@@ -52,47 +68,109 @@ jobs:
 
       - name: 下载并配置 fnpack 工具
         run: |
-          wget -O fnpack https://static2.fnnas.com/fnpack/fnpack-1.2.1-linux-amd64
-          chmod +x fnpack
-          mv fnpack fnos-workspace/
+          set -euo pipefail
+          mkdir -p "${{ runner.temp }}/bin"
+          curl -fsSL "https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-linux-amd64" -o "${{ runner.temp }}/bin/fnpack"
+          chmod +x "${{ runner.temp }}/bin/fnpack"
+          echo "${{ runner.temp }}/bin" >> "$GITHUB_PATH"
+
+      - name: 导入飞牛开发者签名证书
+        env:
+          FNOS_DEVELOPER_CRT: ${{ secrets.FNOS_DEVELOPER_CRT }}
+          FNOS_DEVELOPER_KEY: ${{ secrets.FNOS_DEVELOPER_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$FNOS_DEVELOPER_CRT" || -z "$FNOS_DEVELOPER_KEY" ]]; then
+            if [[ "${{ github.ref_type }}" == "tag" ]]; then
+              echo "::error::缺少 GitHub Secrets: FNOS_DEVELOPER_CRT 和/或 FNOS_DEVELOPER_KEY，请在仓库 Settings -> Secrets and variables -> Actions 中配置。"
+              exit 1
+            fi
+            echo "::warning::未配置 FNOS_DEVELOPER_CRT 或 FNOS_DEVELOPER_KEY，非 Tag 手动构建将回退到未签名 (--nosign) 模式。"
+            echo "FNPACK_NOSIGN=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          CRT_FILE="${{ runner.temp }}/developer.crt"
+          KEY_FILE="${{ runner.temp }}/developer.key"
+          trap 'rm -f "$CRT_FILE" "$KEY_FILE"' EXIT
+
+          write_secret_file() {
+            local val="$1"
+            local dest="$2"
+            if printf '%s' "$val" | grep -q "BEGIN "; then
+              printf '%s\n' "$val" > "$dest"
+            else
+              printf '%s' "$val" | tr -d '[:space:]' | base64 -d > "$dest"
+            fi
+          }
+
+          write_secret_file "$FNOS_DEVELOPER_CRT" "$CRT_FILE"
+          write_secret_file "$FNOS_DEVELOPER_KEY" "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+
+          fnpack cert import -key "$KEY_FILE" -crt "$CRT_FILE"
+          fnpack cert status
+          echo "FNPACK_NOSIGN=false" >> "$GITHUB_ENV"
 
       - name: 动态修改 Manifest 与镜像标签
         working-directory: ./fnos-workspace
         run: |
-          sed -i "s/^version[[:space:]]*=.*/version=$FNOS_VERSION/" manifest
-          
+          set -euo pipefail
+
+          if [[ -n "${FNOS_VERSION:-}" ]]; then
+            sed -i "s/^version[[:space:]]*=.*/version=$FNOS_VERSION/" manifest
+          fi
+
           if grep -q "^platform[[:space:]]*=" manifest; then
             sed -i "s/^platform[[:space:]]*=.*/platform=${{ matrix.platform }}/" manifest
           else
             echo "platform=${{ matrix.platform }}" >> manifest
           fi
-          
+
           if grep -q "^arch[[:space:]]*=" manifest; then
-             if [[ "${{ matrix.platform }}" == "x86" ]]; then
-               sed -i "s/^arch[[:space:]]*=.*/arch=x86_64/" manifest
-             else
-               sed -i "s/^arch[[:space:]]*=.*/arch=aarch64/" manifest
-             fi
+            if [[ "${{ matrix.platform }}" == "x86" ]]; then
+              sed -i "s/^arch[[:space:]]*=.*/arch=x86_64/" manifest
+            else
+              sed -i "s/^arch[[:space:]]*=.*/arch=aarch64/" manifest
+            fi
           fi
 
           if [[ "$TAG_NAME" != "beta" ]]; then
             sed -i "s/mslx-daemon:latest/mslx-daemon:${TAG_NAME}/g" app/docker/docker-compose.yaml
           fi
 
-      - name: 编译并重命名飞牛应用包
+      - name: 编译并签名飞牛应用包
         working-directory: ./fnos-workspace
         run: |
-          ./fnpack build
-          
+          set -euo pipefail
+          chmod +x cmd/* 2>/dev/null || true
+          find . -name '.DS_Store' -delete
+
+          BUILD_ARGS=(build -d .)
+          if [[ "${FNPACK_NOSIGN:-false}" == "true" ]]; then
+            BUILD_ARGS+=(--nosign)
+          fi
+
+          fnpack "${BUILD_ARGS[@]}"
+
+          shopt -s nullglob
+          FPK_FILES=(*.fpk)
+          if [[ ${#FPK_FILES[@]} -ne 1 ]]; then
+            echo "::error::预期生成 1 个 .fpk 文件，实际找到 ${#FPK_FILES[@]} 个: ${FPK_FILES[*]:-无}"
+            exit 1
+          fi
+
           FINAL_PACKAGE_NAME="mslx_${TAG_NAME}_${{ matrix.arch }}.fpk"
-          mv *.fpk "../$FINAL_PACKAGE_NAME"
-          echo "ASSET_PATH=./$FINAL_PACKAGE_NAME" >> $GITHUB_ENV
+          mv "${FPK_FILES[0]}" "../$FINAL_PACKAGE_NAME"
+          echo "ASSET_PATH=./$FINAL_PACKAGE_NAME" >> "$GITHUB_ENV"
 
       - name: 暂存编译产物
         uses: actions/upload-artifact@v4
         with:
           name: fpk-${{ matrix.arch }}
           path: ${{ env.ASSET_PATH }}
+          if-no-files-found: error
 
   publish-fnos-release:
     needs: build-fnos-app

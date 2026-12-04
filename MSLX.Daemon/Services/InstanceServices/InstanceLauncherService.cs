@@ -678,8 +678,10 @@ public class InstanceLauncherService
                 }
             }
 
-            // 自定义模式且为python软件时，注入UTF-8
-            if (serverInfo.Java == "none" && (serverInfo.Args?.ToLower().Contains("python") ?? false))
+            // 自定义模式且为python/mcdr软件时，注入UTF-8
+            if (serverInfo.Java == "none" &&
+                ((serverInfo.Args?.Contains("python", StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (serverInfo.Args?.Contains("mcdreforged", StringComparison.OrdinalIgnoreCase) ?? false)))
             {
                 if (!startInfo.EnvironmentVariables.ContainsKey("PYTHONIOENCODING"))
                 {

@@ -37,8 +37,16 @@ const {
   cancelUpload,
   restorePendingUpload,
   removeUploadData,
-} =
-  useFileUpload();
+} = useFileUpload();
+
+const {
+  isUploading: isCoreUploading,
+  uploadProgress: coreUploadProgress,
+  uploadedFileName: uploadedCoreFileName,
+  uploadedFileSize: uploadedCoreFileSize,
+  startUpload: startCoreUpload,
+  removeUploadData: removeCoreUploadData,
+} = useFileUpload();
 
 const cancelCurrentUpload = async () => {
   await cancelUpload();
@@ -84,6 +92,7 @@ const useScriptMode = ref(false);
 
 // Input DOM 引用
 const uploadInputRef = ref<HTMLInputElement | null>(null);
+const coreUploadInputRef = ref<HTMLInputElement | null>(null);
 
 // Java 选择相关状态
 const javaType = ref('online');
@@ -199,7 +208,7 @@ const formData = ref(<CreateInstanceQucikModeModel>{
   core: '', // 最终确定的启动核心文件名
   coreUrl: '', // 仅当未检测到Jar且选择在线下载时使用
   coreSha256: '', // 同上
-  coreFileKey: '', // 这里不给手动上传核心
+  coreFileKey: '', // 未检测到Jar且选择自行上传核心时使用
   packageFileKey: '', // 整合包 Zip 文件的 Key
   packageLocalPath: '', // 整合包本地绝对路径
   packageUrl: '', // 远程下载链接
@@ -523,6 +532,18 @@ const FORM_RULES = computed<FormRules>(() => {
         trigger: 'change',
       },
     ],
+    coreFileKey: [
+      {
+        validator: (val) => {
+          if (useScriptMode.value || selectedScript.value) return true;
+          if (detectedJars.value.length === 0 && downloadType.value === 'manual' && !val) {
+            return { result: false, message: '请上传核心文件', type: 'error' };
+          }
+          return true;
+        },
+        trigger: 'change',
+      },
+    ],
     java: [{ required: true, message: '请配置 Java 环境', trigger: 'change' }],
     minM: [{ required: true, min: 1, message: '必须大于0', trigger: 'blur' }],
     maxM: [{ required: true, min: 1, message: '必须大于0', trigger: 'blur' }],
@@ -600,9 +621,15 @@ const nextStep = async () => {
         MessagePlugin.warning('请选择一个服务端核心');
         return;
       }
-      if (downloadType.value === 'manual' && !formData.value.coreFileKey) {
-        MessagePlugin.warning('请上传核心文件');
-        return;
+      if (downloadType.value === 'manual') {
+        if (isCoreUploading.value) {
+          MessagePlugin.warning('请等待核心文件上传完成');
+          return;
+        }
+        if (!formData.value.coreFileKey || !formData.value.core) {
+          MessagePlugin.warning('请上传核心文件');
+          return;
+        }
       }
     }
   }
@@ -635,6 +662,12 @@ const processSelectedPackageFile = async (file: File, fileHandle?: any, resumeRe
 
   // 重置核心相关的旧状态
   formData.value.core = '';
+  formData.value.coreUrl = '';
+  formData.value.coreSha256 = '';
+  if (formData.value.coreFileKey) {
+    await removeCoreUploadData().catch(() => {});
+    formData.value.coreFileKey = '';
+  }
   detectedJars.value = [];
   detectedRoot.value = '';
   packageFormat.value = '';
@@ -905,6 +938,10 @@ const removeUploadedFile = async () => {
   if (formData.value.packageFileKey) {
     await removeUploadData();
     formData.value.packageFileKey = '';
+    if (formData.value.coreFileKey) {
+      await removeCoreUploadData().catch(() => {});
+      formData.value.coreFileKey = '';
+    }
     detectedJars.value = [];
     detectedScripts.value = [];
     selectedScript.value = '';
@@ -922,6 +959,61 @@ const onCoreSelected = (data: { core: string; version: string; url: string; sha2
   formData.value.coreFileKey = '';
   onlineGameVersion.value = data.version;
   MessagePlugin.success(`已选择: ${data.core} (${data.version})`);
+};
+
+const handleDownloadTypeChange = (val: string | number) => {
+  if (val === 'manual' && !formData.value.coreFileKey) {
+    formData.value.core = '';
+  } else if (val === 'online' && !formData.value.coreUrl) {
+    formData.value.core = '';
+  }
+};
+
+const triggerCoreFileSelect = () => {
+  coreUploadInputRef.value?.click();
+};
+
+const onCoreFileChange = async (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  if (!input.files || input.files.length === 0) return;
+
+  if (formData.value.coreFileKey) {
+    try {
+      await deleteUpload(formData.value.coreFileKey);
+    } catch (e) {
+      console.warn('清理旧核心文件失败，可能已过期', e);
+    }
+  }
+
+  const file = input.files[0];
+  formData.value.core = file.name;
+  formData.value.coreUrl = '';
+  formData.value.coreSha256 = '';
+  formData.value.coreFileKey = '';
+
+  try {
+    const finalKey = await startCoreUpload(file, { kind: 'core' });
+    formData.value.coreFileKey = finalKey;
+    MessagePlugin.success('核心文件上传成功！');
+    formRef.value?.validate({ fields: ['core', 'coreFileKey'] });
+  } catch (error: any) {
+    if (error.message !== '已取消') {
+      console.error(error);
+      MessagePlugin.error(`上传失败: ${error.message || '未知错误'}`);
+      formData.value.core = '';
+    }
+  } finally {
+    input.value = '';
+  }
+};
+
+const removeUploadedCoreFile = async () => {
+  if (formData.value.coreFileKey) {
+    await removeCoreUploadData();
+    formData.value.coreFileKey = '';
+    formData.value.core = '';
+    MessagePlugin.success('核心文件已移除');
+  }
 };
 
 const isCanceling = ref(false);
@@ -1087,6 +1179,7 @@ const goToHome = () => {
 
   removeCreateInstanceDraft('package');
   removeUploadData();
+  removeCoreUploadData();
 };
 </script>
 
@@ -1319,13 +1412,13 @@ const goToHome = () => {
 
                 <div v-else>
                   <t-alert theme="warning" class="!mb-6 !rounded-xl !bg-amber-500/10 !border-amber-500/20">
-                    <template #message>在上传的包中未发现服务端核心文件。请在此处下载一个或等待创建后手动补充。</template>
+                    <template #message>在上传的包中未发现服务端核心文件。您可以选择在线下载或自行上传核心。</template>
                   </t-alert>
 
                   <t-form-item label="补充服务端核心" class="!mb-5">
-                    <t-radio-group v-model="downloadType" variant="default-filled">
+                    <t-radio-group v-model="downloadType" variant="default-filled" @change="handleDownloadTypeChange">
                       <t-radio-button value="online">在线下载核心</t-radio-button>
-                      <t-radio-button disabled value="manual">自行上传(不支持)</t-radio-button>
+                      <t-radio-button value="manual">自行上传核心</t-radio-button>
                     </t-radio-group>
                   </t-form-item>
 
@@ -1377,17 +1470,66 @@ const goToHome = () => {
                     </div>
 
                     <div v-if="downloadType === 'manual'" class="mt-2">
-                      <div class="text-sm text-[var(--td-text-color-secondary)] mb-4">
-                        请在整合包解压后手动放入核心，或在此处不填写等待创建后手动上传。您可以指定期望的核心文件名。
-                      </div>
-                      <t-form-item label="核心文件名 (可选)" class="!mb-4">
-                        <t-input v-model="formData.core" placeholder="例如: custom-server.jar" class="!w-full sm:!w-[28rem]" />
+                      <t-form-item label="上传核心文件" name="coreFileKey" class="!mb-0">
+                        <div class="w-full">
+                          <input
+                            ref="coreUploadInputRef"
+                            accept=".jar"
+                            type="file"
+                            style="display: none"
+                            @change="onCoreFileChange"
+                          />
+
+                          <t-button
+                            v-if="!isCoreUploading && !formData.coreFileKey"
+                            variant="outline"
+                            class="!w-full !justify-start !pl-4 !h-10 !bg-transparent border-zinc-200 dark:border-zinc-700 hover:!border-[var(--color-primary)]"
+                            @click="triggerCoreFileSelect"
+                          >
+                            <template #icon><t-icon name="upload" class="opacity-70" /></template>
+                            点击选择核心文件并上传 (.jar)
+                          </t-button>
+
+                          <div
+                            v-if="isCoreUploading"
+                            class="w-full bg-transparent p-4 mt-4 rounded-lg border border-[var(--color-primary)]/40"
+                          >
+                            <div class="text-sm font-bold text-[var(--td-text-color-primary)] mb-2 truncate">
+                              正在上传: {{ uploadedCoreFileName }} ({{ uploadedCoreFileSize }})
+                            </div>
+                            <t-progress
+                              theme="line"
+                              :percentage="coreUploadProgress"
+                              :label="`${Math.round(coreUploadProgress)}%`"
+                            />
+                            <div class="text-[11px] text-zinc-500 mt-2 text-center">别着急，喝杯茶🍵...</div>
+                          </div>
+
+                          <div
+                            v-if="formData.coreFileKey && !isCoreUploading"
+                            class="flex items-center gap-3 mt-4 p-3 bg-transparent rounded-lg border border-[var(--color-success)]/40 relative overflow-hidden"
+                          >
+                            <div class="absolute left-0 top-0 bottom-0 w-1 bg-[var(--color-success)] opacity-80"></div>
+                            <t-icon name="check-circle-filled" class="text-[var(--color-success)] text-xl shrink-0 ml-1" />
+                            <div class="flex-1 min-w-0">
+                              <div class="font-bold text-sm text-[var(--td-text-color-primary)] truncate">
+                                {{ uploadedCoreFileName || formData.core }}
+                              </div>
+                              <div class="text-[11px] text-[var(--td-text-color-secondary)] truncate mt-0.5">
+                                {{ uploadedCoreFileSize ? `${uploadedCoreFileSize} | 已上传准备就绪` : '已上传准备就绪' }}
+                              </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                              <t-button shape="square" variant="text" theme="primary" @click="triggerCoreFileSelect"
+                                ><t-icon name="swap"
+                              /></t-button>
+                              <t-button shape="square" variant="text" theme="danger" @click="removeUploadedCoreFile"
+                                ><t-icon name="delete"
+                              /></t-button>
+                            </div>
+                          </div>
+                        </div>
                       </t-form-item>
-                      <t-alert
-                        theme="error"
-                        message="此模式下建议确保压缩包内包含核心，或者使用在线下载功能。"
-                        class="!rounded-xl"
-                      />
                     </div>
                   </div>
                 </div>
@@ -1816,6 +1958,14 @@ const goToHome = () => {
                           class="!rounded"
                           >在线下载</t-tag
                         >
+                        <t-tag
+                          v-else-if="downloadType === 'manual'"
+                          theme="success"
+                          variant="light"
+                          size="small"
+                          class="!rounded"
+                          >自行上传</t-tag
+                        >
                         <t-tag v-else theme="warning" variant="light" size="small" class="!rounded">手动配置</t-tag>
                       </template>
                     </div>
@@ -1825,6 +1975,9 @@ const goToHome = () => {
                       <span v-else-if="downloadType === 'online'"
                         >来源: MSL 镜像源 ({{ formData.coreUrl ? '已匹配' : '未匹配' }})</span
                       >
+                      <span v-else-if="downloadType === 'manual'">
+                        来源: 本地上传 ({{ uploadedCoreFileSize || '已就绪' }})
+                      </span>
                     </div>
                   </div>
                 </div>

@@ -69,6 +69,7 @@ const handleMdClick = (e: MouseEvent) => {
             :theme="mdTheme as Themes"
             :no-katex="true"
             :no-mermaid="true"
+            :no-echarts="true"
             class="custom-md-preview bg-transparent text-left !p-0"
           />
         </div>

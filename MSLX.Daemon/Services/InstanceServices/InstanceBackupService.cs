@@ -127,8 +127,10 @@ public class InstanceBackupService : IInstanceBackupService
             }
 
             // 拦截基岩版逻辑
-            if (File.Exists(Path.Combine(server.Base, "bedrock_server")) ||
-                File.Exists(Path.Combine(server.Base, "bedrock_server.exe")))
+            string serverDir = ServerPropertiesPathUtils.ResolveServerDirectory(server);
+            if (HasBedrockExecutable(serverDir) ||
+                (!string.Equals(serverDir, server.Base, StringComparison.OrdinalIgnoreCase) &&
+                 HasBedrockExecutable(server.Base)))
             {
                 isBedrock = true;
             }
@@ -170,37 +172,8 @@ public class InstanceBackupService : IInstanceBackupService
                 }
             }
 
-            // 获取需要备份的内容
-            string worldPath = isBedrock ? "worlds" : "world";
-            if (!isBedrock)
-            {
-                var serverPropertiesPath = ServerPropertiesPathUtils.ResolveFullPath(server);
-                if (File.Exists(serverPropertiesPath))
-                {
-                    try
-                    {
-                        dynamic config = ServerPropertiesLoader.Load(serverPropertiesPath,
-                            FileUtils.GetFileEncodingByString(server.FileEncoding));
-                        worldPath = config.level_name == "未知" ? "world" : config.level_name;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "读取 server.properties 的 level-name 失败，备份将使用默认 world 路径: {Path}", serverPropertiesPath);
-                    }
-                }
-            }
-
-            // 兼容插件端的文件夹分离模式
-            string fullWorldPath = Path.Combine(server.Base, worldPath);
-            string fullNetherPath = Path.Combine(server.Base, worldPath + "_nether");
-            string fullEndPath = Path.Combine(server.Base, worldPath + "_the_end");
-
-            // 备份列表
-            var foldersToCompress = new List<string>();
-
-            if (Directory.Exists(fullWorldPath)) foldersToCompress.Add(fullWorldPath);
-            if (Directory.Exists(fullNetherPath)) foldersToCompress.Add(fullNetherPath);
-            if (Directory.Exists(fullEndPath)) foldersToCompress.Add(fullEndPath);
+            // 获取需要备份的内容（兼容 MCDR / 自定义子目录及 server.WorldPath）
+            var (foldersToCompress, archiveRootDir) = ResolveWorldFolders(server, serverDir, isBedrock);
 
             // 确保有文件夹需要备份
             if (foldersToCompress.Count == 0)
@@ -338,7 +311,7 @@ public class InstanceBackupService : IInstanceBackupService
                     {
                         bgCt.ThrowIfCancellationRequested();
 
-                        string entryName = Path.GetRelativePath(server.Base, file);
+                        string entryName = Path.GetRelativePath(archiveRootDir, file);
                         try
                         {
                             await using (FileStream fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
@@ -600,5 +573,124 @@ public class InstanceBackupService : IInstanceBackupService
         }
     }
 
+    private static bool HasBedrockExecutable(string directory)
+    {
+        return File.Exists(Path.Combine(directory, "bedrock_server")) ||
+               File.Exists(Path.Combine(directory, "bedrock_server.exe"));
+    }
 
+    private (List<string> Folders, string ArchiveRootDir) ResolveWorldFolders(
+        McServerInfo.ServerInfo server,
+        string serverDir,
+        bool isBedrock)
+    {
+        var candidates = new List<string>();
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        void AddCandidate(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            if (!candidates.Any(existing => string.Equals(existing, full, comparison)))
+            {
+                candidates.Add(full);
+            }
+        }
+
+        string? TryReadLevelName(string propsPath)
+        {
+            if (!File.Exists(propsPath)) return null;
+            try
+            {
+                dynamic config = ServerPropertiesLoader.Load(propsPath,
+                    FileUtils.GetFileEncodingByString(server.FileEncoding));
+                string? levelName = config.level_name;
+                if (!string.IsNullOrWhiteSpace(levelName) && levelName != "未知")
+                {
+                    return levelName.Trim();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "读取 server.properties 的 level-name 失败，备份将尝试回退路径: {Path}", propsPath);
+            }
+            return null;
+        }
+
+        if (!isBedrock)
+        {
+            try
+            {
+                var serverPropertiesPath = ServerPropertiesPathUtils.ResolveFullPath(server);
+                var levelName = TryReadLevelName(serverPropertiesPath);
+                if (!string.IsNullOrEmpty(levelName))
+                {
+                    var check = FileUtils.GetSafePath(serverDir, levelName);
+                    if (check.IsSafe) AddCandidate(check.FullPath);
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "解析 server.properties 路径失败，备份将尝试回退路径");
+            }
+        }
+        else
+        {
+            AddCandidate(Path.Combine(serverDir, "worlds"));
+        }
+
+        // 实例配置的世界路径（如 MCDR 默认 "server/world" 或自定义 "saves/world"）
+        try
+        {
+            string defaultWorld = isBedrock ? "worlds" : "world";
+            string configuredWorldRel = ServerPropertiesPathUtils.NormalizeRelativePath(
+                server.WorldPath, defaultWorld, "地图目录路径无效");
+            var check = FileUtils.GetSafePath(server.Base, configuredWorldRel);
+            if (check.IsSafe) AddCandidate(check.FullPath);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "解析实例 WorldPath 失败，备份将尝试回退路径");
+        }
+
+        AddCandidate(Path.Combine(serverDir, isBedrock ? "worlds" : "world"));
+
+        // 兼容未配置 server/ 子路径的旧版或手动导入 MCDR 实例
+        string normalizedBase = Path.TrimEndingDirectorySeparator(Path.GetFullPath(server.Base));
+        string normalizedServerDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(serverDir));
+        if (string.Equals(normalizedBase, normalizedServerDir, comparison) &&
+            (server.Args ?? string.Empty).Contains("mcdreforged", StringComparison.OrdinalIgnoreCase))
+        {
+            string mcdrServerDir = Path.Combine(server.Base, "server");
+            if (Directory.Exists(mcdrServerDir))
+            {
+                if (!isBedrock)
+                {
+                    var levelName = TryReadLevelName(Path.Combine(mcdrServerDir, "server.properties"));
+                    if (!string.IsNullOrEmpty(levelName))
+                    {
+                        var check = FileUtils.GetSafePath(mcdrServerDir, levelName);
+                        if (check.IsSafe) AddCandidate(check.FullPath);
+                    }
+                }
+                AddCandidate(Path.Combine(mcdrServerDir, isBedrock ? "worlds" : "world"));
+            }
+        }
+
+        foreach (var candidate in candidates)
+        {
+            var matched = new List<string>();
+            if (Directory.Exists(candidate)) matched.Add(candidate);
+            if (Directory.Exists(candidate + "_nether")) matched.Add(candidate + "_nether");
+            if (Directory.Exists(candidate + "_the_end")) matched.Add(candidate + "_the_end");
+
+            if (matched.Count > 0)
+            {
+                string archiveRoot = Path.GetDirectoryName(candidate) ?? serverDir;
+                return (matched, archiveRoot);
+            }
+        }
+
+        return (new List<string>(), serverDir);
+    }
 }

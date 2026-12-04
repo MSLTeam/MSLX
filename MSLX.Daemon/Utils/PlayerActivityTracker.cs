@@ -24,10 +24,12 @@ public static class PlayerActivityTracker
     private static object GetLock(string basePath) =>
         FileLocks.GetOrAdd(basePath, _ => new object());
 
-    public static void RecordLogin(string basePath, string playerName, string? ip = null, string? uuid = null)
+    public static void RecordLogin(string basePath, string playerName, string? ip = null, string? uuid = null, string? userCacheBasePath = null)
     {
         if (string.IsNullOrWhiteSpace(basePath) || string.IsNullOrWhiteSpace(playerName))
             return;
+
+        string resolvedUserCacheBase = string.IsNullOrWhiteSpace(userCacheBasePath) ? basePath : userCacheBasePath;
 
         lock (GetLock(basePath))
         {
@@ -44,7 +46,7 @@ public static class PlayerActivityTracker
                 // 如果没有提供 UUID，从 usercache.json 补充
                 if (string.IsNullOrEmpty(uuid))
                 {
-                    uuid = TryGetUuidFromUserCache(basePath, playerName);
+                    uuid = TryGetUuidFromUserCache(resolvedUserCacheBase, playerName);
                 }
 
                 // 更新玩家记录
@@ -125,11 +127,13 @@ public static class PlayerActivityTracker
         }
     }
 
-    public static PlayerHistoryResponse GetHistoryData(string basePath)
+    public static PlayerHistoryResponse GetHistoryData(string basePath, string? userCacheBasePath = null)
     {
         var response = new PlayerHistoryResponse();
         if (string.IsNullOrWhiteSpace(basePath) || !Directory.Exists(basePath))
             return response;
+
+        string resolvedUserCacheBase = string.IsNullOrWhiteSpace(userCacheBasePath) ? basePath : userCacheBasePath;
 
         lock (GetLock(basePath))
         {
@@ -139,7 +143,7 @@ public static class PlayerActivityTracker
                 var activityData = LoadData(filePath);
 
                 // 读 usercache.json
-                var userCachePath = Path.Combine(basePath, "usercache.json");
+                var userCachePath = Path.Combine(resolvedUserCacheBase, "usercache.json");
                 var userCacheList = new List<UserCacheItem>();
                 if (File.Exists(userCachePath))
                 {
