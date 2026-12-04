@@ -753,6 +753,7 @@ watch(isDark, (val) => {
               :theme="mdTheme as Themes"
               :no-katex="true"
               :no-mermaid="true"
+              :no-echarts="true"
               class="custom-md-preview bg-transparent text-left !p-0"
             />
             <div v-else class="text-[var(--td-text-color-secondary)] text-center my-8">

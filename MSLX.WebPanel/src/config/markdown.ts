@@ -20,5 +20,15 @@ config({
         render: async () => ({ svg: '' }),
       },
     },
+    // 防止任何 md-preview 未显式指定 noEcharts 时自动向 unpkg 请求 echarts
+    echarts: {
+      instance: {
+        init: () => ({
+          setOption: () => {},
+          resize: () => {},
+          dispose: () => {},
+        }),
+      },
+    },
   },
 });

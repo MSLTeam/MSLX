@@ -332,6 +332,7 @@ watch(isDark, () => {
               :theme="mdTheme as Themes"
               :no-katex="true"
               :no-mermaid="true"
+              :no-echarts="true"
               class="md-preview-wrapper !bg-transparent"
             />
           </div>
