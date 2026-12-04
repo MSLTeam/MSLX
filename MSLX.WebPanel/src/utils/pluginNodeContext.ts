@@ -1,4 +1,4 @@
-import { defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from 'vue';
+import { defineComponent, h, inject, onBeforeUnmount, onErrorCaptured, provide, shallowRef } from 'vue';
 import * as signalR from '@microsoft/signalr';
 import { request } from '@/utils/request';
 import { BASE_URL_NAME, TOKEN_NAME } from '@/config/global';
@@ -75,9 +75,15 @@ export function bindPluginComponent(component: any, nodeId: string, pluginId: st
     name: 'NodeBoundPlugin', inheritAttrs: false,
     setup(_props, { attrs, slots, expose }) {
       const child = shallowRef<any>();
+      const failed = shallowRef(false);
       const context = createPluginNodeContext(nodeId, pluginId);
       provide(contextKey, context);
       onBeforeUnmount(() => context.dispose());
+      onErrorCaptured(error => {
+        console.error(`[MSLX Plugin] 插件组件渲染失败 (${pluginId}):`, error);
+        failed.value = true;
+        return false;
+      });
       expose(new Proxy({}, {
         has: (target, key) => Reflect.has(target, key) || !!child.value && key in child.value,
         get: (target, key) => {
@@ -86,7 +92,7 @@ export function bindPluginComponent(component: any, nodeId: string, pluginId: st
           return typeof value === 'function' ? value.bind(child.value) : value;
         },
       }));
-      return () => h(component, { ...attrs, ref: child }, slots);
+      return () => failed.value ? null : h(component, { ...attrs, ref: child }, slots);
     },
   });
 }

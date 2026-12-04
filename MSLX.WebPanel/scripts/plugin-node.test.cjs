@@ -332,3 +332,96 @@ test('header windows retain state on close and dispose callbacks and windows whe
   assert.deepEqual(controller.visibleEntries.value.map(entry => [entry.id, entry.nodeId]), [['notes', 'child'], ['wait', 'child']]);
   app.unmount();
 });
+
+test('a single failing plugin import, invalid config, or install error does not block healthy plugins or set ui.error', async () => {
+  storage();
+  const slots = {};
+  const ui = {
+    nodeId: 'local', loading: false, error: '', extensionsByNode: slots,
+    registerExtension(slot, ext, node) { ((slots[node] ||= {})[slot] ||= []).push(ext); },
+    clear() { for (const key of Object.keys(slots)) delete slots[key]; },
+  };
+  const permission = { routers: [], whiteListRouters: ['/login'] };
+  const routes = new Map();
+  const router = {
+    hasRoute: name => routes.has(name),
+    addRoute: (...args) => {
+      const route = args.at(-1);
+      const names = [route.name, ...(route.children || []).map(child => child.name)].filter(Boolean);
+      names.forEach(name => routes.set(name, route));
+      return () => names.forEach(name => routes.delete(name));
+    },
+  };
+  const { PluginMultiNodeSupport } = load('api/model/plugins', {});
+  const loader = load('utils/pluginManager', {
+    '@/router': { __esModule: true, default: router }, '@/layouts/index.vue': {}, '@/config/global': constants,
+    '@/store': { getPermissionStore: () => permission, usePluginUIStore: () => ui, useUserStore: () => ({ isAdmin: true }) },
+    '@/api/plugins': {
+      getPluginList: async () => [
+        { id: 'healthy', name: 'Healthy', status: '已启用', entryPath: '/healthy.js' },
+        { id: 'broken-import', name: 'BrokenImport', status: '已启用', entryPath: '/broken-import.js' },
+        { id: 'missing-config', name: 'MissingConfig', status: '已启用', entryPath: '/missing-config.js' },
+        { id: 'broken-install', name: 'BrokenInstall', status: '已启用', entryPath: '/broken-install.js' },
+      ],
+    },
+    '@/api/model/plugins': { PluginMultiNodeSupport },
+    './nodeTarget': { getPageNodeId: () => 'local', getNodeTarget: () => ({ baseUrl: 'http://master.test' }), pluginNodePages: new Set() },
+    './pluginNodeContext': { bindPluginComponent: (component, nodeId) => ({ component, nodeId }) },
+    './pluginHeaderActions': headerActions,
+    './request': { request: { get: async () => ({}) } },
+    importer: url => {
+      if (url.includes('broken-import')) throw new Error('404 Not Found');
+      if (url.includes('missing-config')) return {};
+      if (url.includes('broken-install')) {
+        return {
+          pluginConfig: {
+            routes: [
+              { name: 'BrokenPartialRoute', path: '/broken-partial', component: {}, meta: { title: 'Partial' } },
+              { name: 'HealthyRoute', path: '/conflict', component: {}, meta: { title: 'Conflict' } },
+            ],
+            extensions: [{ slot: 'dashboard-index-after-system-status', component: { id: 'broken' } }],
+          },
+        };
+      }
+      return {
+        pluginConfig: {
+          routes: [{ name: 'HealthyRoute', path: '/healthy', component: {}, meta: { title: 'Healthy' } }],
+          extensions: [{ slot: 'dashboard-index-after-system-status', component: { id: 'healthy' } }],
+        },
+      };
+    },
+  });
+
+  await loader.loadAllPlugins('local');
+  loader.activatePluginNode('local');
+
+  assert.equal(ui.error, '');
+  assert.equal(routes.has('HealthyRoute'), true);
+  assert.equal(routes.has('BrokenPartialRoute'), false);
+  assert.equal(permission.routers.length, 1);
+  assert.equal(permission.routers[0].name, 'HealthyRoute');
+  assert.equal(slots.local['dashboard-index-after-system-status'].length, 1);
+  assert.equal(slots.local['dashboard-index-after-system-status'][0].pluginId, 'healthy');
+});
+
+test('a failing plugin component render does not crash the host application', async () => {
+  storage();
+  const { bindPluginComponent } = contextModule(async () => ({}));
+  const broken = bindPluginComponent(vue.defineComponent({
+    setup() { throw new Error('plugin render crash'); },
+  }), 'local', 'broken-plugin');
+  const healthy = bindPluginComponent(vue.defineComponent({
+    render() { return vue.h('span', 'healthy'); },
+  }), 'local', 'healthy-plugin');
+
+  const root = { children: [] };
+  const app = renderer().createApp({
+    render: () => vue.h('div', [vue.h(broken), vue.h(healthy)]),
+  });
+  app.mount(root);
+  await vue.nextTick();
+
+  assert.equal(root.children.length, 1);
+  assert.equal(root.children[0].children.some(node => node.tag === 'span' && node.text === 'healthy'), true);
+  app.unmount();
+});
