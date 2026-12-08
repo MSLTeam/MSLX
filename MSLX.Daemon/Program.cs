@@ -221,6 +221,8 @@ builder.Services.AddSingleton<BackgroundTaskManager>();
 builder.Services.AddSingleton<IBackgroundTaskManager>(sp => sp.GetRequiredService<BackgroundTaskManager>());
 builder.Services.AddSingleton<ArchiveService>();
 builder.Services.AddSingleton<IMSLXEvents, MSLXEventBus>();
+builder.Services.AddKeyedTransient<Func<string, bool>>(MSLX.SDK.SslCertificates.ReloadServiceKey,
+    (_, _) => SslCertificateManager.TryReloadCertificate);
 // 插件的一些服务
 var pluginManager = new PluginManager();
 builder.Services.AddSingleton(pluginManager);
