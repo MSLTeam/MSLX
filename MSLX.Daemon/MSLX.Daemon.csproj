@@ -71,5 +71,6 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="..\MSLX.SDK\MSLX.SDK.csproj" />
+		<InternalsVisibleTo Include="MSLX.Tests" />
 	</ItemGroup>
 </Project>

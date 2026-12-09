@@ -366,4 +366,5 @@ FodyWeavers.xsd
 /.pnpm-store/
 /Library/
 /.apifox/
+/.local/
 /MSLX.Tests/.local/

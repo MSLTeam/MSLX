@@ -2,6 +2,7 @@ using Downloader;
 using Microsoft.AspNetCore.SignalR;
 using MSLX.Daemon.Hubs;
 using MSLX.Daemon.Services;
+using MSLX.Daemon.Services.InstanceServices;
 using MSLX.Daemon.Services.DeployServerService;
 using MSLX.Daemon.Utils.BackgroundTasks;
 using MSLX.Daemon.Utils;
@@ -18,6 +19,7 @@ public class ServerUpdateService : BackgroundService
     private readonly ServerDeploymentService _deployer; 
     private readonly BackgroundTaskManager _taskManager;
     private readonly UploadSessionService _uploadSessions;
+    private readonly InstanceStateStore _stateStore;
 
     public ServerUpdateService(
         ILogger<ServerUpdateService> logger,
@@ -25,7 +27,8 @@ public class ServerUpdateService : BackgroundService
         IHubContext<UpdateProgressHub> hubContext,
         ServerDeploymentService deployer,
         BackgroundTaskManager taskManager,
-        UploadSessionService uploadSessions)
+        UploadSessionService uploadSessions,
+        InstanceStateStore stateStore)
     {
         _logger = logger;
         _taskQueue = taskQueue;
@@ -33,6 +36,7 @@ public class ServerUpdateService : BackgroundService
         _deployer = deployer;
         _taskManager = taskManager;
         _uploadSessions = uploadSessions;
+        _stateStore = stateStore;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -117,6 +121,13 @@ public class ServerUpdateService : BackgroundService
 
         await report("正在准备更新...", 0);
 
+        uint id = (uint)req.ID;
+        if (!_stateStore.TryBeginWorldOperation(id, restoring: false))
+        {
+            await report(_stateStore.GetRestoreBlockReason(id) ?? "实例正在处理存档，请稍后重试", -1, true);
+            return;
+        }
+
         try 
         {
             var server = IConfigBase.ServerList.GetServer((uint)req.ID);
@@ -184,6 +195,20 @@ public class ServerUpdateService : BackgroundService
                 return;
             }
 
+            try
+            {
+                if (BackupArchive.FindSharedBackupInstance(server, IConfigBase.ServerList.GetServerList()) is { } shared)
+                {
+                    await report($"备份目录与实例 \"{shared.Name}\" (#{shared.ID}) 冲突，请为每个实例指定独立的备份目录", -1, true);
+                    return;
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                await report($"备份目录配置无效: {ex.Message}", -1, true);
+                return;
+            }
+
             IConfigBase.ServerList.UpdateServer(server);
 
             // 检查 Java
@@ -221,6 +246,10 @@ public class ServerUpdateService : BackgroundService
         catch (Exception ex)
         {
             await report(ex.Message, -1, true, ex);
+        }
+        finally
+        {
+            _stateStore.EndWorldOperation(id);
         }
     }
 }

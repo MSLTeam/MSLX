@@ -5,6 +5,7 @@ using MSLX.Daemon.Utils.ConfigUtils;
 using MSLX.SDK.Events;
 using MSLX.SDK.Interfaces;
 using MSLX.SDK.IServices;
+using MSLX.SDK.Models;
 using System.Diagnostics;
 using System.Text;
 
@@ -78,7 +79,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                 }
             }
 
-            _stateStore.Remove(instanceId);
+            _stateStore.Remove(instanceId, context);
         }
 
         return false;
@@ -152,27 +153,28 @@ public class InstanceLifecycleService : IInstanceLifecycleService
     /// <summary>
     /// 启动 MC 服务器 (非阻塞模式)
     /// </summary>
-        public (bool success, string message) StartServer(uint instanceId,
+    public (bool success, string message) StartServer(uint instanceId,
         bool isAutoRestart = false, bool skipEulaCheck = false)
     {
-        if (IsServerRunning(instanceId))
-            return (false, "该服务器已经在运行中或正在启动中");
-
-        if (!isAutoRestart)
+        lock (_stateStore.GetOperationLock(instanceId))
         {
-            _crashGuard.Reset(instanceId);
+            if (_stateStore.GetRestoreBlockReason(instanceId) is { } blocked)
+                return (false, blocked);
+            if (IsServerRunning(instanceId))
+                return (false, "该服务器已经在运行中或正在启动中");
+
+            if (!isAutoRestart)
+                _crashGuard.Reset(instanceId);
+
+            var serverInfo = IConfigBase.ServerList.GetServer(instanceId);
+            if (serverInfo == null)
+                return (false, "找不到指定的服务器配置");
+
+            var context = new ServerContext { IsInitializing = true };
+            _stateStore.Set(instanceId, context);
+            _ = Task.Run(() => _launcher.LaunchAsync(instanceId, context, serverInfo, skipEulaCheck, isAutoRestart, HandleServerExit));
+            return (true, "正在启动服务器...");
         }
-
-        var serverInfo = IConfigBase.ServerList.GetServer(instanceId);
-        if (serverInfo == null)
-            return (false, "找不到指定的服务器配置");
-
-        var context = new ServerContext { IsInitializing = true };
-        _stateStore.Set(instanceId, context);
-
-        _ = Task.Run(async () => await _launcher.LaunchAsync(instanceId, context, serverInfo, skipEulaCheck, isAutoRestart, HandleServerExit));
-
-        return (true, "正在启动服务器...");
     }
 
     public async Task<bool> AgreeEULA(uint instanseId, bool agree)
@@ -239,6 +241,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                             {
                                 if (isSchrodingerState)
                                 {
+                                    context.StopWasForced = true;
                                     // 没有StdIn 只能kill了
                                     _console.RecordLog(instanceId, context,
                                         ">>> [MSLX-Daemon] 服务端处于特殊接管状态，无法发送安全停止命令，正在强制结束进程...");
@@ -258,61 +261,12 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                                 }
                                 else
                                 {
-                                    string stopCmdForEvent = string.IsNullOrEmpty(server?.StopCommand) ? "stop" : server.StopCommand;
-                                    _events.PublishServerStopping(new ServerStoppingEventArgs
-                                    {
-                                        InstanceId = instanceId,
-                                        ServerInfo = server,
-                                        StopCommand = stopCmdForEvent,
-                                        Timestamp = DateTime.Now
-                                    });
-
-                                    // 判定是否是传统MC服务器或者是开启了docker-java包装的MC服务器
-                                    bool isMcServer = server != null && server.Java != "none" && server.Java != "docker-custom";
-
-                                    if (isMcServer)
-                                    {
-                                        // MC服务器：发送 stop / 自定义 命令
-                                        string stopCmd = string.IsNullOrEmpty(server?.StopCommand) ? "stop" : server.StopCommand;
-                                        _console.RecordLog(instanceId, context, $">>> [MSLX-Daemon] 准备执行停止指令: {stopCmd}");
-                                        _instanceConsole.SendCommand(instanceId, stopCmd, true);
-                                        _console.RecordLog(instanceId, context, "[MSLX] 已发送关闭指令，正在等待服务退出...");
-                                    }
-                                    else
-                                    {
-                                        // 其他类型
-                                        if (string.IsNullOrEmpty(server?.StopCommand ?? "") ||
-                                            (server?.StopCommand ?? "") == "^c")
-                                        {
-                                            _console.RecordLog(instanceId, context, ">>> [MSLX-Daemon] 准备发送中断信号 (^C)...");
-                                            if (context.IsPtyMode && context.PtyConnection != null)
-                                            {
-                                                try { context.PtyConnection.WriterStream.Write(new byte[] { 0x03 }, 0, 1); } catch { }
-                                            }
-                                            else
-                                            {
-                                                ProcessHelper.SendCtrlC(context.Process);
-                                            }
-                                            _console.RecordLog(instanceId, context, "[MSLX] 已发送中断信号，正在等待服务退出...");
-                                        }
-                                        else
-                                        {
-                                            string stopCmd = server?.StopCommand ?? "stop";
-                                            _console.RecordLog(instanceId, context, $">>> [MSLX-Daemon] 准备执行停止指令: {stopCmd}");
-                                            _instanceConsole.SendCommand(instanceId, stopCmd, true);
-                                            _console.RecordLog(instanceId, context, "[MSLX] 已发送关闭指令，正在等待服务退出...");
-                                        }
-
-                                        // 关闭输入流
-                                        if (!context.IsPtyMode && (!server?.Args?.ToLower().Contains("mcdreforged") ?? true))
-                                        {
-                                            try { context.Process.StandardInput.Close(); } catch { }
-                                        }
-                                    }
+                                    SendStopSignal(instanceId, context, server, _events, _console, _instanceConsole);
 
                                     // 等待进程退出
                                     if (!context.Process.WaitForExit(waitTimeMs))
                                     {
+                                        context.StopWasForced = true;
                                         // 超时未退出 -> 强制树形结束
                                         if (isDockerMode)
                                         {
@@ -331,17 +285,13 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                                         _logger.LogWarning($"服务器实例 {instanceId} 关闭超时，已强制结束进程树");
                                     }
 
-                                    lock (context.StateLock)
-                                    {
-                                        context.IsProcessExited = true;
-                                        try { context.FinalExitCode = context.Process.ExitCode; } catch { }
-                                    }
-                                    ForceTriggerExit(instanceId, context);
+                                    CompleteStopIfExited(instanceId, context);
                                 }
                             }
                             catch (Exception ex)
                             {
                                 // 发生任何异常直接强杀
+                                context.StopWasForced = true;
                                 try
                                 {
                                     if (isDockerMode)
@@ -364,19 +314,14 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                                 _console.RecordLog(instanceId, context, $"[MSLX] 停止过程出错，已强制结束: {ex.Message}");
                                 _logger.LogWarning($"服务器实例 {instanceId} 停止过程出错，已强制结束: {ex.Message}");
 
-                                lock (context.StateLock)
-                                {
-                                    context.IsProcessExited = true;
-                                    try { context.FinalExitCode = context.Process.ExitCode; } catch { }
-                                }
-                                ForceTriggerExit(instanceId, context);
+                                CompleteStopIfExited(instanceId, context);
                             }
                         }
                     }
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, $"停止服务器 [{instanceId}] 后台任务异常");
-                        ForceTriggerExit(instanceId, context);
+                        CompleteStopIfExited(instanceId, context);
                     }
                 });
 
@@ -392,6 +337,62 @@ public class InstanceLifecycleService : IInstanceLifecycleService
         return false;
     }
 
+    internal static bool SendStopSignal(uint instanceId, ServerContext context, McServerInfo.ServerInfo? server,
+        IMSLXEvents events, InstanceConsoleService console, MSLX.SDK.IServices.IInstanceConsoleService instanceConsole,
+        bool requireSignal = false)
+    {
+        string stopCommand = string.IsNullOrEmpty(server?.StopCommand) ? "stop" : server.StopCommand;
+        events.PublishServerStopping(new ServerStoppingEventArgs
+        {
+            InstanceId = instanceId,
+            ServerInfo = server,
+            StopCommand = stopCommand,
+            Timestamp = DateTime.Now
+        });
+
+        bool isMcServer = server != null && server.Java is not ("none" or "docker-custom");
+        bool sent;
+        if (!isMcServer && (string.IsNullOrEmpty(server?.StopCommand) || server.StopCommand == "^c"))
+        {
+            console.RecordLog(instanceId, context, ">>> [MSLX-Daemon] 准备发送中断信号 (^C)...");
+            if (context.PtyConnection != null)
+            {
+                context.PtyConnection.WriterStream.WriteByte(0x03);
+                context.PtyConnection.WriterStream.Flush();
+                sent = true;
+            }
+            else if (context.Process != null)
+                sent = ProcessHelper.SendCtrlC(context.Process);
+            else
+                return false;
+        }
+        else
+        {
+            console.RecordLog(instanceId, context, $">>> [MSLX-Daemon] 准备执行停止指令: {stopCommand}");
+            sent = instanceConsole.SendCommand(instanceId, stopCommand, true);
+        }
+
+        if ((sent || !requireSignal) && !isMcServer && !context.IsPtyMode && context.Process != null &&
+            !(server?.Args?.Contains("mcdreforged", StringComparison.OrdinalIgnoreCase) ?? true))
+        {
+            try { context.Process.StandardInput.Close(); } catch { }
+        }
+        if (sent) console.RecordLog(instanceId, context, "[MSLX] 已发送关闭请求，正在等待服务退出...");
+        return sent;
+    }
+
+    private void CompleteStopIfExited(uint instanceId, ServerContext context)
+    {
+        if (context.Process is not { } process || !process.HasExited) return;
+        lock (context.StateLock)
+        {
+            context.IsProcessExited = true;
+            context.FinalExitCode = process.ExitCode;
+        }
+        if (context.IsPtyMode || (context.IsStdoutClosed && context.IsStderrClosed))
+            ForceTriggerExit(instanceId, context);
+    }
+
     /// <summary>
     /// 强制终止服务器进程
     /// </summary>
@@ -402,8 +403,9 @@ public class InstanceLifecycleService : IInstanceLifecycleService
             try
             {
                 context.IsStopping = true;
+                context.StopWasForced = true;
 
-                var serverInfo = IConfigBase.ServerList.GetServer(instanceId);
+                var serverInfo = IConfigBase.ServerList?.GetServer(instanceId);
                 if (serverInfo != null && (serverInfo.Java == "docker-java" || serverInfo.Java == "docker-custom"))
                 {
                     _logger.LogInformation($"[Docker-Guard] 正在强行终结容器: mslx-container-{instanceId}");
@@ -429,7 +431,26 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                     context.Process.WaitForExit(1000);
                 }
 
-                _stateStore.Remove(instanceId);
+                if (context.Process is { } process)
+                {
+                    CompleteStopIfExited(instanceId, context);
+                    if (process.HasExited && !context.HasTriggeredExit)
+                    {
+                        try { process.CancelOutputRead(); } catch { }
+                        try { process.CancelErrorRead(); } catch { }
+                        ForceTriggerExit(instanceId, context);
+                    }
+                }
+                else if (context.PtyConnection != null)
+                {
+                    lock (context.StateLock) { context.IsProcessExited = true; }
+                    ForceTriggerExit(instanceId, context);
+                }
+                else
+                {
+                    _stateStore.Remove(instanceId, context);
+                }
+
                 return true;
             }
             catch (Exception ex)
@@ -445,7 +466,13 @@ public class InstanceLifecycleService : IInstanceLifecycleService
     /// </summary>
     public async Task<(bool success, string message)> RestartServer(uint instanceId)
     {
-        _stateStore.MarkRestarting(instanceId);
+        lock (_stateStore.GetOperationLock(instanceId))
+        {
+            if (_stateStore.GetRestoreBlockReason(instanceId) is { } blocked)
+                return (false, blocked);
+
+            _stateStore.MarkRestarting(instanceId);
+        }
         _logger.LogInformation($"正在准备重启服务端实例: {instanceId}");
 
         try
@@ -466,7 +493,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                     return (false, "重启失败：无法停止当前正在运行的服务器实例。");
                 }
 
-                var serverInfo = IConfigBase.ServerList.GetServer(instanceId);
+                var serverInfo = IConfigBase.ServerList?.GetServer(instanceId);
                 int maxWaitSeconds = (serverInfo?.ForceExitDelay ?? 30) + 5;
                 int waitedMs = 0;
                 int checkInterval = 500; // 每 0.5 秒检查一次
@@ -633,7 +660,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
     // 监听服务器退出 执行崩溃重启等内容
     private void HandleServerExit(uint instanceId, ServerContext context, int exitCode)
     {
-        _stateStore.Remove(instanceId);
+        _stateStore.Remove(instanceId, context);
 
         try
         {
@@ -712,7 +739,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
         // 自动重启
         try
             {
-                var serverInfo = IConfigBase.ServerList.GetServer(instanceId);
+                var serverInfo = IConfigBase.ServerList?.GetServer(instanceId);
 
                 if (serverInfo != null && serverInfo.AutoRestart && (exitCode != 0 || serverInfo.ForceAutoRestart))
                 {

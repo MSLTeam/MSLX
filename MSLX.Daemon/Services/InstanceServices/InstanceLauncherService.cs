@@ -263,7 +263,7 @@ public class InstanceLauncherService
             {
                 _console.RecordLog(instanceId, context, $">>> [MSLX] 启动已被插件取消: {startingArgs.CancelReason ?? "无"}");
                 _logger.LogInformation($"实例 [{instanceId}] 启动已被插件取消: {startingArgs.CancelReason ?? "无"}");
-                _stateStore.Remove(instanceId);
+                _stateStore.Remove(instanceId, context);
                 return;
             }
 
@@ -271,7 +271,7 @@ public class InstanceLauncherService
             {
                 _console.RecordLog(instanceId, context, $">>> [MSLX] ❌ 启动失败：当前服务端实例已于 {serverInfo.ExpireTime.Value:yyyy-MM-dd HH:mm:ss} 过期。");
                 _logger.LogWarning($"实例 [{instanceId}] 启动失败，原因：已过期。");
-                _stateStore.Remove(instanceId);
+                _stateStore.Remove(instanceId, context);
                 return;
             }
 
@@ -303,7 +303,7 @@ public class InstanceLauncherService
                     _console.RecordLog(instanceId, context,
                         ">>> [MSLX] 检测到 EULA 协议尚未签署，服务器启动已停止，等待用户操作...");
                     _ = _hubContext.Clients.Group(instanceId.ToString()).SendAsync("RequireEULA");
-                    _stateStore.Remove(instanceId);
+                    _stateStore.Remove(instanceId, context);
                     return;
                 }
             }
@@ -358,7 +358,7 @@ public class InstanceLauncherService
                 if (!File.Exists(coreFilePath))
                 {
                     _console.RecordLog(instanceId, context, $">>> [MSLX-MCServer] 核心文件不存在: {coreFilePath}");
-                    _stateStore.Remove(instanceId);
+                    _stateStore.Remove(instanceId, context);
                     return;
                 }
             }
@@ -370,7 +370,7 @@ public class InstanceLauncherService
                     !serverInfo.Java.StartsWith("MSLX://Java/"))
                 {
                     _console.RecordLog(instanceId, context, $">>> [MSLX-MCServer] Java 路径无效: {serverInfo.Java}");
-                    _stateStore.Remove(instanceId);
+                    _stateStore.Remove(instanceId, context);
                     return;
                 }
 
@@ -383,7 +383,7 @@ public class InstanceLauncherService
                     if (!File.Exists(javaPath))
                     {
                         _console.RecordLog(instanceId, context, $">>> [MSLX-MCServer] Java 无效！请尝试重新设置 Java 环境！");
-                        _stateStore.Remove(instanceId);
+                        _stateStore.Remove(instanceId, context);
                         return;
                     }
                 }
@@ -434,7 +434,7 @@ public class InstanceLauncherService
                         _console.RecordLog(instanceId, context, $"[MSLX-Daemon] Docker部署MSLX文档: https://mslx.mslmc.cn/docs/install/docker/ ");
                         _console.RecordLog(instanceId, context, $"[MSLX-Daemon] MSLX运行Docker服务端文档: https://mslx.mslmc.cn/docs/server/docker/");
                         _console.RecordLog(instanceId, context, $"[MSLX-Daemon] (重点查看《MSLX已运行在Docker下，如何再部署Docker服务端实例？》)\n");
-                        _stateStore.Remove(instanceId); 
+                        _stateStore.Remove(instanceId, context); 
                         _console.RecordLog(instanceId, context, $"[MSLX] 服务端启动已取消！");
                         return;
                     }
@@ -1018,14 +1018,14 @@ public class InstanceLauncherService
             else
             {
                 _console.RecordLog(instanceId, context, ">>> [MSLX-MCServer] 进程启动失败！");
-                _stateStore.Remove(instanceId);
+                _stateStore.Remove(instanceId, context);
             }
         }
         catch (Exception ex)
         {
             _console.RecordLog(instanceId, context, $">>> [MSLX-MCServer] 启动流程发生未捕获异常: {ex.Message}");
             _logger.LogError(ex, $"MC 服务器 [{instanceId}] 启动异常");
-            _stateStore.Remove(instanceId);
+            _stateStore.Remove(instanceId, context);
         }
     }
 

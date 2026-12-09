@@ -211,6 +211,7 @@ builder.Services.AddSingleton<InstanceLauncherService>();
 builder.Services.AddSingleton<IInstanceLifecycleService, InstanceLifecycleService>();
 builder.Services.AddSingleton<IInstanceConsoleService, InstanceInputService>();
 builder.Services.AddSingleton<IInstanceBackupService, InstanceBackupService>();
+builder.Services.AddSingleton<InstanceBackupOperations>();
 
 
 builder.Services.AddHostedService<InstanceMonitorWorker>();

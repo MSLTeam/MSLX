@@ -45,11 +45,17 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
-            task.Progress = progress;
-            task.Message = message;
-            if (task.State != state)
+            lock (task)
             {
+                if (task.State == TaskState.Canceled) return;
+                task.Progress = progress;
+                task.Message = message;
                 task.State = state;
+                if (state == TaskState.Canceled)
+                {
+                    task.FinishedAt = DateTime.Now;
+                    if (_ctsMap.TryRemove(taskId, out var cts)) cts.Dispose();
+                }
             }
         }
     }
@@ -58,11 +64,15 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
-            task.State = TaskState.Success;
-            task.Progress = 100;
-            task.Message = message;
-            task.FinishedAt = DateTime.Now;
-            _ctsMap.TryRemove(taskId, out _);
+            lock (task)
+            {
+                if (task.State == TaskState.Canceled) return;
+                task.Progress = 100;
+                task.Message = message;
+                task.FinishedAt = DateTime.Now;
+                task.State = TaskState.Success;
+                if (_ctsMap.TryRemove(taskId, out var cts)) cts.Dispose();
+            }
         }
     }
 
@@ -70,10 +80,25 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
-            task.State = TaskState.Failed;
-            task.Message = error;
-            task.FinishedAt = DateTime.Now;
-            _ctsMap.TryRemove(taskId, out _);
+            lock (task)
+            {
+                if (task.State == TaskState.Canceled) return;
+                task.Message = error;
+                task.FinishedAt = DateTime.Now;
+                task.State = TaskState.Failed;
+                if (_ctsMap.TryRemove(taskId, out var cts)) cts.Dispose();
+            }
+        }
+    }
+
+    internal void CommitIfNotCanceled(string taskId, Action publish)
+    {
+        if (!_tasks.TryGetValue(taskId, out var task)) throw new InvalidOperationException("后台任务已不存在");
+        lock (task)
+        {
+            if (task.State == TaskState.Canceled) throw new OperationCanceledException();
+            publish();
+            if (_ctsMap.TryRemove(taskId, out var cts)) cts.Dispose();
         }
     }
 
@@ -84,25 +109,24 @@ public class BackgroundTaskManager : IBackgroundTaskManager
             if (!isAdmin && task.UserId != userId)
                 return false;
 
-            if (task.State == TaskState.Pending || task.State == TaskState.Running)
+            CancellationTokenSource? cancellation;
+            lock (task)
             {
-                task.State = TaskState.Canceled;
+                if (task.Type == TaskType.BackupRestore ||
+                    task.State is not (TaskState.Pending or TaskState.Running) ||
+                    !_ctsMap.TryRemove(taskId, out cancellation))
+                    return false;
+
                 task.Message = "任务已取消";
                 task.FinishedAt = DateTime.Now;
-
-                if (_ctsMap.TryRemove(taskId, out var cts))
-                {
-                    cts.Cancel();
-                    cts.Dispose();
-                }
-
-                if (task.Type == TaskType.CreateServer && task.InstanceId > 0)
-                {
-                    _taskTracker.TryCancel(task.InstanceId.ToString(), false);
-                }
-
-                return true;
+                task.State = TaskState.Canceled;
             }
+
+            using (cancellation) cancellation.Cancel();
+            if (task.Type == TaskType.CreateServer && task.InstanceId > 0)
+                _taskTracker.TryCancel(task.InstanceId.ToString(), false);
+
+            return true;
         }
         return false;
     }

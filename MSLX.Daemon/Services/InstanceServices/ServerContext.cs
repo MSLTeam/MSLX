@@ -19,6 +19,7 @@ public class ServerContext
     public ConsoleOutputBuffer PtyHistory { get; } = new(InstanceConsoleService.MaxPtyHistoryChunks);
     public bool IsInitializing { get; set; } = false;
     public volatile bool IsStopping = false;
+    internal volatile bool StopWasForced;
     public volatile bool IsBackuping = false;
     public volatile bool MonitorPlayers = true;
     public ConcurrentDictionary<string, bool> OnlinePlayers { get; set; } = new(StringComparer.OrdinalIgnoreCase);

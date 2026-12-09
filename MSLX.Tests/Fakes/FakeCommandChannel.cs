@@ -9,12 +9,14 @@ public class FakeCommandChannel : IInstanceLifecycleService, IInstanceConsoleSer
 
     /// <summary>按发送顺序记录的所有命令</summary>
     public List<string> Commands { get; } = new();
+    public Action<string>? OnCommand { get; set; }
 
     public bool IsServerRunning(uint instanceId) => Running;
 
     public bool SendCommand(uint instanceId, string command, bool repeatCommandToLog = false)
     {
         Commands.Add(command);
+        OnCommand?.Invoke(command);
         return true;
     }
 
