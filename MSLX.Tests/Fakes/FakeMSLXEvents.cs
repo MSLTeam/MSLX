@@ -14,9 +14,14 @@ public class FakeMSLXEvents : IMSLXEvents
     public List<BackupStartingEventArgs> StartedBackups { get; } = new();
     public List<BackupCompletedEventArgs> CompletedBackups { get; } = new();
     public List<BackupFailedEventArgs> FailedBackups { get; } = new();
+    public List<TaskExecutedEventArgs> ExecutedTasks { get; } = new();
+    public Action<ServerLogEventArgs>? OnLog { get; set; }
 
     /// <summary>置为 true 后，下一次 PublishBackupStarting 会设置取消标记（模拟插件拦截）</summary>
     public bool CancelNextBackupStarting { get; set; }
+
+    /// <summary>置为 true 后，下一次 PublishTaskExecuting 会设置取消标记（模拟插件拦截）</summary>
+    public bool CancelNextTaskExecuting { get; set; }
 
 #pragma warning disable CS0067 // 事件从未使用（fake 有意不触发）
     public event EventHandler<BackupStartingEventArgs>? OnBackupStarting { add { } remove { } }
@@ -57,10 +62,21 @@ public class FakeMSLXEvents : IMSLXEvents
     public void PublishServerStopping(ServerStoppingEventArgs e) { }
     public void PublishServerStopped(ServerStoppedEventArgs e) { }
     public void PublishServerCrashed(ServerCrashedEventArgs e) { }
-    public void PublishServerLogReceived(ServerLogEventArgs e) => PublishedLogs.Add(e);
+    public void PublishServerLogReceived(ServerLogEventArgs e)
+    {
+        PublishedLogs.Add(e);
+        OnLog?.Invoke(e);
+    }
     public void PublishServerCommandExecuting(ServerCommandExecutingEventArgs e) { }
-    public void PublishTaskExecuting(TaskExecutingEventArgs e) { }
-    public void PublishTaskExecuted(TaskExecutedEventArgs e) { }
+    public void PublishTaskExecuting(TaskExecutingEventArgs e)
+    {
+        if (CancelNextTaskExecuting)
+        {
+            e.Cancel = true;
+            CancelNextTaskExecuting = false;
+        }
+    }
+    public void PublishTaskExecuted(TaskExecutedEventArgs e) => ExecutedTasks.Add(e);
     public void PublishFrpStarting(FrpStartingEventArgs e) { }
     public void PublishFrpStarted(FrpStartedEventArgs e) { }
     public void PublishFrpStopping(FrpStoppingEventArgs e) { }
