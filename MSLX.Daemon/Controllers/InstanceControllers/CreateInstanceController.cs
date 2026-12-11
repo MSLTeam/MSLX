@@ -43,7 +43,6 @@ public class CreateInstanceController : ControllerBase
     [HttpPost("createServer")]
     public async Task<IActionResult> CreateServer([FromBody] CreateServerRequest request)
     {
-        var serverId = IConfigBase.ServerList.GenerateServerId();
         var userId = User?.FindFirst("UserId")?.Value ?? "";
 
         if ((!string.IsNullOrWhiteSpace(request.coreFileKey) && !_uploadSessions.IsOwned(request.coreFileKey, userId)) ||
@@ -51,6 +50,8 @@ public class CreateInstanceController : ControllerBase
         {
             return BadRequest(new ApiResponse<object> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
         }
+
+        var serverId = IConfigBase.ServerList.GenerateServerId();
 
         // 创建全局后台任务
         var (bgTask, _) = _taskManager.CreateTask(

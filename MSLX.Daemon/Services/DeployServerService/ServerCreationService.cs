@@ -66,7 +66,7 @@ public class ServerCreationService : BackgroundService
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "处理任务失败: {ServerId}", task?.ServerId);
-                    await UpdateStatusAsync(task.ServerId, $"创建流程异常中断: {ex.Message}", -1, true, ex);
+                    await UpdateStatusAsync(task.ServerId, $"创建流程异常中断: {ex.Message}", -1, true, ex, task.BackgroundTaskId);
                 }
                 finally
                 {
@@ -105,8 +105,6 @@ public class ServerCreationService : BackgroundService
         {
             await UpdateStatusAsync(serverIdStr, msg, prog, isErr, ex, bgTaskId);
         };
-
-        await progressReporter("创建任务已开始，正在初始化...", 0);
 
         // 初始化基本信息
         var server = new McServerInfo.ServerInfo
@@ -152,9 +150,13 @@ public class ServerCreationService : BackgroundService
             server.RegionPath = "region";
         }
 
-        IConfigBase.ServerList.CreateServer(server);
-        Directory.CreateDirectory(server.Base);
-        _logger.LogInformation("服务器 {ServerId} 基础目录已配置。", serverId);
+        if (!IConfigBase.ServerList.CreateServer(server))
+        {
+            _logger.LogWarning("实例 ID {ServerId} 已存在，创建已中止。", serverId);
+            if (!string.IsNullOrEmpty(bgTaskId))
+                _taskManager.SetFailed(bgTaskId, $"实例 ID {serverId} 已存在，创建已中止。");
+            return;
+        }
 
         // 清理已创建的服务器配置和目录
         void CleanupFailedDeployment()
@@ -199,6 +201,10 @@ public class ServerCreationService : BackgroundService
 
         try
         {
+            await progressReporter("创建任务已开始，正在初始化...", 0);
+            Directory.CreateDirectory(server.Base);
+            _logger.LogInformation("服务器 {ServerId} 基础目录已配置。", serverId);
+
             // 处理docker镜像
             bool isDockerMode = "docker-java".Equals(server.Java, StringComparison.OrdinalIgnoreCase) ||
                                 "docker-custom".Equals(server.Java, StringComparison.OrdinalIgnoreCase);
