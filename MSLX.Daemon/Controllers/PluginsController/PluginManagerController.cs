@@ -124,6 +124,7 @@ public class PluginManagerController : ControllerBase
             var result = await _downloader.DownloadFileAsync(request.DownloadUrl, staging,
                 onProgress: (progress, speed) => UpdateStatus(cacheKey, "processing", (int)progress, $"正在下载: {speed}"), progressIntervalMs: 500);
             if (!result.Success) throw new IOException("下载失败: " + result.ErrorMessage);
+            await PluginPackageService.ValidateDownloadedPackageAsync(staging, request.Sha256);
             var installed = await _packages.InstallAsync(staging, new UploadPluginRequest
             {
                 FileName = fileName.EndsWith(".new", StringComparison.OrdinalIgnoreCase) ? fileName[..^4] : fileName,

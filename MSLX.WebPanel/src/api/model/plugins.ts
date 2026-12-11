@@ -72,6 +72,7 @@ export interface MarketPluginVersionModel {
   createdAt: string;
   downloadCount: number;
   downloadLink: string;
+  sha256: string;
   versionCode: number;
   versionName: string;
   minSdkVersion: string;

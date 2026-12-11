@@ -25,8 +25,8 @@ export async function postPluginAction(id: string, action: string, nodeId = getP
   return result;
 }
 
-export async function postInstallPlugin(downloadUrl: string, fileName: string, overwrite = true, nodeId = getPageNodeId()) {
-  return request.post<InstalPluginResponse>({ url: '/api/plugins/install', data: { downloadUrl, fileName, overwrite } }, { targetNodeId: nodeId });
+export async function postInstallPlugin(downloadUrl: string, sha256: string, fileName: string, overwrite = true, nodeId = getPageNodeId()) {
+  return request.post<InstalPluginResponse>({ url: '/api/plugins/install', data: { downloadUrl, sha256, fileName, overwrite } }, { targetNodeId: nodeId });
 }
 
 export async function getInstallPluginStatus(taskId: string, nodeId = getPageNodeId()) {

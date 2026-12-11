@@ -139,6 +139,7 @@ internal sealed class RecommendedPluginPreinstaller(
         cancellationToken.ThrowIfCancellationRequested();
         if (timeout.IsCancellationRequested) throw new TimeoutException("插件下载超时");
         if (!result.Success) throw new IOException(result.ErrorMessage);
+        await PluginPackageService.ValidateDownloadedPackageAsync(path, version.Sha256);
         logger.LogInformation("[插件预装] 已下载 {PluginId} v{Version}", id, version.VersionName);
     }
 
@@ -155,5 +156,5 @@ internal sealed class RecommendedPluginPreinstaller(
 
     private sealed record MarketPage<T>(List<T>? List, int Total);
     private sealed record MarketPlugin(string AppId);
-    private sealed record MarketVersion(string VersionName, string DownloadLink);
+    private sealed record MarketVersion(string VersionName, string DownloadLink, string? Sha256);
 }
