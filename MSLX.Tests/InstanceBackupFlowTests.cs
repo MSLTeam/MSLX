@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Hosting;
 using MSLX.Daemon.Hubs;
 using MSLX.Daemon.Services;
 using MSLX.Daemon.Services.InstanceServices;
 using MSLX.Daemon.Utils.BackgroundTasks;
 using MSLX.Daemon.Utils.ConfigUtils;
 using MSLX.SDK.Models;
+using MSLX.SDK.Models.Files;
 using MSLX.Tests.Fakes;
 using Newtonsoft.Json.Linq;
 using System.IO.Compression;
@@ -29,7 +31,8 @@ public class InstanceBackupFlowTests : IDisposable
     private ServerListConfig? _seededConfig;
     private string? _originalServerListJson;
 
-    private (InstanceBackupService svc, FakeCommandChannel mc, FakeMSLXEvents events, InstanceConsoleService console) CreateSut()
+    private (InstanceBackupService svc, FakeCommandChannel mc, FakeMSLXEvents events, InstanceConsoleService console)
+        CreateSut(BackgroundTaskManager? tasks = null)
     {
         var events = new FakeMSLXEvents();
         var mc = new FakeCommandChannel();
@@ -40,17 +43,19 @@ public class InstanceBackupFlowTests : IDisposable
             new InstanceStateStore(),
             console,
             mc, mc,
-            new BackgroundTaskManager(NullLogger<BackgroundTaskManager>.Instance, new CreationTaskTracker()));
+            tasks ?? new BackgroundTaskManager(NullLogger<BackgroundTaskManager>.Instance, new CreationTaskTracker()));
         return (svc, mc, events, console);
     }
 
-    private void SeedServer(McServerInfo.ServerInfo server)
+    private void SeedServer(McServerInfo.ServerInfo server) => SeedServers(server);
+
+    private void SeedServers(params McServerInfo.ServerInfo[] servers)
     {
         _oldServerList = IConfigBase.ServerList;
         _originalServerListJson = File.Exists(_serverListFile) ? File.ReadAllText(_serverListFile) : null;
 
         _seededConfig = new ServerListConfig();
-        _seededConfig.WriteServerList(new JArray(JObject.FromObject(server)));
+        _seededConfig.WriteServerList(new JArray(servers.Select(JObject.FromObject)));
         IConfigBase.ServerList = _seededConfig;
     }
 
@@ -84,6 +89,314 @@ public class InstanceBackupFlowTests : IDisposable
         BackupDelay = 0,
         BackupPath = "MSLX://Backup/Instance"
     };
+
+    [Fact]
+    public async Task Backup_FailureAfterOpeningZipAtRetentionLimitKeepsOldBackup()
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        string world = Path.Combine(baseDir, "world");
+        Directory.CreateDirectory(world);
+        var server = MakeServer(990011, baseDir);
+        server.BackupMaxCount = 1;
+        string old = WriteBackup(server, "world/level.dat");
+        byte[] oldContent = File.ReadAllBytes(old);
+
+        string source = Path.Combine(world, "level.dat");
+        File.WriteAllText(source, "new");
+        File.SetLastWriteTime(source, new DateTime(1979, 1, 1));
+        SeedServer(server);
+        var (svc, mc, events, _) = CreateSut();
+        mc.Running = false;
+
+        await svc.BackupServer((uint)server.ID, new ServerContext());
+
+        Assert.Single(events.FailedBackups);
+        Assert.Equal(oldContent, File.ReadAllBytes(Assert.Single(Directory.GetFiles(BackupArchive.GetDirectory(server)))));
+
+        File.SetLastWriteTime(source, DateTime.Now);
+        await svc.BackupServer((uint)server.ID, new ServerContext());
+
+        string published = Assert.Single(Directory.GetFiles(BackupArchive.GetDirectory(server)));
+        Assert.Equal(published, Assert.Single(events.CompletedBackups).BackupFilePath);
+        Assert.False(File.Exists(old));
+    }
+
+    [Fact]
+    public async Task Backup_CanceledAtCompressionWithFullRetentionPreservesOldZip()
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        string world = Path.Combine(baseDir, "world");
+        Directory.CreateDirectory(world);
+        File.WriteAllText(Path.Combine(world, "level.dat"), "new");
+        var server = MakeServer(990016, baseDir);
+        server.BackupMaxCount = 1;
+        string old = WriteBackup(server, "world/level.dat");
+        SeedServer(server);
+        var tasks = new BackgroundTaskManager(NullLogger<BackgroundTaskManager>.Instance, new CreationTaskTracker());
+        var (svc, mc, events, _) = CreateSut(tasks);
+        mc.Running = false;
+        events.OnLog = item =>
+        {
+            if (!item.LogLine.Contains("正在压缩服务器存档")) return;
+            var task = Assert.Single(tasks.GetUserTasks("backup-test"));
+            Assert.True(tasks.CancelTask(task.Id, "backup-test", isAdmin: false));
+        };
+
+        await svc.BackupServer((uint)server.ID, new ServerContext(), "backup-test");
+
+        Assert.Equal(old, Assert.Single(Directory.GetFiles(BackupArchive.GetDirectory(server))));
+        Assert.Equal(TaskState.Canceled, Assert.Single(tasks.GetUserTasks("backup-test")).State);
+        Assert.Empty(events.CompletedBackups);
+    }
+
+    [Theory]
+    [InlineData("java", true)]
+    [InlineData("mcdr", false)]
+    [InlineData("bedrock", true)]
+    public async Task Restore_ReplacesWorldsAndHonorsKeepCurrent(string layout, bool keepCurrent)
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        var server = MakeServer(990012, baseDir);
+        var (parent, world) = layout switch
+        {
+            "mcdr" => (Path.Combine(baseDir, "server"), "custom"),
+            "bedrock" => (baseDir, "worlds"),
+            _ => (baseDir, "world")
+        };
+        string level = layout == "bedrock" ? "Bedrock level/level.dat" : "level.dat";
+        if (layout == "mcdr")
+        {
+            Directory.CreateDirectory(parent);
+            File.WriteAllText(Path.Combine(parent, "server.properties"), "level-name=custom");
+            server.ServerPropertiesPath = "server/server.properties";
+        }
+        if (layout == "bedrock")
+        {
+            Directory.CreateDirectory(parent);
+            File.WriteAllText(Path.Combine(parent, "bedrock_server"), "");
+            File.WriteAllText(Path.Combine(parent, "server.properties"), "level-name=Bedrock level");
+        }
+        string live = Path.Combine(parent, world, level);
+        Directory.CreateDirectory(Path.GetDirectoryName(live)!);
+        File.WriteAllText(live, "old");
+        string zip = WriteBackup(server, world + "/" + level);
+        SeedServer(server);
+        var (operations, tasks, _, _, _) = CreateOperations();
+
+        var task = await RunOperation(operations, tasks, server, zip, "restore", keepCurrent: keepCurrent);
+
+        Assert.Equal(TaskState.Success, task.State);
+        Assert.Equal(TaskType.BackupRestore, task.Type);
+        Assert.Equal("backup data", File.ReadAllText(live));
+        var retained = Directory.GetDirectories(parent, "mslx-before-restore-*");
+        if (keepCurrent)
+        {
+            string old = Path.Combine(Assert.Single(retained), "previous", world, level);
+            Assert.Equal("old", File.ReadAllText(old));
+            Assert.Contains(Path.GetRelativePath(baseDir, Path.Combine(retained[0], "previous")), task.Message);
+        }
+        else Assert.Empty(retained);
+        Assert.False(File.Exists(InstanceStateStore.GetPendingRestorePath((uint)server.ID)));
+    }
+
+    [Fact]
+    public async Task Restore_AutoStopAndPartialSwitchFailurePutAllOriginalWorldsBack()
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        var server = MakeServer(990013, baseDir);
+        foreach (string name in new[] { "world", "world_nether" })
+        {
+            Directory.CreateDirectory(Path.Combine(baseDir, name));
+            File.WriteAllText(Path.Combine(baseDir, name, "level.dat"), "old " + name);
+        }
+        string zip = WriteBackup(server, "world/level.dat", "world_nether/level.dat");
+        SeedServer(server);
+        var (operations, tasks, state, lifecycle, console) = CreateOperations();
+        uint id = (uint)server.ID;
+        state.Set(id, new ServerContext());
+        console.OnCommand = command =>
+        {
+            if (command != "stop") return;
+            Assert.False(lifecycle.StartServer(id).success);
+            Assert.False(state.TryBeginWorldOperation(id, restoring: false));
+            string workspace = Assert.Single(Directory.GetDirectories(baseDir, "mslx-before-restore-*"));
+            Directory.Delete(Path.Combine(workspace, "incoming", "world_nether"), recursive: true);
+            state.Remove(id);
+        };
+
+        var result = await RunOperation(operations, tasks, server, zip, "restore", stopMode: "auto");
+
+        Assert.Equal(TaskState.Failed, result.State);
+        Assert.Contains("原目录已恢复", result.Message);
+        Assert.Equal(new[] { "stop" }, console.Commands);
+        Assert.Equal("old world", File.ReadAllText(Path.Combine(baseDir, "world", "level.dat")));
+        Assert.Equal("old world_nether", File.ReadAllText(Path.Combine(baseDir, "world_nether", "level.dat")));
+        Assert.False(File.Exists(InstanceStateStore.GetPendingRestorePath(id)));
+    }
+
+    [Fact]
+    public async Task Restore_ExtractsExternalBackupAndRefusesCorruptedCrc()
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        Directory.CreateDirectory(baseDir);
+        var server = MakeServer(990014, baseDir);
+        server.BackupPath = Path.Combine(_tempRoot, "external-backups");
+        string zip = WriteBackup(server, "world/level.dat");
+        SeedServer(server);
+        var (operations, tasks, _, _, _) = CreateOperations();
+
+        var extracted = await RunOperation(operations, tasks, server, zip, "extract");
+        Assert.Equal(TaskState.Success, extracted.State);
+        string published = Assert.Single(Directory.GetDirectories(Path.Combine(baseDir, "mslx-restores")));
+        Assert.Equal("backup data", File.ReadAllText(Path.Combine(published, "world", "level.dat")));
+
+        byte[] bytes = File.ReadAllBytes(zip);
+        var centralDirectory = bytes.AsSpan().IndexOf(new byte[] { 0x50, 0x4b, 0x01, 0x02 });
+        Assert.True(centralDirectory >= 0);
+        bytes[centralDirectory + 16] ^= 1;
+        File.WriteAllBytes(zip, bytes);
+
+        var verification = await RunOperation(operations, tasks, server, zip, "verify");
+        Assert.Equal(TaskType.BackupVerify, verification.Type);
+        Assert.Equal(TaskState.Failed, verification.State);
+        Assert.Contains("CRC32", verification.Message);
+        var failedExtract = await RunOperation(operations, tasks, server, zip, "extract");
+        Assert.Equal(TaskState.Failed, failedExtract.State);
+        Assert.Single(Directory.GetDirectories(Path.Combine(baseDir, "mslx-restores")));
+    }
+
+    [Fact]
+    public async Task Restore_ManualModeRequiresStopAndPendingJournalBlocksStart()
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        Directory.CreateDirectory(baseDir);
+        var server = MakeServer(990015, baseDir);
+        string zip = WriteBackup(server, "world/level.dat");
+        SeedServer(server);
+        var (operations, tasks, state, lifecycle, console) = CreateOperations();
+        uint id = (uint)server.ID;
+        state.Set(id, new ServerContext());
+
+        var result = await RunOperation(operations, tasks, server, zip, "restore");
+        Assert.Equal(TaskState.Failed, result.State);
+        Assert.Empty(console.Commands);
+        Assert.False(Directory.Exists(Path.Combine(baseDir, "world")));
+
+        state.Remove(id);
+        string journal = InstanceStateStore.GetPendingRestorePath(id);
+        Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+        File.WriteAllText(journal, "{}");
+        try
+        {
+            var start = lifecycle.StartServer(id);
+            Assert.False(start.success);
+            Assert.Contains(journal, start.message);
+            Assert.False(state.TryBeginWorldOperation(id, restoring: true));
+        }
+        finally
+        {
+            File.Delete(journal);
+        }
+    }
+
+    [Fact]
+    public async Task Restore_AutoStopTimeoutDoesNotTouchOriginalDirectories()
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        string world = Path.Combine(baseDir, "world");
+        Directory.CreateDirectory(world);
+        File.WriteAllText(Path.Combine(world, "level.dat"), "original");
+        var server = MakeServer(990017, baseDir);
+        server.ForceExitDelay = 0;
+        string zip = WriteBackup(server, "world/level.dat");
+        SeedServer(server);
+        var (operations, tasks, state, _, console) = CreateOperations();
+        uint id = (uint)server.ID;
+        var context = new ServerContext();
+        state.Set(id, context);
+
+        var result = await RunOperation(operations, tasks, server, zip, "restore", stopMode: "auto");
+
+        Assert.Equal(TaskState.Failed, result.State);
+        Assert.Contains("停服超时", result.Message);
+        Assert.Same(context, state.Get(id));
+        Assert.False(context.IsStopping);
+        Assert.Equal(new[] { "stop" }, console.Commands);
+        Assert.Equal("original", File.ReadAllText(Path.Combine(world, "level.dat")));
+        Assert.Empty(Directory.GetDirectories(baseDir, "mslx-before-restore-*"));
+    }
+
+    [Theory]
+    [InlineData("../world/level.dat", "world/level.dat")]
+    [InlineData("/world/level.dat", "world/region/file")]
+    [InlineData("world/level.dat", "world/LEVEL.DAT")]
+    public async Task BackupArchive_RejectsUnsafeOrConflictingPathsBeforeExtraction(string first, string second)
+    {
+        string baseDir = Path.Combine(_tempRoot, "srv");
+        string path = WriteBackup(MakeServer(990018, baseDir), first, second);
+        string extractTo = Path.Combine(baseDir, "output");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => BackupArchive.ProcessAsync(path, extractTo,
+            TestContext.Current.CancellationToken));
+
+        Assert.False(Directory.Exists(extractTo));
+    }
+
+    private static string WriteBackup(McServerInfo.ServerInfo server, params string[] entries)
+    {
+        var directory = BackupArchive.GetDirectory(server);
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "mslx-backup_20000101_000000.zip");
+        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        foreach (string name in entries)
+        {
+            using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+            writer.Write("backup data");
+        }
+        return path;
+    }
+
+    private static (InstanceBackupOperations Operations, BackgroundTaskManager Tasks, InstanceStateStore State,
+        InstanceLifecycleService Lifecycle, FakeCommandChannel Commands) CreateOperations()
+    {
+        var events = new FakeMSLXEvents();
+        var commands = new FakeCommandChannel();
+        var state = new InstanceStateStore();
+        var hub = new FakeHubContext<InstanceConsoleHub>();
+        var console = new InstanceConsoleService(hub, events);
+        var tasks = new BackgroundTaskManager(NullLogger<BackgroundTaskManager>.Instance, new CreationTaskTracker());
+        var lifecycle = new InstanceLifecycleService(NullLogger<InstanceLifecycleService>.Instance, hub,
+            new TestLifetime(), null!, events, state, console, null!, null!, commands);
+        return (new InstanceBackupOperations(state, tasks, console, commands, events,
+            NullLogger<InstanceBackupOperations>.Instance), tasks, state, lifecycle, commands);
+    }
+
+    private static async Task<BackgroundTaskItem> RunOperation(InstanceBackupOperations operations,
+        BackgroundTaskManager tasks, McServerInfo.ServerInfo server, string zip, string action,
+        string stopMode = "manual", bool keepCurrent = true)
+    {
+        string? id = operations.Queue(server, zip, new BackupOperationRequest
+        {
+            Action = action,
+            FileName = Path.GetFileName(zip),
+            StopMode = stopMode,
+            KeepCurrent = keepCurrent
+        }, "test");
+        Assert.NotNull(id);
+        var task = Assert.Single(tasks.GetUserTasks("test"), task => task.Id == id);
+        for (int attempt = 0; attempt < 500 && task.State is TaskState.Pending or TaskState.Running; attempt++)
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.True(task.State is TaskState.Success or TaskState.Failed, task.Message);
+        return task;
+    }
+
+    private sealed class TestLifetime : IHostApplicationLifetime
+    {
+        public CancellationToken ApplicationStarted => CancellationToken.None;
+        public CancellationToken ApplicationStopping => CancellationToken.None;
+        public CancellationToken ApplicationStopped => CancellationToken.None;
+        public void StopApplication() { }
+    }
 
     [Fact]
     public async Task Backup_RunningJavaServer_ExecutesSaveSequenceAndProducesZip()
@@ -283,5 +596,63 @@ public class InstanceBackupFlowTests : IDisposable
         var zipPath = Assert.Single(Directory.GetFiles(Path.Combine(baseDir, "mslx-backups"), "mslx-backup_*.zip"));
         using var zip = ZipFile.OpenRead(zipPath);
         Assert.Contains(zip.Entries, e => e.FullName.Replace('\\', '/') == "world/level.dat");
+    }
+
+    [Fact]
+    public async Task Backup_SharedCustomBackupDirectory_SkipsRotationOfOtherInstanceBackups()
+    {
+        string sharedBackupDir = Path.Combine(_tempRoot, "shared-backups");
+        string baseDir1 = Path.Combine(_tempRoot, "srv1");
+        string baseDir2 = Path.Combine(_tempRoot, "srv2");
+        Directory.CreateDirectory(Path.Combine(baseDir1, "world"));
+        File.WriteAllText(Path.Combine(baseDir1, "world", "level.dat"), "data");
+
+        var server1 = MakeServer(990019, baseDir1);
+        server1.BackupPath = sharedBackupDir;
+        server1.BackupMaxCount = 1;
+        var server2 = MakeServer(990020, baseDir2);
+        server2.BackupPath = sharedBackupDir;
+        string otherBackup = WriteBackup(server2, "world/level.dat");
+
+        SeedServers(server1, server2);
+        var (svc, mc, events, _) = CreateSut();
+        mc.Running = false;
+
+        await svc.BackupServer((uint)server1.ID, new ServerContext());
+
+        Assert.Single(events.CompletedBackups);
+        Assert.True(File.Exists(otherBackup));
+        Assert.Equal(2, Directory.GetFiles(sharedBackupDir, "mslx-backup_*.zip").Length);
+    }
+
+    [Fact]
+    public void CommitIfNotCanceled_MissingTask_ThrowsInvalidOperationExceptionInsteadOfCancellation()
+    {
+        var tasks = new BackgroundTaskManager(NullLogger<BackgroundTaskManager>.Instance, new CreationTaskTracker());
+        bool executed = false;
+
+        Assert.Throws<InvalidOperationException>(() => tasks.CommitIfNotCanceled("nonexistent", () => executed = true));
+        Assert.False(executed);
+    }
+
+    [Fact]
+    public void ForceKillServer_WithoutLiveProcess_CleansStateAndReturnsTrue()
+    {
+        var (_, _, state, lifecycle, _) = CreateOperations();
+        uint id = 990021;
+        state.Set(id, new ServerContext { IsInitializing = true });
+
+        Assert.True(lifecycle.ForceKillServer(id));
+        Assert.Null(state.Get(id));
+    }
+
+    [Fact]
+    public void BackupArchive_IsWithin_RespectsPlatformCaseSensitivity()
+    {
+        string parent = Path.Combine(_tempRoot, "ServerBase");
+        string mismatchedCaseChild = Path.Combine(_tempRoot, "serverbase", "mslx-backups", "a.zip");
+
+        bool expected = OperatingSystem.IsWindows();
+        Assert.Equal(expected, BackupArchive.IsWithin(parent, mismatchedCaseChild));
     }
 }

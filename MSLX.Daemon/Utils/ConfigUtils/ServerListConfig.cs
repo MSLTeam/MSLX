@@ -6,15 +6,21 @@ namespace MSLX.Daemon.Utils.ConfigUtils
 {
     public class ServerListConfig : IDisposable
     {
-        private readonly string _serverListPath = Path.Combine(IConfigBase.GetAppConfigPath(), "ServerList.json");
+        private readonly string _serverListPath;
         private JArray _serverListCache;
+        private int _lastGeneratedServerId;
         private readonly ReaderWriterLockSlim _configLock = new ReaderWriterLockSlim();
         private readonly ReaderWriterLockSlim _serverListLock = new ReaderWriterLockSlim();
         // private readonly ILogger _logger;
 
-        public ServerListConfig()
+        public ServerListConfig() : this(Path.Combine(IConfigBase.GetAppConfigPath(), "ServerList.json"))
+        {
+        }
+
+        internal ServerListConfig(string serverListPath)
         {
             // _logger = ApplicationLogging.CreateLogger<ServerListConfig>();
+            _serverListPath = serverListPath;
             InitializeFile(_serverListPath, "[]");
             _serverListCache = IConfigBase.LoadJson<JArray>(_serverListPath);
         }
@@ -181,16 +187,17 @@ namespace MSLX.Daemon.Utils.ConfigUtils
 
         public uint GenerateServerId()
         {
-            _serverListLock.EnterReadLock();
+            _serverListLock.EnterWriteLock();
             try
             {
-                return _serverListCache.Any()
-                    ? _serverListCache.Max(s => s["ID"]!.Value<uint>()) + 1
-                    : 1;
+                var highestSavedId = _serverListCache.Select(s => s["ID"]!.Value<int>()).DefaultIfEmpty().Max();
+                // 创建请求先拿到 ID 再入队，后台写入配置前也要保留这些 ID。
+                _lastGeneratedServerId = checked(Math.Max(highestSavedId, _lastGeneratedServerId) + 1);
+                return (uint)_lastGeneratedServerId;
             }
             finally
             {
-                _serverListLock.ExitReadLock();
+                _serverListLock.ExitWriteLock();
             }
         }
 

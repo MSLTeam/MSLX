@@ -1,16 +1,16 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using MSLX.Daemon.Services;
+using MSLX.Daemon.Services.DeployServerService;
 using MSLX.Daemon.Utils;
-using System.Threading.Tasks;
 using MSLX.Daemon.Utils.ConfigUtils;
 using MSLX.SDK.IServices;
+using MSLX.SDK.Models;
 using MSLX.SDK.Models.Instance;
-using Microsoft.Extensions.Caching.Memory;
-using System.IO.Compression;
 using Newtonsoft.Json;
-using System;
-using System.IO;
-using System.Linq;
 
 namespace MSLX.Daemon.Controllers.InstanceControllers;
 
@@ -18,13 +18,11 @@ namespace MSLX.Daemon.Controllers.InstanceControllers;
 [ApiController]
 public class InstanceExportController : ControllerBase
 {
-    private readonly IMemoryCache _memoryCache;
     private readonly IJavaScannerService _javaScannerService;
     private readonly BackgroundTaskManager _taskManager;
 
     public InstanceExportController(IMemoryCache memoryCache, IJavaScannerService javaScannerService, BackgroundTaskManager taskManager)
     {
-        _memoryCache = memoryCache;
         _javaScannerService = javaScannerService;
         _taskManager = taskManager;
     }
@@ -44,196 +42,147 @@ public class InstanceExportController : ControllerBase
 
         var timestamp = DateTime.Now.ToString("yyyy-MMdd-HHmm");
         var safeName = string.Join("_", server.Name.Split(Path.GetInvalidFileNameChars()));
-        var exportPath = Path.Combine(mslxPacksDir, $"mslx-pack-{safeName}-{timestamp}.zip");
+        var exportPath = Path.Combine(mslxPacksDir, $"mslx-pack-{safeName}-{timestamp}-{Guid.NewGuid():N}.zip");
         
         var userId = User?.FindFirst("UserId")?.Value ?? "";
         var (taskItem, cancellationToken) = _taskManager.CreateTask(userId, id, MSLX.SDK.Models.Files.TaskType.Export, $"打包服务端 {server.Name}", Path.GetFileName(exportPath));
         var taskId = taskItem.Id;
 
-        Task.Run(() =>
+        _ = Task.Run(async () =>
         {
+            var temporaryPath = exportPath + ".tmp";
             try
             {
-                var serverDirRel = ServerPropertiesPathUtils.ResolveServerDirectoryRelative(server);
-                var excludes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var exclude in request.Excludes ?? [])
-                {
-                    switch (exclude)
-                    {
-                        case "mods":
-                            excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", "模组目录路径无效"));
-                            break;
-                        case "plugins":
-                            excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", "插件目录路径无效"));
-                            break;
-                        case "world":
-                            excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.WorldPath, "world", "地图目录路径无效"));
-                            break;
-                        case "logs":
-                        case "config":
-                        case "crash-reports":
-                        case "versions":
-                            excludes.Add(exclude);
-                            if (!string.IsNullOrEmpty(serverDirRel))
-                            {
-                                excludes.Add($"{serverDirRel}/{exclude}");
-                            }
-                            break;
-                        default:
-                            excludes.Add(exclude);
-                            break;
-                    }
-                }
-
-                using var archive = ZipFile.Open(exportPath, ZipArchiveMode.Create, System.Text.Encoding.GetEncoding("GBK"));
-                var baseUri = new Uri(server.Base.TrimEnd('\\', '/') + "/");
-
-                var allFiles = Directory.GetFiles(server.Base, "*", SearchOption.AllDirectories);
-                int totalFiles = allFiles.Length;
-                int processedFiles = 0;
-
-                foreach (var file in allFiles)
-                {
-                    if (cancellationToken.IsCancellationRequested)
-                    {
-                        throw new OperationCanceledException("用户取消了打包任务");
-                    }
-
-                    var relativePath = Uri.UnescapeDataString(baseUri.MakeRelativeUri(new Uri(file)).ToString());
-                    
-                    // Exclude mslx-packs folder
-                    if (relativePath.StartsWith("mslx-packs/", StringComparison.OrdinalIgnoreCase))
-                    {
-                        processedFiles++;
-                        continue;
-                    }
-                    
-                    // Check if file is in any excluded directory
-                    bool isExcluded = false;
-                    if (excludes.Count > 0)
-                    {
-                        foreach (var exclude in excludes)
-                        {
-                            if (relativePath.StartsWith(exclude + "/", StringComparison.OrdinalIgnoreCase) || 
-                                relativePath.Equals(exclude, StringComparison.OrdinalIgnoreCase))
-                            {
-                                isExcluded = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!isExcluded)
-                    {
-                        archive.CreateEntryFromFile(file, relativePath);
-                    }
-                    
-                    processedFiles++;
-                    _taskManager.UpdateProgress(taskId, (int)((processedFiles * 100.0) / totalFiles), $"正在打包 {Path.GetFileName(file)}");
-                }
-
-                // Add metadata
-                var metaEntry = archive.CreateEntry("mslx-pack-metadata.json");
-                using var stream = metaEntry.Open();
-                using var writer = new StreamWriter(stream, System.Text.Encoding.UTF8);
-                
-                var serverInfoObj = JsonConvert.DeserializeObject<MSLX.SDK.Models.McServerInfo.ServerInfo>(JsonConvert.SerializeObject(server));
-                
-                string javaVerStr = "17"; // 默认值
-                if (serverInfoObj.Java != null)
-                {
-                    // 尝试调用自带的Java扫描服务获取准确版本
-                    if (!serverInfoObj.Java.StartsWith("docker:", StringComparison.OrdinalIgnoreCase) && !serverInfoObj.Java.StartsWith("MSLX://", StringComparison.OrdinalIgnoreCase))
-                    {
-                        try
-                        {
-                            var javaList = _javaScannerService.ScanJavaAsync().GetAwaiter().GetResult();
-                            var javaInfo = javaList.FirstOrDefault(j => j.Path.Equals(serverInfoObj.Java, StringComparison.OrdinalIgnoreCase));
-                            if (javaInfo != null && !string.IsNullOrEmpty(javaInfo.Version))
-                            {
-                                var match = System.Text.RegularExpressions.Regex.Match(javaInfo.Version, @"\d+");
-                                if (match.Success)
-                                {
-                                    javaVerStr = match.Value;
-                                }
-                            }
-                        }
-                        catch
-                        {
-                            // 忽略异常，继续用后备正则
-                        }
-                    }
-
-                    // 如果仍不是纯数字，则使用正则提取（涵盖 docker 镜像情况）
-                    if (!System.Text.RegularExpressions.Regex.IsMatch(javaVerStr, @"^\d+$") && javaVerStr == "17") // 还没命中
-                    {
-                        var match = System.Text.RegularExpressions.Regex.Match(serverInfoObj.Java, @"java\s*[-_]?\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                        if (match.Success)
-                        {
-                            javaVerStr = match.Groups[1].Value;
-                        }
-                        else
-                        {
-                            match = System.Text.RegularExpressions.Regex.Match(serverInfoObj.Java, @"jdk\s*[-_]?\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                            if (match.Success)
-                            {
-                                javaVerStr = match.Groups[1].Value;
-                            }
-                            else
-                            {
-                                match = System.Text.RegularExpressions.Regex.Match(serverInfoObj.Java, @"jre\s*[-_]?\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                                if (match.Success)
-                                {
-                                    javaVerStr = match.Groups[1].Value;
-                                }
-                                else
-                                {
-                                    match = System.Text.RegularExpressions.Regex.Match(serverInfoObj.Java, @"\d+");
-                                    if (match.Success)
-                                    {
-                                        javaVerStr = match.Value;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                var customMetadata = new
-                {
-                    version = 1,
-                    config = new
-                    {
-                        java = javaVerStr,
-                        core = serverInfoObj.Core,
-                        args = serverInfoObj.Args,
-                        minM = serverInfoObj.MinM,
-                        maxM = serverInfoObj.MaxM
-                    }
-                };
-
-                writer.Write(JsonConvert.SerializeObject(customMetadata, Formatting.Indented));
-                
+                await WritePackAsync(server, request, temporaryPath,
+                    (progress, message) => _taskManager.UpdateProgress(taskId, progress, message), cancellationToken);
+                _taskManager.CommitIfNotCanceled(taskId, () => System.IO.File.Move(temporaryPath, exportPath));
                 _taskManager.SetSuccess(taskId, "打包完成！");
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested ||
+                                                     taskItem.State == MSLX.SDK.Models.Files.TaskState.Canceled)
             {
-                if (System.IO.File.Exists(exportPath))
-                {
-                    System.IO.File.Delete(exportPath);
-                }
-                // Cancellation 状态由取消任务来处理
+                // 取消接口已更新任务状态。
             }
             catch (Exception ex)
             {
-                if (System.IO.File.Exists(exportPath))
-                {
-                    System.IO.File.Delete(exportPath);
-                }
                 _taskManager.SetFailed(taskId, ex.Message);
+            }
+            finally
+            {
+                if (System.IO.File.Exists(temporaryPath))
+                    System.IO.File.Delete(temporaryPath);
             }
         });
 
         return Ok(ApiResponseService.Success(new { taskId = taskId }));
+    }
+
+    internal async Task WritePackAsync(McServerInfo.ServerInfo server, ExportInstanceRequest request,
+        string exportPath, Action<int, string> report, CancellationToken cancellationToken)
+    {
+        var serverDirRel = ServerPropertiesPathUtils.ResolveServerDirectoryRelative(server);
+        var excludes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var exclude in request.Excludes ?? [])
+        {
+            switch (exclude)
+            {
+                case "mods":
+                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", "模组目录路径无效"));
+                    break;
+                case "plugins":
+                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", "插件目录路径无效"));
+                    break;
+                case "world":
+                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.WorldPath, "world", "地图目录路径无效"));
+                    break;
+                case "logs":
+                case "config":
+                case "crash-reports":
+                case "versions":
+                    excludes.Add(exclude);
+                    if (!string.IsNullOrEmpty(serverDirRel))
+                    {
+                        excludes.Add($"{serverDirRel}/{exclude}");
+                    }
+                    break;
+                default:
+                    excludes.Add(exclude);
+                    break;
+            }
+        }
+
+        var javaVersion = await ResolveJavaVersionAsync(server);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var archive = ZipFile.Open(exportPath, ZipArchiveMode.Create, Encoding.GetEncoding("GBK"));
+        var files = Directory.GetFiles(server.Base, "*", SearchOption.AllDirectories);
+        int processed = 0;
+        foreach (var file in files)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            processed++;
+
+            var relativePath = Path.GetRelativePath(server.Base, file).Replace(Path.DirectorySeparatorChar, '/');
+            if (relativePath.StartsWith("mslx-packs/", StringComparison.OrdinalIgnoreCase) ||
+                relativePath.Equals(ServerPackArchive.MetadataFileName, StringComparison.OrdinalIgnoreCase) ||
+                excludes.Any(exclude => relativePath.Equals(exclude, StringComparison.OrdinalIgnoreCase) ||
+                                        relativePath.StartsWith(exclude + "/", StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            archive.CreateEntryFromFile(file, relativePath);
+            report((int)(processed * 99L / files.Length), $"正在打包 {Path.GetFileName(file)}");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var customMetadata = new
+        {
+            version = 1,
+            config = new
+            {
+                java = javaVersion,
+                core = server.Core,
+                args = server.Args,
+                minM = server.MinM,
+                maxM = server.MaxM
+            }
+        };
+        var metaEntry = archive.CreateEntry(ServerPackArchive.MetadataFileName);
+        using var writer = new StreamWriter(metaEntry.Open(), Encoding.UTF8);
+        writer.Write(JsonConvert.SerializeObject(customMetadata, Formatting.Indented));
+    }
+
+    private async Task<string?> ResolveJavaVersionAsync(McServerInfo.ServerInfo server)
+    {
+        const string managedJavaPrefix = "MSLX://Java/";
+        var java = server.Java;
+        if (string.IsNullOrWhiteSpace(java) || java == "none") return null;
+        if (java.StartsWith(managedJavaPrefix, StringComparison.OrdinalIgnoreCase))
+            return ReadJavaMajor(java[managedJavaPrefix.Length..]);
+
+        if (java is "docker-java" or "docker-custom")
+        {
+            var image = DockerImageResolver.Resolve(server.DockerImage);
+            var preset = DockerImageResolver.GetPresetImages().FirstOrDefault(
+                preset => preset.Image.Equals(image, StringComparison.OrdinalIgnoreCase));
+            return preset == null ? null : preset.Pseudo[DockerImageResolver.PseudoPrefix.Length..];
+        }
+
+        try
+        {
+            var candidates = await _javaScannerService.ScanJavaAsync();
+            var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var match = candidates.FirstOrDefault(candidate => candidate.Path.Equals(java, pathComparison));
+            return ReadJavaMajor(match?.Version);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? ReadJavaMajor(string? version)
+    {
+        var match = Regex.Match(version ?? "", @"^(?:1\.)?([1-9][0-9]*)(?=$|[.+_\-])");
+        return match.Success ? match.Groups[1].Value : null;
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MSLX.Daemon.Services;
+using MSLX.Daemon.Services.InstanceServices;
 using MSLX.Daemon.Utils;
 using MSLX.Daemon.Utils.ConfigUtils;
 using MSLX.Daemon.Utils.BackgroundTasks;
@@ -19,17 +20,20 @@ public class InstanceSettingsController : ControllerBase
     private readonly IBackgroundTaskQueue<UpdateServerTask> _updateQueue;
     private readonly BackgroundTaskManager _taskManager;
     private readonly UploadSessionService _uploadSessions;
+    private readonly InstanceStateStore _stateStore;
 
     public InstanceSettingsController(
         IInstanceLifecycleService lifecycleService,
         IBackgroundTaskQueue<UpdateServerTask> updateQueue,
         BackgroundTaskManager taskManager,
-        UploadSessionService uploadSessions)
+        UploadSessionService uploadSessions,
+        InstanceStateStore stateStore)
     {
         _lifecycleService = lifecycleService;
         _updateQueue = updateQueue;
         _taskManager = taskManager;
         _uploadSessions = uploadSessions;
+        _stateStore = stateStore;
     }
 
     [HttpGet("general/{id}")]
@@ -69,6 +73,8 @@ public class InstanceSettingsController : ControllerBase
             Message = "路由ID与请求体ID不一致",
         });
         // if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (_stateStore.GetRestoreBlockReason(id) is { } blocked)
+            return Conflict(new ApiResponse<object> { Code = 409, Message = blocked });
 
         var server = IConfigBase.ServerList.GetServer(id);
         if (server == null) return NotFound("服务器不存在");
@@ -77,6 +83,31 @@ public class InstanceSettingsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(request.CoreFileKey) && !_uploadSessions.IsOwned(request.CoreFileKey, userId))
         {
             return BadRequest(new ApiResponse<object> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
+        }
+
+        try
+        {
+            var probe = new McServerInfo.ServerInfo
+            {
+                ID = (int)id,
+                Name = request.Name,
+                Base = request.Base,
+                Java = request.Java,
+                Core = request.Core,
+                BackupPath = request.BackupPath
+            };
+            if (BackupArchive.FindSharedBackupInstance(probe, IConfigBase.ServerList.GetServerList()) is { } shared)
+            {
+                return BadRequest(new ApiResponse<object>
+                {
+                    Code = 400,
+                    Message = $"备份目录与实例 \"{shared.Name}\" (#{shared.ID}) 冲突，请为每个实例指定独立的备份目录"
+                });
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = $"备份目录配置无效: {ex.Message}" });
         }
 
         // 是否存在耗时操作
@@ -187,9 +218,13 @@ public class InstanceSettingsController : ControllerBase
                 });
             }
 
-            // 保存到磁盘
-            if (!IConfigBase.ServerList.UpdateServer(server, request.Tags))
-                return NotFound(ApiResponseService.NotFound());
+            lock (_stateStore.GetOperationLock(id))
+            {
+                if (_stateStore.GetRestoreBlockReason(id) is { } restoreBlock)
+                    return Conflict(new ApiResponse<object> { Code = 409, Message = restoreBlock });
+                if (!IConfigBase.ServerList.UpdateServer(server, request.Tags))
+                    return NotFound(ApiResponseService.NotFound());
+            }
 
             return Ok(new ApiResponse<object>
             {

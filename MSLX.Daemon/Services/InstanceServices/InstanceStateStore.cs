@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using MSLX.Daemon.Utils.ConfigUtils;
 
 namespace MSLX.Daemon.Services.InstanceServices;
 
@@ -11,6 +12,43 @@ public class InstanceStateStore
     private readonly ConcurrentDictionary<uint, ServerContext> _activeServers = new(); // 存储运行中实例的状态数据
     private readonly ConcurrentDictionary<uint, bool> _restartingServers = new(); // 存储正在重启的实例ID
     private readonly ConcurrentDictionary<uint, (int cols, int rows)> _preferredTerminalSizes = new(); // 记录客户端首选终端尺寸
+
+    private readonly ConcurrentDictionary<uint, object> _operationLocks = new();
+    private readonly ConcurrentDictionary<uint, bool> _worldOperations = new();
+
+    internal object GetOperationLock(uint id) => _operationLocks.GetOrAdd(id, _ => new object());
+
+    internal bool TryBeginWorldOperation(uint id, bool restoring)
+    {
+        lock (GetOperationLock(id))
+        {
+            return GetRestoreBlockReason(id) == null &&
+                   (!restoring || !IsRestarting(id)) &&
+                   _worldOperations.TryAdd(id, restoring);
+        }
+    }
+
+    internal void EndWorldOperation(uint id) => _worldOperations.TryRemove(id, out _);
+
+    internal static string GetPendingRestorePath(uint id) =>
+        Path.Combine(IConfigBase.GetAppDataPath(), "PendingRestores", $"{id}.json");
+
+    internal string? GetRestoreBlockReason(uint id)
+    {
+        if (_worldOperations.TryGetValue(id, out bool restoring) && restoring)
+            return "实例正在恢复存档，请等待后台任务完成";
+
+        string pending = GetPendingRestorePath(id);
+        try
+        {
+            File.GetAttributes(pending);
+            return $"上次存档恢复未完成，请检查恢复记录: {pending}";
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+        catch (IOException) { return $"无法读取存档恢复记录: {pending}"; }
+        catch (UnauthorizedAccessException) { return $"无法读取存档恢复记录: {pending}"; }
+    }
 
     #region 活跃实例
 
@@ -25,6 +63,9 @@ public class InstanceStateStore
     /// <summary>移除指定实例的运行时状态</summary>
     public void Remove(uint instanceId)
         => _activeServers.TryRemove(instanceId, out _);
+
+    internal void Remove(uint instanceId, ServerContext context)
+        => _activeServers.TryRemove(new KeyValuePair<uint, ServerContext>(instanceId, context));
 
     /// <summary>是否存在任何活跃实例</summary>
     public bool HasAnyActive => !_activeServers.IsEmpty;

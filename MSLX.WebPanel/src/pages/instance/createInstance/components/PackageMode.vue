@@ -764,6 +764,15 @@ const restorePackageUpload = async () => {
 // 处理导入信息
 const packMetadataRef = ref<any>(null);
 const showMetadataDialog = ref(false);
+const defaultPackageCore = computed(() => {
+  const jars = detectedJars.value;
+  const metadataCore = packMetadataRef.value?.config?.core;
+  if (typeof metadataCore === 'string' && jars.includes(metadataCore)) return metadataCore;
+
+  const forgeArgs = jars.filter((core) => core.toLowerCase().startsWith('@libraries/'));
+  if (forgeArgs.length === 1) return forgeArgs[0];
+  return jars.length === 1 ? jars[0] : '';
+});
 
 const applyMetadata = () => {
   const meta = packMetadataRef.value;
@@ -869,6 +878,9 @@ const autoSelectCoreFromQuery = async (gameVersion: string, loader: string) => {
 // 分析包内的核心和是否存在mslx pack metadata
 const analyzePackage = async (key: string, localPath?: string) => {
   isCheckingPackage.value = true;
+  packMetadataRef.value = null;
+  metadataJavaVersion.value = null;
+  showMetadataDialog.value = false;
   try {
     const res = await checkPackageJarList(key, localPath);
 
@@ -888,9 +900,9 @@ const analyzePackage = async (key: string, localPath?: string) => {
       return;
     }
 
-    if (detectedJars.value.length === 1) {
-      formData.value.core = detectedJars.value[0];
-      MessagePlugin.success(`自动识别到服务端核心: ${detectedJars.value[0]}`);
+    formData.value.core = defaultPackageCore.value;
+    if (formData.value.core) {
+      MessagePlugin.success(`自动识别到服务端核心: ${formData.value.core}`);
     } else if (detectedJars.value.length > 1) {
       MessagePlugin.info(`检测到 ${detectedJars.value.length} 个服务端核心，请在下一步选择`);
     } else if (detectedScripts.value.length > 0) {
@@ -927,7 +939,7 @@ watch(selectedScript, (script) => {
     formData.value.coreFileKey = '';
   } else if (!useScriptMode.value) {
     // 取消选择，恢复到 jar 模式默认值
-    formData.value.core = detectedJars.value.length === 1 ? detectedJars.value[0] : '';
+    formData.value.core = defaultPackageCore.value;
     formData.value.args = '';
     formData.value.java = '';
   }
@@ -944,6 +956,8 @@ const removeUploadedFile = async () => {
     }
     detectedJars.value = [];
     detectedScripts.value = [];
+    packMetadataRef.value = null;
+    metadataJavaVersion.value = null;
     selectedScript.value = '';
     useScriptMode.value = false;
     packageFormat.value = '';
@@ -1170,6 +1184,8 @@ const goToHome = () => {
   };
   detectedJars.value = [];
   detectedScripts.value = [];
+  packMetadataRef.value = null;
+  metadataJavaVersion.value = null;
   selectedScript.value = '';
   useScriptMode.value = false;
   packageFormat.value = '';

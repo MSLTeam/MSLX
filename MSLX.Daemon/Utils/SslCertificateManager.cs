@@ -22,28 +22,68 @@ namespace MSLX.Daemon.Utils
         {
             lock (_lock)
             {
-                var previous = _cachedCert;
-                _cachedCert = certificate;
-                previous?.Dispose();
+                // 握手可能仍持有旧证书。等它不再被引用后，由运行时释放证书句柄。
+                Volatile.Write(ref _cachedCert, certificate);
             }
         }
 
         public static X509Certificate2? GetCertificate()
         {
-            if (_cachedCert == null)
+            var certificate = Volatile.Read(ref _cachedCert);
+            if (certificate != null)
+                return certificate;
+
+            lock (_lock)
             {
-                ReloadCertificate();
+                if (_cachedCert == null)
+                    ReloadCertificate();
+                return _cachedCert;
             }
-            return _cachedCert;
         }
-        
+
+        internal static bool TryReloadCertificate(string expectedSha256Fingerprint)
+        {
+            lock (_lock)
+            {
+                X509Certificate2? certificate = null;
+                try
+                {
+                    var (pemPath, keyPath) = GetCertificatePaths();
+                    certificate = LoadCertificate(File.ReadAllText(pemPath), File.ReadAllText(keyPath));
+                    var fingerprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);
+                    if (!string.Equals(fingerprint, expectedSha256Fingerprint, StringComparison.OrdinalIgnoreCase))
+                        return false;
+
+                    if (_cachedCert?.GetCertHashString(HashAlgorithmName.SHA256) != fingerprint)
+                    {
+                        ReplaceCertificate(certificate);
+                        certificate = null;
+                    }
+                    return true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or ArgumentException)
+                {
+                    Console.WriteLine($"[SSL Manager] 无法重载自定义证书: {ex.Message}");
+                    return false;
+                }
+                finally
+                {
+                    certificate?.Dispose();
+                }
+            }
+        }
+
+        private static (string PemPath, string KeyPath) GetCertificatePaths()
+        {
+            string certDir = Path.Combine(IConfigBase.GetAppConfigPath(), "certs");
+            return (Path.Combine(certDir, "server.pem"), Path.Combine(certDir, "server.key"));
+        }
+
         public static void ReloadCertificate()
         {
             lock (_lock)
             {
-                string certDir = Path.Combine(IConfigBase.GetAppConfigPath(), "certs");
-                string pemPath = Path.Combine(certDir, "server.pem");
-                string keyPath = Path.Combine(certDir, "server.key");
+                var (pemPath, keyPath) = GetCertificatePaths();
 
                 bool loadSuccess = false;
 

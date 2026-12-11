@@ -144,7 +144,7 @@ const handleInstallVersion = async (version: MarketPluginVersionModel) => {
 
     const safeFileName = formatFileName(activePlugin.value!.appId).replace(/[^a-zA-Z0-9_\-.]/g, '');
     try {
-      const res = await postInstallPlugin(version.downloadLink, `${safeFileName}.new`, true, targetNodeId);
+      const res = await postInstallPlugin(version.downloadLink, version.sha256, `${safeFileName}.new`, true, targetNodeId);
       pollInstallStatus(res.taskId);
     } catch (error: any) {
       installState.isInstalling = false;

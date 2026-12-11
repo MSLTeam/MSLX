@@ -183,7 +183,7 @@ const handleUpdate = async (pluginId: string, currentVersion: string) => {
     const safeFileName = formatFileName(pluginId).replace(/[^a-zA-Z0-9_\-.]/g, '');
 
     try {
-      const res = await postInstallPlugin(updateInfo.downloadLink, `${safeFileName}.new`, true, targetNodeId);
+      const res = await postInstallPlugin(updateInfo.downloadLink, updateInfo.sha256, `${safeFileName}.new`, true, targetNodeId);
       pollUpdateStatus(res.taskId, pluginId);
     } catch (error: any) {
       updateState.isUpdating = false;

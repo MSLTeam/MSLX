@@ -12,7 +12,9 @@ public enum TaskType
     CreateServer,
     UpdateServer,
     Backup,
-    NodeSync
+    NodeSync,
+    BackupVerify,
+    BackupRestore
 }
 
 public enum TaskState

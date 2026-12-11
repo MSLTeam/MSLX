@@ -46,30 +46,36 @@ public class InstanceBackupService : IInstanceBackupService
 
     public bool StartBackupServer(uint instanceId, string userId = "")
     {
-        if (_stateStore.Get(instanceId) is { } context)
+        if (_stateStore.Get(instanceId) is { } context && _stateStore.TryBeginWorldOperation(instanceId, restoring: false))
         {
-            _ = Task.Run(async () => await BackupServer(instanceId, context, userId));
+            _ = Task.Run(() => RunBackupAsync(instanceId, context, userId));
             return true;
         }
 
         return false;
     }
 
-    public async Task BackupServer(uint instanceId, ServerContext context, string userId = "")
+    public Task BackupServer(uint instanceId, ServerContext context, string userId = "")
     {
-        if (context.IsBackuping)
+        if (!_stateStore.TryBeginWorldOperation(instanceId, restoring: false))
         {
             _logger.LogWarning($"[Backup] 忽略备份请求，实例 {instanceId} 正在备份中。");
             _console.RecordLog(instanceId, context, "[MSLX-Backup] 正在备份中，请勿重复操作。");
-            return;
+            return Task.CompletedTask;
         }
 
+        return RunBackupAsync(instanceId, context, userId);
+    }
+
+    private async Task RunBackupAsync(uint instanceId, ServerContext context, string userId)
+    {
         bool isBedrock = false;
         DateTime backupStartTime = DateTime.Now;
         McServerInfo.ServerInfo? server = null;
         string? bgTaskId = null;
         CancellationToken bgCt = CancellationToken.None;
         string backupPath = "";
+        string? temporaryPath = null;
 
         try
         {
@@ -77,23 +83,9 @@ public class InstanceBackupService : IInstanceBackupService
             server = IConfigBase.ServerList.GetServer(instanceId);
             if (server == null) return;
 
-            // 计算备份保存路径
-            string backupDir = Path.Combine(server.Base, "mslx-backups"); // 默认是存档内
-            if (server.BackupPath != "MSLX://Backup/Instance")
-            {
-                if (server.BackupPath == "MSLX://Backup/Data")
-                {
-                    backupDir = Path.Combine(IConfigBase.GetAppDataPath(), "Backups",
-                        $"Backups_{server.Name}_{instanceId}");
-                }
-                else if (!string.IsNullOrEmpty(server.BackupPath))
-                {
-                    backupDir = Path.Combine(server.BackupPath);
-                }
-            }
-
-            string backupFileName = $"mslx-backup_{DateTime.Now.ToString("yyyyMMdd_HHmmss")}.zip";
-            backupPath = Path.Combine(backupDir, backupFileName);
+            string backupDir = BackupArchive.GetDirectory(server);
+            string backupFileStem = $"mslx-backup_{backupStartTime:yyyyMMdd_HHmmss}";
+            string backupFileName = backupFileStem + ".zip";
 
             // 注册后台任务
             var (bgTask, token) = _taskManager.CreateTask(
@@ -128,9 +120,9 @@ public class InstanceBackupService : IInstanceBackupService
 
             // 拦截基岩版逻辑
             string serverDir = ServerPropertiesPathUtils.ResolveServerDirectory(server);
-            if (HasBedrockExecutable(serverDir) ||
+            if (BackupArchive.HasBedrockExecutable(serverDir) ||
                 (!string.Equals(serverDir, server.Base, StringComparison.OrdinalIgnoreCase) &&
-                 HasBedrockExecutable(server.Base)))
+                 BackupArchive.HasBedrockExecutable(server.Base)))
             {
                 isBedrock = true;
             }
@@ -218,59 +210,8 @@ public class InstanceBackupService : IInstanceBackupService
                 return;
             }
 
-            if (!Directory.Exists(backupDir)) Directory.CreateDirectory(backupDir);
-
-            // 最大备份存档限制
-            int maxBackups = 20;
-            if (server.BackupMaxCount > 0) maxBackups = server.BackupMaxCount;
-
-            // 删除多余的备份
-            if (!string.IsNullOrEmpty(bgTaskId))
-            {
-                _taskManager.UpdateProgress(bgTaskId, 5, "正在检查并轮替历史备份...");
-            }
-            try
-            {
-                var backupFiles = Directory.GetFiles(backupDir, "mslx-backup_*.zip")
-                    .Select(path => new FileInfo(path))
-                    .OrderBy(fi => fi.Name) // 按文件名排序，文件名早的=时间旧的
-                    .ToList();
-
-                if (maxBackups >= 1 && backupFiles.Count >= maxBackups)
-                {
-                    int filesToDeleteCount = backupFiles.Count - maxBackups + 1;
-                    var filesToDelete = backupFiles.Take(filesToDeleteCount).ToList();
-
-                    // 遍历删除最旧的文件
-                    foreach (var fileToDelete in filesToDelete)
-                    {
-                        try
-                        {
-                            fileToDelete.Delete();
-                            _events.PublishBackupDeleted(new BackupDeletedEventArgs
-                            {
-                                InstanceId = instanceId,
-                                BackupFilePath = fileToDelete.FullName,
-                                BackupFileName = fileToDelete.Name,
-                                IsAutoRoll = true,
-                                Timestamp = DateTime.Now
-                            });
-                            _console.RecordLog(instanceId, context, $"[MSLX-Backup] 已删除旧备份：{fileToDelete.Name}");
-                        }
-                        catch (Exception ex)
-                        {
-                            // 如果删除失败，仅发出警告，不中断整个备份过程
-                            _console.RecordLog(instanceId, context, $"[MSLX-Backup] 删除旧备份 {fileToDelete.Name} 失败：{ex.Message}");
-                            _logger.LogWarning($"删除旧备份 {fileToDelete.Name} 失败：{ex.ToString()}");
-                        }
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                _logger.LogError($"删除多余的备份失败 {instanceId}, {e.Message}");
-                _console.RecordLog(instanceId, context, $"[MSLX-Backup] 删除多余的备份失败：{e.Message}");
-            }
+            Directory.CreateDirectory(backupDir);
+            temporaryPath = Path.Combine(backupDir, $".mslx-backup-{Guid.NewGuid():N}.tmp");
 
             // 扫描并收集文件清单
             if (!string.IsNullOrEmpty(bgTaskId))
@@ -280,10 +221,16 @@ public class InstanceBackupService : IInstanceBackupService
             var allFilesToBackup = new List<string>();
             void CollectBackupFiles(string currentDir)
             {
+                bgCt.ThrowIfCancellationRequested();
+                BackupArchive.EnsureNoLinks(server.Base, currentDir);
+                if (BackupArchive.IsWithin(currentDir, backupDir) && foldersToCompress.Contains(currentDir))
+                    throw new IOException("备份目录位于要备份的存档内");
+
                 foreach (var file in Directory.GetFiles(currentDir))
                 {
                     if (!Path.GetFileName(file).Equals("session.lock", StringComparison.OrdinalIgnoreCase))
                     {
+                        BackupArchive.EnsureNoLinks(currentDir, file);
                         allFilesToBackup.Add(file);
                     }
                 }
@@ -303,9 +250,9 @@ public class InstanceBackupService : IInstanceBackupService
 
             // 开始压缩
             _console.RecordLog(instanceId, context, $"[MSLX-Backup] 正在压缩服务器存档 (共 {totalFiles} 个文件)...");
-            await using (FileStream zipToOpen = new FileStream(backupPath, FileMode.Create))
+            await using (FileStream zipToOpen = new FileStream(temporaryPath, FileMode.CreateNew))
             {
-                using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Create))
+                using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Create, leaveOpen: true))
                 {
                     foreach (var file in allFilesToBackup)
                     {
@@ -341,6 +288,53 @@ public class InstanceBackupService : IInstanceBackupService
                         }
                     }
                 }
+                zipToOpen.Flush(flushToDisk: true);
+            }
+
+            if (!string.IsNullOrEmpty(bgTaskId))
+            {
+                _taskManager.UpdateProgress(bgTaskId, 96, "正在校验备份...");
+            }
+            await BackupArchive.ProcessAsync(temporaryPath, null, bgCt);
+            List<string> deleted;
+            lock (BackupArchive.CatalogLock)
+            {
+                int suffix = 0;
+                do
+                {
+                    backupFileName = suffix == 0 ? backupFileStem + ".zip" : $"{backupFileStem}_{suffix}.zip";
+                    backupPath = Path.Combine(backupDir, backupFileName);
+                    suffix++;
+                } while (File.Exists(backupPath) || Directory.Exists(backupPath));
+
+                if (!string.IsNullOrEmpty(bgTaskId))
+                    _taskManager.CommitIfNotCanceled(bgTaskId, () => File.Move(temporaryPath, backupPath));
+                else
+                    File.Move(temporaryPath, backupPath);
+                bgTask.TargetName = backupFileName;
+                deleted = RollBackups(backupDir, backupPath, server.BackupMaxCount, instanceId);
+            }
+
+            foreach (string deletedPath in deleted)
+            {
+                string deletedName = Path.GetFileName(deletedPath);
+                try
+                {
+                    _events.PublishBackupDeleted(new BackupDeletedEventArgs
+                    {
+                        InstanceId = instanceId,
+                        BackupFilePath = deletedPath,
+                        BackupFileName = deletedName,
+                        IsAutoRoll = true,
+                        Timestamp = DateTime.Now
+                    });
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "发布旧备份删除事件失败: {Backup}", deletedName);
+                }
+
+                _console.RecordLog(instanceId, context, $"[MSLX-Backup] 已删除旧备份：{deletedName}");
             }
 
             // 输出备份信息
@@ -470,24 +464,13 @@ public class InstanceBackupService : IInstanceBackupService
                 _logger.LogWarning($"[MSLX-Backup] 发布 BackupCompleted 事件失败: {ex.Message}");
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (bgCt.IsCancellationRequested)
         {
             _logger.LogInformation($"[MSLX-Backup] 实例 [{instanceId}] 备份已被用户取消。");
             _console.RecordLog(instanceId, context, "[MSLX-Backup] 备份已被用户取消。");
             if (!string.IsNullOrEmpty(bgTaskId))
             {
                 _taskManager.UpdateProgress(bgTaskId, 100, "备份已被用户取消", TaskState.Canceled);
-            }
-            try
-            {
-                if (File.Exists(backupPath))
-                {
-                    File.Delete(backupPath);
-                }
-            }
-            catch (Exception delEx)
-            {
-                _logger.LogWarning(delEx, $"删除未完成的备份文件失败: {backupPath}");
             }
         }
         catch (Exception ex)
@@ -509,20 +492,65 @@ public class InstanceBackupService : IInstanceBackupService
         }
         finally
         {
-            context.IsBackuping = false;
-            // 兜底：无论备份成功或失败，都确保服务端恢复自动保存（save-on / save resume）
-            if (_lifecycle.IsServerRunning(instanceId))
+            try
             {
-                if (isBedrock)
+                if (temporaryPath != null) File.Delete(temporaryPath);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "删除临时备份失败: {Backup}", temporaryPath);
+            }
+
+            try
+            {
+                if (_lifecycle.IsServerRunning(instanceId))
+                    _consoleService.SendCommand(instanceId, isBedrock ? "save resume" : "save-on");
+            }
+            finally
+            {
+                context.IsBackuping = false;
+                _stateStore.EndWorldOperation(instanceId);
+            }
+        }
+    }
+
+    private List<string> RollBackups(string directory, string publishedPath, int maxBackups, uint instanceId)
+    {
+        var deleted = new List<string>();
+        if (maxBackups <= 0) maxBackups = 20;
+        try
+        {
+            var current = IConfigBase.ServerList?.GetServer(instanceId);
+            if (current != null &&
+                BackupArchive.FindSharedBackupInstance(current, IConfigBase.ServerList!.GetServerList()) is { } shared)
+            {
+                _logger.LogWarning("实例 {InstanceId} 与实例 {SharedId} 共用备份目录 {Directory}，已跳过自动轮替以避免误删",
+                    instanceId, shared.ID, directory);
+                return deleted;
+            }
+
+            var olderBackups = new DirectoryInfo(directory).GetFiles(BackupArchive.FilePattern)
+                .Where(file => file.FullName != publishedPath)
+                .OrderBy(file => file.Name, StringComparer.Ordinal)
+                .ToList();
+            foreach (var file in olderBackups.Take(olderBackups.Count + 1 - maxBackups))
+            {
+                try
                 {
-                    _consoleService.SendCommand(instanceId, "save resume");
+                    file.Delete();
+                    deleted.Add(file.FullName);
                 }
-                else
+                catch (Exception ex)
                 {
-                    _consoleService.SendCommand(instanceId, "save-on");
+                    _logger.LogWarning(ex, "删除旧备份失败: {Backup}", file.FullName);
                 }
             }
         }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "轮替实例 {InstanceId} 的旧备份失败", instanceId);
+        }
+        return deleted;
     }
 
     // 递归压缩方法
@@ -573,124 +601,15 @@ public class InstanceBackupService : IInstanceBackupService
         }
     }
 
-    private static bool HasBedrockExecutable(string directory)
-    {
-        return File.Exists(Path.Combine(directory, "bedrock_server")) ||
-               File.Exists(Path.Combine(directory, "bedrock_server.exe"));
-    }
-
     private (List<string> Folders, string ArchiveRootDir) ResolveWorldFolders(
-        McServerInfo.ServerInfo server,
-        string serverDir,
-        bool isBedrock)
+        McServerInfo.ServerInfo server, string serverDir, bool isBedrock)
     {
-        var candidates = new List<string>();
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
-        void AddCandidate(string? path)
+        foreach (var candidate in BackupArchive.GetWorldCandidates(server, serverDir, isBedrock, logger: _logger))
         {
-            if (string.IsNullOrWhiteSpace(path)) return;
-            string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-            if (!candidates.Any(existing => string.Equals(existing, full, comparison)))
-            {
-                candidates.Add(full);
-            }
+            var matched = BackupArchive.GetWorldDirectories(candidate).Where(Directory.Exists).ToList();
+            if (matched.Count > 0) return (matched, Path.GetDirectoryName(candidate) ?? serverDir);
         }
-
-        string? TryReadLevelName(string propsPath)
-        {
-            if (!File.Exists(propsPath)) return null;
-            try
-            {
-                dynamic config = ServerPropertiesLoader.Load(propsPath,
-                    FileUtils.GetFileEncodingByString(server.FileEncoding));
-                string? levelName = config.level_name;
-                if (!string.IsNullOrWhiteSpace(levelName) && levelName != "未知")
-                {
-                    return levelName.Trim();
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "读取 server.properties 的 level-name 失败，备份将尝试回退路径: {Path}", propsPath);
-            }
-            return null;
-        }
-
-        if (!isBedrock)
-        {
-            try
-            {
-                var serverPropertiesPath = ServerPropertiesPathUtils.ResolveFullPath(server);
-                var levelName = TryReadLevelName(serverPropertiesPath);
-                if (!string.IsNullOrEmpty(levelName))
-                {
-                    var check = FileUtils.GetSafePath(serverDir, levelName);
-                    if (check.IsSafe) AddCandidate(check.FullPath);
-                }
-            }
-            catch (ArgumentException ex)
-            {
-                _logger.LogWarning(ex, "解析 server.properties 路径失败，备份将尝试回退路径");
-            }
-        }
-        else
-        {
-            AddCandidate(Path.Combine(serverDir, "worlds"));
-        }
-
-        // 实例配置的世界路径（如 MCDR 默认 "server/world" 或自定义 "saves/world"）
-        try
-        {
-            string defaultWorld = isBedrock ? "worlds" : "world";
-            string configuredWorldRel = ServerPropertiesPathUtils.NormalizeRelativePath(
-                server.WorldPath, defaultWorld, "地图目录路径无效");
-            var check = FileUtils.GetSafePath(server.Base, configuredWorldRel);
-            if (check.IsSafe) AddCandidate(check.FullPath);
-        }
-        catch (ArgumentException ex)
-        {
-            _logger.LogWarning(ex, "解析实例 WorldPath 失败，备份将尝试回退路径");
-        }
-
-        AddCandidate(Path.Combine(serverDir, isBedrock ? "worlds" : "world"));
-
-        // 兼容未配置 server/ 子路径的旧版或手动导入 MCDR 实例
-        string normalizedBase = Path.TrimEndingDirectorySeparator(Path.GetFullPath(server.Base));
-        string normalizedServerDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(serverDir));
-        if (string.Equals(normalizedBase, normalizedServerDir, comparison) &&
-            (server.Args ?? string.Empty).Contains("mcdreforged", StringComparison.OrdinalIgnoreCase))
-        {
-            string mcdrServerDir = Path.Combine(server.Base, "server");
-            if (Directory.Exists(mcdrServerDir))
-            {
-                if (!isBedrock)
-                {
-                    var levelName = TryReadLevelName(Path.Combine(mcdrServerDir, "server.properties"));
-                    if (!string.IsNullOrEmpty(levelName))
-                    {
-                        var check = FileUtils.GetSafePath(mcdrServerDir, levelName);
-                        if (check.IsSafe) AddCandidate(check.FullPath);
-                    }
-                }
-                AddCandidate(Path.Combine(mcdrServerDir, isBedrock ? "worlds" : "world"));
-            }
-        }
-
-        foreach (var candidate in candidates)
-        {
-            var matched = new List<string>();
-            if (Directory.Exists(candidate)) matched.Add(candidate);
-            if (Directory.Exists(candidate + "_nether")) matched.Add(candidate + "_nether");
-            if (Directory.Exists(candidate + "_the_end")) matched.Add(candidate + "_the_end");
-
-            if (matched.Count > 0)
-            {
-                string archiveRoot = Path.GetDirectoryName(candidate) ?? serverDir;
-                return (matched, archiveRoot);
-            }
-        }
-
-        return (new List<string>(), serverDir);
+        return ([], serverDir);
     }
+
 }

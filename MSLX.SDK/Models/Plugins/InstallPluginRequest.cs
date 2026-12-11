@@ -15,6 +15,10 @@ public class InstallPluginRequest
     [RegularExpression(@"^[a-zA-Z0-9_\-\.]+\.(dll|new)$", ErrorMessage = "文件名非法：只能包含字母、数字、横杠、下划线、点，且必须以 .dll 或 .new 结尾（严禁包含路径符号）")]
     public string FileName { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "插件 SHA-256 不能为空")]
+    [RegularExpression(@"\A[a-fA-F0-9]{64}\z", ErrorMessage = "插件 SHA-256 必须是 64 位十六进制字符串")]
+    public string Sha256 { get; set; } = string.Empty;
+
     public bool Overwrite { get; set; } = false;
 }
 

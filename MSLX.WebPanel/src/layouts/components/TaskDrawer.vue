@@ -18,6 +18,8 @@ const props = defineProps<{
 const emit = defineEmits(['update:visible']);
 
 const taskStore = useTaskStore();
+const backupVerifyType = 9;
+const backupRestoreType = 10;
 
 const isVisible = computed({
   get: () => props.visible,
@@ -44,6 +46,10 @@ const getTaskTypeLabel = (type: number) => {
       return '备份';
     case 8:
       return '同步';
+    case backupVerifyType:
+      return '备份校验';
+    case backupRestoreType:
+      return '备份恢复';
     default:
       return '任务';
   }
@@ -116,7 +122,7 @@ const handleClearFinished = async () => {
 
             <div class="shrink-0 flex items-center gap-1">
               <t-button
-                v-if="task.state === 0 || task.state === 1"
+                v-if="(task.state === 0 || task.state === 1) && task.type !== backupRestoreType"
                 shape="square"
                 variant="text"
                 theme="danger"
@@ -127,7 +133,7 @@ const handleClearFinished = async () => {
                 <minus-circle-icon />
               </t-button>
               <t-button
-                v-else
+                v-if="task.state >= 2"
                 shape="square"
                 variant="text"
                 theme="default"
@@ -140,7 +146,10 @@ const handleClearFinished = async () => {
             </div>
           </div>
 
-          <div class="text-xs text-[var(--td-text-color-secondary)] truncate">
+          <div
+            class="text-xs text-[var(--td-text-color-secondary)]"
+            :class="[backupVerifyType, backupRestoreType].includes(task.type) ? '[overflow-wrap:anywhere] select-text' : 'truncate'"
+          >
             {{ task.message }}
           </div>
 

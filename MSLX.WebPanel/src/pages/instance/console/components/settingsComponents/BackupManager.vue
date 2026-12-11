@@ -9,6 +9,7 @@ import { DeleteIcon, DownloadIcon, TimeIcon, FileIcon, RefreshIcon } from 'tdesi
 import { getBackupDownloadUrl, getInstanceBackupFiles, postDeleteBackupFiles } from '@/api/instance';
 import { type InstanceBackupFilesModel } from '@/api/model/instance';
 import { getDownloadToken } from '@/utils/scopedToken';
+import BackupActions from '@/components/instance-backup-actions/BackupActions.vue';
 
 const { instanceId, isCurrent, nodeId } = useInstanceSettingsTarget();
 
@@ -45,7 +46,8 @@ const columns: PrimaryTableCol<TableRowData>[] = [
     colKey: 'op',
     title: '操作',
     fixed: 'right',
-    width: 140,
+    width: 128,
+    className: 'backup-actions-cell',
   },
 ];
 
@@ -60,8 +62,8 @@ const initData = async () => {
   loading.value = true;
   selectedRowKeys.value = [];
   try {
-    const res = await getInstanceBackupFiles(instanceId);
-    tableData.value = (res as any).data || res;
+    const res = await getInstanceBackupFiles(instanceId, nodeId);
+    if (isCurrent()) tableData.value = res;
   } catch (e: any) {
     MessagePlugin.error('获取备份列表失败: ' + e.message);
   } finally {
@@ -273,18 +275,24 @@ onMounted(() => {
         </template>
 
         <template #op="{ row }">
-          <t-space>
+          <div class="inline-flex items-center gap-1">
+            <backup-actions
+              :instance-id="instanceId"
+              :file-name="row.fileName"
+              :node-id="nodeId"
+              :is-current="isCurrent"
+            />
             <t-tooltip content="下载备份">
-              <t-button variant="text" shape="square" theme="primary" class="!rounded-md hover:!bg-[var(--color-primary)]/10 transition-colors" @click="handleDownload(row)">
-                <download-icon />
+              <t-button variant="text" shape="square" theme="primary" aria-label="下载备份" @click="handleDownload(row)">
+                <template #icon><download-icon /></template>
               </t-button>
             </t-tooltip>
             <t-tooltip content="删除备份">
-              <t-button variant="text" shape="square" theme="danger" class="!rounded-md hover:!bg-red-500/10 transition-colors" @click="handleDelete(row)">
-                <delete-icon />
+              <t-button variant="text" shape="square" theme="danger" aria-label="删除备份" @click="handleDelete(row)">
+                <template #icon><delete-icon /></template>
               </t-button>
             </t-tooltip>
-          </t-space>
+          </div>
         </template>
 
         <template #empty>

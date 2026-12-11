@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MSLX.Daemon.Utils.ConfigUtils;
 using Newtonsoft.Json.Linq;
 using MSLX.Daemon.Services;
+using MSLX.Daemon.Services.InstanceServices;
 using MSLX.Daemon.Utils.BackgroundTasks;
 using MSLX.SDK.IServices;
 using MSLX.SDK.Models;
@@ -21,25 +22,27 @@ public class CreateInstanceController : ControllerBase
     private readonly CreationTaskTracker _taskTracker;
     private readonly BackgroundTaskManager _taskManager;
     private readonly UploadSessionService _uploadSessions;
+    private readonly InstanceStateStore _stateStore;
 
     public CreateInstanceController(
         IBackgroundTaskQueue<CreateServerTask> taskQueue, 
         IInstanceLifecycleService lifecycleService, 
         CreationTaskTracker taskTracker,
         BackgroundTaskManager taskManager,
-        UploadSessionService uploadSessions)
+        UploadSessionService uploadSessions,
+        InstanceStateStore stateStore)
     {
         _taskQueue = taskQueue;
         _lifecycleService = lifecycleService;
         _taskTracker = taskTracker;
         _taskManager = taskManager;
         _uploadSessions = uploadSessions;
+        _stateStore = stateStore;
     }
 
     [HttpPost("createServer")]
     public async Task<IActionResult> CreateServer([FromBody] CreateServerRequest request)
     {
-        var serverId = IConfigBase.ServerList.GenerateServerId();
         var userId = User?.FindFirst("UserId")?.Value ?? "";
 
         if ((!string.IsNullOrWhiteSpace(request.coreFileKey) && !_uploadSessions.IsOwned(request.coreFileKey, userId)) ||
@@ -47,6 +50,8 @@ public class CreateInstanceController : ControllerBase
         {
             return BadRequest(new ApiResponse<object> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
         }
+
+        var serverId = IConfigBase.ServerList.GenerateServerId();
 
         // 创建全局后台任务
         var (bgTask, _) = _taskManager.CreateTask(
@@ -84,15 +89,21 @@ public class CreateInstanceController : ControllerBase
     [HttpPost("delete")]
     public IActionResult DeleteServer([FromBody] DeleteServerRequest request)
     {
-        if (_lifecycleService.IsServerRunning(request.Id))
+        bool suc;
+        lock (_stateStore.GetOperationLock(request.Id))
         {
-            return BadRequest(new ApiResponse<object>
+            if (_stateStore.GetRestoreBlockReason(request.Id) is { } blocked)
+                return Conflict(new ApiResponse<object> { Code = 409, Message = blocked });
+            if (_lifecycleService.IsServerRunning(request.Id))
             {
-                Code = 400,
-                Message = "服务器实例正在运行，请先停止再删除！",
-            });
+                return BadRequest(new ApiResponse<object>
+                {
+                    Code = 400,
+                    Message = "服务器实例正在运行，请先停止再删除！",
+                });
+            }
+            suc = IConfigBase.ServerList.DeleteServer(request.Id, request.DeleteFiles ?? false);
         }
-        bool suc = IConfigBase.ServerList.DeleteServer(request.Id,request.DeleteFiles ?? false);
         var response = new ApiResponse<object>
         {
             Code = suc ? 200 : 400,

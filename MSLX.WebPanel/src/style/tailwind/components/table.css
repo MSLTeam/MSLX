@@ -29,6 +29,14 @@ html[theme-mode='dark'] .t-table, .dark .t-table {
   @apply !bg-zinc-100/80 dark:!bg-zinc-700/40;
 }
 
+.t-table :is(th, td).backup-actions-cell {
+  @apply !bg-white/95 dark:!bg-zinc-800/95 backdrop-blur-sm;
+}
+
+.t-table tr:hover td.backup-actions-cell {
+  @apply !bg-zinc-100/95 dark:!bg-zinc-700/90 backdrop-blur-sm;
+}
+
 .t-table__pagination {
   @apply p-3;
   background-color: transparent !important;

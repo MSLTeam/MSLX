@@ -16,10 +16,13 @@ import { getAllInstanceBackupFiles, postDeleteBackupFiles, getBackupDownloadUrl 
 import { AllInstanceBackupFilesModel } from '@/api/model/instance';
 import NodeSwitcher from '@/components/node-switcher/index.vue';
 import { getDownloadToken } from '@/utils/scopedToken';
+import BackupActions from '@/components/instance-backup-actions/BackupActions.vue';
+import { getPageNodeId } from '@/utils/nodeTarget';
 
 
 const loading = ref(false);
 const instanceList = ref<AllInstanceBackupFilesModel[]>([]);
+const listNodeId = ref(getPageNodeId());
 const expandedPaths = ref<Set<number>>(new Set()); // 控制路径折叠
 const selectedRowKeys = ref<Record<number, string[]>>({}); // 存储每个实例选中的文件名为 Key
 
@@ -33,7 +36,7 @@ const columns = [
   { colKey: 'fileName', title: '文件名', ellipsis: true },
   { colKey: 'fileSizeStr', title: '大小', width: 100 },
   { colKey: 'createTime', title: '创建时间', width: 180 },
-  { colKey: 'op', title: '操作', width: 140, fixed: 'right' },
+  { colKey: 'op', title: '操作', width: 128, fixed: 'right', className: 'backup-actions-cell' },
 ];
 
 
@@ -52,15 +55,21 @@ const sortedInstances = computed(() => {
 
 // 获取数据
 const fetchData = async () => {
+  const nodeId = getPageNodeId();
+  if (listNodeId.value !== nodeId) {
+    instanceList.value = [];
+    selectedRowKeys.value = {};
+    listNodeId.value = nodeId;
+  }
   loading.value = true;
   try {
-    const res = await getAllInstanceBackupFiles();
-    instanceList.value = res || [];
+    const res = await getAllInstanceBackupFiles(nodeId);
+    if (getPageNodeId() === nodeId) instanceList.value = res || [];
   } catch (error) {
     MessagePlugin.error('获取备份列表失败');
     console.error(error);
   } finally {
-    loading.value = false;
+    if (getPageNodeId() === nodeId) loading.value = false;
   }
 };
 
@@ -172,7 +181,7 @@ onMounted(() => {
         <div class="flex flex-col gap-5">
           <div
             v-for="(instance, index) in sortedInstances"
-            :key="instance.id"
+            :key="`${listNodeId}:${instance.id}`"
             class="list-item-anim"
             :style="{ animationDelay: `${index * 0.05}s` }"
           >
@@ -248,27 +257,35 @@ onMounted(() => {
                     </template>
 
                     <template #op="{ row }">
-                      <div class="flex items-center gap-1">
-                        <t-button
-                          theme="primary"
-                          variant="text"
-                          size="small"
-                          class="hover:!bg-[var(--color-primary)]/10"
-                          @click="handleDownload(instance.id, row.fileName)"
-                        >
-                          <template #icon><download-icon /></template>
-                          下载
-                        </t-button>
-                        <t-button
-                          theme="danger"
-                          variant="text"
-                          size="small"
-                          class="hover:!bg-red-500/10"
-                          @click="handleDeleteOne(instance.id, row.fileName)"
-                        >
-                          <template #icon><delete-icon /></template>
-                          删除
-                        </t-button>
+                      <div class="inline-flex items-center gap-1">
+                        <backup-actions
+                          :instance-id="instance.id"
+                          :instance-name="instance.name"
+                          :file-name="row.fileName"
+                          :node-id="listNodeId"
+                        />
+                        <t-tooltip content="下载备份">
+                          <t-button
+                            theme="primary"
+                            variant="text"
+                            shape="square"
+                            aria-label="下载备份"
+                            @click="handleDownload(instance.id, row.fileName)"
+                          >
+                            <template #icon><download-icon /></template>
+                          </t-button>
+                        </t-tooltip>
+                        <t-tooltip content="删除备份">
+                          <t-button
+                            theme="danger"
+                            variant="text"
+                            shape="square"
+                            aria-label="删除备份"
+                            @click="handleDeleteOne(instance.id, row.fileName)"
+                          >
+                            <template #icon><delete-icon /></template>
+                          </t-button>
+                        </t-tooltip>
                       </div>
                     </template>
                   </t-table>

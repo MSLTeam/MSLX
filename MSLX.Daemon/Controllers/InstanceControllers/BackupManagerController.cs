@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using MSLX.Daemon.Services.InstanceServices;
 using MSLX.Daemon.Utils;
 using MSLX.Daemon.Utils.ConfigUtils;
 using MSLX.SDK.Events;
@@ -13,34 +14,22 @@ namespace MSLX.Daemon.Controllers.InstanceControllers;
 public class BackupManagerController : ControllerBase
 {
     private readonly IMSLXEvents _events;
+    private readonly InstanceBackupOperations _operations;
+    private readonly InstanceStateStore _state;
 
-    public BackupManagerController(IMSLXEvents events)
+    public BackupManagerController(IMSLXEvents events, InstanceBackupOperations operations, InstanceStateStore state)
     {
         _events = events;
+        _operations = operations;
+        _state = state;
     }
     #region 辅助方法封装
-    private string GetBackupDirectory(McServerInfo.ServerInfo server)
-    {
-        // 默认路径：实例根目录/mslx-backups
-        string backupDir = Path.Combine(server.Base, "mslx-backups");
-
-        if (server.BackupPath == "MSLX://Backup/Data")
-        {
-            backupDir = Path.Combine(IConfigBase.GetAppDataPath(), "Backups", $"Backups_{server.Name}_{server.ID}");
-        }
-        else if (server.BackupPath != "MSLX://Backup/Instance" && !string.IsNullOrEmpty(server.BackupPath))
-        {
-            backupDir = server.BackupPath;
-        }
-        return backupDir;
-    }
-
     private List<object> GetBackupListFromPath(string backupDir)
     {
         if (!Directory.Exists(backupDir)) return new List<object>();
 
         var dirInfo = new DirectoryInfo(backupDir);
-        var files = dirInfo.GetFiles("mslx-backup_*.zip");
+        var files = dirInfo.GetFiles(BackupArchive.FilePattern);
 
         return files.Select(file =>
         {
@@ -86,7 +75,7 @@ public class BackupManagerController : ControllerBase
         try
         {
             var server = IConfigBase.ServerList.GetServer(id) ?? throw new Exception("找不到指定的服务器实例");
-            string backupDir = GetBackupDirectory(server);
+            string backupDir = BackupArchive.GetDirectory(server);
             var backups = GetBackupListFromPath(backupDir);
 
             return Ok(new ApiResponse<object> { Code = 200, Message = "获取成功", Data = backups });
@@ -134,8 +123,8 @@ public class BackupManagerController : ControllerBase
                     Id = server.ID,
                     Name = server.Name,
                     Core = GetCoreName(server.Core), 
-                    BackupPath = GetBackupDirectory(server),
-                    Backups = GetBackupListFromPath(GetBackupDirectory(server))
+                    BackupPath = BackupArchive.GetDirectory(server),
+                    Backups = GetBackupListFromPath(BackupArchive.GetDirectory(server))
                 }).ToList();
 
             return Ok(new ApiResponse<object> { Code = 200, Message = "获取成功", Data = result });
@@ -143,6 +132,45 @@ public class BackupManagerController : ControllerBase
         catch (Exception ex)
         {
             return BadRequest(new ApiResponse<object> { Code = 400, Message = $"获取列表失败: {ex.Message}" });
+        }
+    }
+
+    [HttpPost("{id}/operations")]
+    public IActionResult StartBackupOperation(uint id, [FromBody] BackupOperationRequest request)
+    {
+        string userId = User?.FindFirst("UserId")?.Value ?? "";
+        if (!IConfigBase.UserList.HasResourcePermission(userId, "server", (int)id) ||
+            IConfigBase.ServerList.GetServer(id) is not { } server)
+            return NotFound(ApiResponseService.NotFound());
+
+        if (request.Action is not ("verify" or "extract" or "restore") ||
+            (request.Action == "restore" && request.StopMode is not ("manual" or "auto")))
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = "备份操作或停服方式无效" });
+
+        try
+        {
+            string path = BackupArchive.GetPath(server, request.FileName);
+            if (!System.IO.File.Exists(path))
+                return NotFound(new ApiResponse<object> { Code = 404, Message = "备份文件不存在或已被删除" });
+
+            string? taskId = _operations.Queue(server, path, request, userId);
+            if (taskId == null)
+                return Conflict(new ApiResponse<object>
+                {
+                    Code = 409,
+                    Message = _state.GetRestoreBlockReason(id) ?? "实例正在备份或重启，请稍后重试"
+                });
+
+            return Ok(new ApiResponse<object>
+            {
+                Code = 200,
+                Message = "任务已提交",
+                Data = new { TaskId = taskId }
+            });
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = ex.Message });
         }
     }
 
@@ -156,35 +184,14 @@ public class BackupManagerController : ControllerBase
             McServerInfo.ServerInfo server =
                 IConfigBase.ServerList.GetServer(request.Id) ?? throw new Exception("找不到指定的服务器实例");
 
-            // 备份目录
-            string backupDir = Path.Combine(server.Base, "mslx-backups");
-            if (server.BackupPath != "MSLX://Backup/Instance")
+            string fullPath = BackupArchive.GetPath(server, request.FileName);
+            lock (BackupArchive.CatalogLock)
             {
-                if (server.BackupPath == "MSLX://Backup/Data")
-                {
-                    backupDir = Path.Combine(IConfigBase.GetAppDataPath(), "Backups",
-                        $"Backups_{server.Name}_{request.Id}");
-                }
-                else if (!string.IsNullOrEmpty(server.BackupPath))
-                {
-                    backupDir = Path.Combine(server.BackupPath);
-                }
+                if (!System.IO.File.Exists(fullPath))
+                    return NotFound(new ApiResponse<object> { Code = 404, Message = "未找到指定的备份文件" });
+
+                System.IO.File.Delete(fullPath);
             }
-
-            string fullPath = Path.Combine(backupDir, request.FileName);
-
-            if (!System.IO.File.Exists(fullPath))
-            {
-                return NotFound(new ApiResponse<object>
-                {
-                    Code = 404,
-                    Message = "未找到指定的备份文件",
-                    Data = null
-                });
-            }
-
-            // 删除
-            System.IO.File.Delete(fullPath);
 
             _events.PublishBackupDeleted(new BackupDeletedEventArgs
             {
@@ -232,32 +239,7 @@ public class BackupManagerController : ControllerBase
             McServerInfo.ServerInfo server =
                 IConfigBase.ServerList.GetServer(id) ?? throw new Exception("找不到指定的服务器实例");
 
-            string backupDir = Path.Combine(server.Base, "mslx-backups");
-            if (server.BackupPath != "MSLX://Backup/Instance")
-            {
-                if (server.BackupPath == "MSLX://Backup/Data")
-                {
-                    backupDir = Path.Combine(IConfigBase.GetAppDataPath(), "Backups",
-                        $"Backups_{server.Name}_{id}");
-                }
-                else if (!string.IsNullOrEmpty(server.BackupPath))
-                {
-                    backupDir = Path.Combine(server.BackupPath);
-                }
-            }
-
-            string safeFileName = Path.GetFileName(fileName);
-            if (safeFileName != fileName)
-            {
-                return BadRequest(new ApiResponse<object>
-                {
-                    Code = 400,
-                    Message = "非法的文件名",
-                    Data = null
-                });
-            }
-
-            string fullPath = Path.Combine(backupDir, safeFileName);
+            string fullPath = BackupArchive.GetPath(server, fileName);
 
             if (!System.IO.File.Exists(fullPath))
             {
@@ -271,7 +253,7 @@ public class BackupManagerController : ControllerBase
 
             // 返回文件流
             var fileStream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return File(fileStream, "application/octet-stream", safeFileName);
+            return File(fileStream, "application/octet-stream", fileName);
         }
         catch (Exception ex)
         {

@@ -157,16 +157,27 @@ export async function postInstanceSettings(data:InstanceSettingsModel, targetNod
   }, { targetNodeId });
 }
 
-export async function getInstanceBackupFiles(id:number){
+export async function getInstanceBackupFiles(id:number, targetNodeId?: string){
   return await request.get<InstanceBackupFilesModel[]>({
     url: `/api/instance/backups/${id}`,
-  })
+  }, { targetNodeId });
 }
 
-export async function getAllInstanceBackupFiles() {
+export async function getAllInstanceBackupFiles(targetNodeId?: string) {
   return await request.get<AllInstanceBackupFilesModel[]>({
     url: `/api/instance/backups/all`,
-  });
+  }, { targetNodeId });
+}
+
+export type BackupOperation =
+  | { action: 'verify' | 'extract'; fileName: string }
+  | { action: 'restore'; fileName: string; stopMode: 'manual' | 'auto'; keepCurrent: boolean };
+
+export function postBackupOperation(id: number, data: BackupOperation, targetNodeId: string) {
+  return request.post<{ taskId: string }>({
+    url: `/api/instance/backups/${id}/operations`,
+    data,
+  }, { targetNodeId });
 }
 
 export async function postDeleteBackupFiles(id:number,fileName:string){

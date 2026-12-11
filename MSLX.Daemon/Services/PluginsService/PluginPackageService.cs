@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using MSLX.Daemon.Utils;
 using MSLX.Daemon.Utils.ConfigUtils;
 using MSLX.SDK;
 using MSLX.SDK.Models.Plugins;
@@ -25,6 +26,16 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
     public static string Hash(string value) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
     public static string FileHash(string path) { using var stream = File.OpenRead(path); return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant(); }
     public static string ConfigHash(JObject config) => Hash(config.ToString(Formatting.None));
+
+    internal static async Task ValidateDownloadedPackageAsync(string path, string? sha256)
+    {
+        if (string.IsNullOrWhiteSpace(sha256) || !await FileUtils.ValidateFileSha256Async(path, sha256))
+        {
+            File.Delete(path);
+            throw new InvalidDataException("插件 SHA-256 校验失败");
+        }
+    }
+
     public static void ValidateId(string id)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(id ?? "", "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"))
