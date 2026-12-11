@@ -68,32 +68,6 @@ public class NeoForgeInstallerService
             ReportLog($"使用镜像源 {InstallMirrorsName} 进行安装。若需要切换镜像源，请在下一次安装前前往MSLX设置进行修改哦！");
             await Task.Delay(3000); // 给3秒用户阅读信息
 
-            // 查询过往的安装资源 进行清除
-            if (Directory.Exists(Path.Combine(basePath, "libraries")))
-            {
-                ReportLog("已删除 libraries 文件夹。");
-                Directory.Delete(Path.Combine(basePath, "libraries"), true);
-            }
-
-            DirectoryInfo directoryInfo = new DirectoryInfo(basePath);
-            FileInfo[] fileInfo = directoryInfo.GetFiles();
-            foreach (FileInfo file in fileInfo)
-            {
-                if (file.Name != Path.GetFileName(installerPath) && file.Name.Contains("forge") &&
-                    file.Name.Contains(".jar"))
-                {
-                    ReportLog("检测到" + file.Name + "文件，尝试将其删除……");
-                    try
-                    {
-                        file.Delete();
-                    }
-                    finally
-                    {
-                        await Task.Delay(100);
-                    }
-                }
-            }
-
             // ———— 正式安装流程 ————
             if (!Directory.Exists(Path.Combine(basePath, "temp")))
             {
@@ -154,6 +128,36 @@ public class NeoForgeInstallerService
                 {
                     ReportLog($"无法读取 {InstallName} 安装器对应的MC版本号，安装失败！");
                     return (false, InstallMcVersion);
+                }
+            }
+
+            // 安装器解压并读取配置后才清理之前的安装产物。
+            File.Delete(Path.Combine(basePath, "run.bat"));
+            File.Delete(Path.Combine(basePath, "run.sh"));
+
+            // 查询过往的安装资源 进行清除
+            if (Directory.Exists(Path.Combine(basePath, "libraries")))
+            {
+                ReportLog("已删除 libraries 文件夹。");
+                Directory.Delete(Path.Combine(basePath, "libraries"), true);
+            }
+
+            DirectoryInfo directoryInfo = new DirectoryInfo(basePath);
+            FileInfo[] fileInfo = directoryInfo.GetFiles();
+            foreach (FileInfo file in fileInfo)
+            {
+                if (file.Name != Path.GetFileName(installerPath) && file.Name.Contains("forge") &&
+                    file.Name.Contains(".jar"))
+                {
+                    ReportLog("检测到" + file.Name + "文件，尝试将其删除……");
+                    try
+                    {
+                        file.Delete();
+                    }
+                    finally
+                    {
+                        await Task.Delay(100);
+                    }
                 }
             }
 

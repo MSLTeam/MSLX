@@ -7,6 +7,7 @@ using MSLX.Daemon.Utils.McdrConfig;
 using MSLX.SDK.Models;
 using MSLX.SDK.Models.Files;
 using MSLX.SDK.Models.Instance;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Formats.Tar;
@@ -24,6 +25,9 @@ public class ServerDeploymentService
 {
     private readonly ILogger<ServerDeploymentService> _logger;
     private readonly IServiceScopeFactory _scopeFactory;
+    private static readonly Regex ForgeArgsPathPattern = new(
+        @"^(libraries/net/(?:minecraftforge/forge|neoforged/(?:neoforge|forge))/[a-z0-9_.+\-]+)/(?:win|unix)_args\.txt\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // mrpack 安装的下载器配置
     private readonly ParallelDownloader _mrpackDownloader =
@@ -125,19 +129,22 @@ public class ServerDeploymentService
             {
                 string fullTargetDir = FileUtils.NormalizeDirectoryPath(targetDir);
 
-                // 过滤出所有需要解压的文件项
-                var entries = archive.Entries.Where(e => !string.IsNullOrEmpty(e.Name)).ToList();
-                int totalCount = entries.Count;
+                var entries = archive.Entries
+                    .Select(entry => (Entry: entry, Path: ServerPackArchive.NormalizePath(entry.FullName)))
+                    .ToArray();
+                var rootPrefix = ServerPackArchive.GetRootPrefix(entries.Select(entry => entry.Path));
+                int totalCount = entries.Count(entry => entry.Path.Length > rootPrefix.Length && !entry.Path.EndsWith('/'));
                 int extractedCount = 0;
                 int lastReportedProgress = -1;
 
                 int minExtractProgress = 1;
                 int maxExtractProgress = 90;
 
-                for (int i = 0; i < archive.Entries.Count; i++)
+                foreach (var (entry, path) in entries)
                 {
-                    var entry = archive.Entries[i];
-                    string entryPath = entry.FullName;
+                    ct.ThrowIfCancellationRequested();
+                    if (path.Length <= rootPrefix.Length) continue;
+                    string entryPath = path[rootPrefix.Length..];
                     if (string.IsNullOrWhiteSpace(entryPath)) continue;
 
                     if (!FileUtils.TryResolveExtractPath(fullTargetDir, entryPath, null, out string destinationPath, out var failureReason))
@@ -150,11 +157,7 @@ public class ServerDeploymentService
                         continue;
                     }
 
-                    bool isDirectory = string.IsNullOrEmpty(entry.Name) ||
-                                       entry.FullName.EndsWith('/') ||
-                                       entry.FullName.EndsWith('\\');
-
-                    if (isDirectory)
+                    if (entryPath.EndsWith('/'))
                     {
                         if (!Directory.Exists(destinationPath)) Directory.CreateDirectory(destinationPath);
                         continue;
@@ -183,52 +186,6 @@ public class ServerDeploymentService
                         }
                     }
                 }
-            }
-
-            // 去除套娃文件夹逻辑
-            var rootDirs = Directory.GetDirectories(targetDir);
-            var rootFiles = Directory.GetFiles(targetDir);
-
-            if (rootFiles.Length == 0 && rootDirs.Length == 1)
-            {
-                string nestedDir = rootDirs[0];
-                await report("检测到多余文件夹，正在调整目录结构...", 95);
-
-                var nestedFiles = Directory.GetFiles(nestedDir);
-                var nestedSubDirs = Directory.GetDirectories(nestedDir);
-                int totalMoveItems = nestedFiles.Length + nestedSubDirs.Length;
-                int movedCount = 0;
-
-                // 移动文件
-                foreach (var file in nestedFiles)
-                {
-                    string destFile = Path.Combine(targetDir, Path.GetFileName(file));
-                    File.Move(file, destFile, true);
-                    movedCount++;
-
-                    int moveProgress = 85 + (int)((double)movedCount / Math.Max(1, totalMoveItems) * 13); // 85 ~ 98
-                    if (moveProgress <= 98)
-                    {
-                        await report("正在调整文件位置...", moveProgress);
-                    }
-                }
-
-                // 移动文件夹
-                foreach (var dir in nestedSubDirs)
-                {
-                    string destDir = Path.Combine(targetDir, Path.GetFileName(dir));
-                    if (Directory.Exists(destDir)) Directory.Delete(destDir, true);
-                    Directory.Move(dir, destDir);
-                    movedCount++;
-
-                    int moveProgress = 85 + (int)((double)movedCount / Math.Max(1, totalMoveItems) * 13);
-                    if (moveProgress <= 98)
-                    {
-                        await report("正在调整目录结构...", moveProgress);
-                    }
-                }
-
-                Directory.Delete(nestedDir);
             }
 
             await report("整合包解压与部署完成。", 99);
@@ -1070,21 +1027,18 @@ public class ServerDeploymentService
     public async Task<string?> InstallForgeIfNeededAsync(string serverId, string baseDir, string coreName,
         string javaConfig, ReportProgress report, string dockerImagePath = "MSLX://DockerImage/Java/25")
     {
-        // 简单判断逻辑
-        if (!coreName.Contains("forge") || !coreName.EndsWith(".jar") || coreName.Contains("arclight"))
-        {
-            return null;
-        }
-
-        _logger.LogInformation("开始 NeoForge/Forge 安装流程...");
-        await report("准备运行 NeoForge/Forge 安装程序...", 0);
-        
-        // 清理老版本启动脚本
-        File.Delete(Path.Combine(baseDir, "run.bat"));
-        File.Delete(Path.Combine(baseDir, "run.sh"));
-
         try
         {
+            bool useWindowsArgs = UseWindowsForgeArgs(OperatingSystem.IsWindows(), javaConfig);
+            string? launchCore = ResolveForgeArgs(baseDir, coreName, useWindowsArgs);
+            if (launchCore != null)
+                return launchCore == coreName ? null : launchCore;
+
+            if (!IsForgeInstaller(baseDir, coreName)) return null;
+
+            _logger.LogInformation("开始 NeoForge/Forge 安装流程...");
+            await report("准备运行 NeoForge/Forge 安装程序...", 0);
+
             using var scope = _scopeFactory.CreateScope();
             var installer = scope.ServiceProvider.GetRequiredService<NeoForgeInstallerService>();
 
@@ -1109,15 +1063,14 @@ public class ServerDeploymentService
 
             if (success)
             {
-                await report("NeoForge/Forge 安装程序执行完毕！", 100);
+                await report("NeoForge/Forge 安装程序执行完毕！", 99);
 
                 // 新版本Neoforge/Forge启动参数
-                bool isDocker = (javaPath == "docker-java" || javaPath == "docker-custom");
-                string runScript = Path.Combine(baseDir, (PlatFormServices.GetOs() == "Windows" && !isDocker) ? "run.bat" : "run.sh");
+                string runScript = Path.Combine(baseDir, useWindowsArgs ? "run.bat" : "run.sh");
                 string launchArgs = ExtractNeoForgeArgsPath(runScript) ?? string.Empty;
                 if (!string.IsNullOrEmpty(launchArgs))
                 {
-                    return launchArgs;
+                    return ResolveForgeArgs(baseDir, launchArgs, useWindowsArgs) ?? launchArgs;
                 }
 
                 // 旧版本
@@ -1140,6 +1093,81 @@ public class ServerDeploymentService
             await report($"Forge 安装失败: {ex.Message}", -1, true, ex);
             throw;
         }
+    }
+
+    internal static bool IsForgeInstaller(string baseDir, string core)
+    {
+        var fileName = Path.GetFileName(core);
+        if (!fileName.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) ||
+            !fileName.Contains("forge", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Contains("arclight", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            using var jar = ZipFile.OpenRead(Path.Combine(baseDir, core));
+            var profileEntry = jar.GetEntry("install_profile.json");
+            if (profileEntry == null && !fileName.Contains("-installer", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (profileEntry != null)
+            {
+                using var reader = new StreamReader(profileEntry.Open());
+                using var json = new JsonTextReader(reader);
+                var profile = JObject.Load(json);
+                if ((HasVersion(profile) && profile["processors"] is JArray) ||
+                    (profile["install"] is JObject install && HasVersion(install) && profile["versionInfo"] is JObject))
+                    return true;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        {
+            throw new InvalidDataException($"Forge / NeoForge JAR 无效：{core}", ex);
+        }
+
+        throw new InvalidDataException($"Forge / NeoForge 安装包缺少有效的 install_profile.json：{core}");
+
+        static bool HasVersion(JObject profile) =>
+            profile["minecraft"] is JValue { Type: JTokenType.String, Value: string version } &&
+            !string.IsNullOrWhiteSpace(version);
+    }
+
+    internal static string? GetForgeArgsDirectory(string path)
+    {
+        var match = ForgeArgsPathPattern.Match(path);
+        if (!match.Success) return null;
+
+        var directory = match.Groups[1].Value;
+        return directory.EndsWith("/.", StringComparison.Ordinal) || directory.EndsWith("/..", StringComparison.Ordinal)
+            ? null
+            : directory;
+    }
+
+    internal static string ForgeArgsFileName(bool isWindows) => isWindows ? "win_args.txt" : "unix_args.txt";
+
+    internal static bool UseWindowsForgeArgs(bool isWindowsHost, string javaConfig) =>
+        isWindowsHost &&
+        !javaConfig.Equals("docker-java", StringComparison.OrdinalIgnoreCase) &&
+        !javaConfig.Equals("docker-custom", StringComparison.OrdinalIgnoreCase);
+
+    internal static string? ResolveForgeArgs(string baseDir, string core, bool useWindowsArgs)
+    {
+        if (!core.StartsWith('@')) return null;
+
+        var selectedPath = core[1..].Replace('\\', '/');
+        var directory = GetForgeArgsDirectory(selectedPath);
+        if (directory == null) return null;
+
+        var fileName = ForgeArgsFileName(useWindowsArgs);
+        if (selectedPath.EndsWith('/' + fileName, StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(baseDir, selectedPath)))
+            return "@" + selectedPath;
+
+        var path = $"{directory}/{fileName}";
+        if (!File.Exists(Path.Combine(baseDir, path)))
+            throw new FileNotFoundException($"找不到当前运行环境所需的 Forge / NeoForge 启动参数文件：{path}", path);
+
+        return "@" + path;
     }
 
     /// <summary>

@@ -352,7 +352,8 @@ public class InstanceLauncherService
             }
 
             // 检查核心文件是否存在
-            if (serverInfo.Core != "none" && !serverInfo.Core.Contains("@libraries"))
+            var useArgFile = serverInfo.Core.Contains("@libraries", StringComparison.OrdinalIgnoreCase);
+            if (serverInfo.Core != "none" && !useArgFile)
             {
                 string coreFilePath = Path.Combine(serverInfo.Base, serverInfo.Core);
                 if (!File.Exists(coreFilePath))
@@ -568,7 +569,7 @@ public class InstanceLauncherService
                     if (serverInfo.ForceJvmUTF8) javaArgs += "-Dfile.encoding=UTF-8 "; // 强制UTF8
 
                     // 服务端核心
-                    if (serverInfo.Core.Contains("@libraries"))
+                    if (useArgFile)
                     {
                         javaArgs += $"{serverInfo.Core.Trim()} nogui";
                     }
@@ -627,7 +628,7 @@ public class InstanceLauncherService
                 }
 
                 // 处理NeoForge类型参数
-                if (serverInfo.Core.Contains("@libraries"))
+                if (useArgFile)
                 {
                     args =
                         $"{authJvm} -Xms{serverInfo.MinM}M -Xmx{serverInfo.MaxM}M {serverInfo.Args}{jvmUtf8}{terminalColorAndJline} {serverInfo.Core} nogui";
