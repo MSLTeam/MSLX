@@ -57,6 +57,11 @@ public interface IInstanceLifecycleService
     void StopAllServers();
 
     /// <summary>
+    /// 异步停止所有实例。支持进度通知的实现会在停服前回调待停止实例的 ID。
+    /// </summary>
+    Task StopAllServersAsync(Func<IReadOnlyList<uint>, Task>? onStopping = null) => Task.Run(StopAllServers);
+
+    /// <summary>
     /// 获取实例已连续运行的时间
     /// </summary>
     TimeSpan GetServerUptime(uint instanceId);

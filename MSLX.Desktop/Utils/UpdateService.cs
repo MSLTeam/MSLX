@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Material.Icons;
 using Material.Icons.Avalonia;
@@ -782,6 +783,7 @@ namespace MSLX.Desktop.Utils
             _statusText = new TextBlock
             {
                 Text = "准备中...",
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Avalonia.Thickness(0, 10, 0, 0)
             };
 

@@ -203,7 +203,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                 {
                     try
                     {
-                        if (context.Process != null)
+                        if (context.Process is { } process)
                         {
                             bool isSchrodingerState = false;
                             bool isCompletelyDead = false;
@@ -233,8 +233,6 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                             }
 
                             var server = IConfigBase.ServerList.GetServer(instanceId);
-                            int waitTimeMs = (server?.ForceExitDelay ?? 10) * 1000;
-
                             bool isDockerMode = server != null && (server.Java == "docker-java" || server.Java == "docker-custom");
 
                             try
@@ -261,10 +259,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                                 }
                                 else
                                 {
-                                    SendStopSignal(instanceId, context, server, _events, _console, _instanceConsole);
-
-                                    // 等待进程退出
-                                    if (!context.Process.WaitForExit(waitTimeMs))
+                                    if (!TryStopProcessGracefully(instanceId, context, server, process))
                                     {
                                         context.StopWasForced = true;
                                         // 超时未退出 -> 强制树形结束
@@ -335,6 +330,19 @@ public class InstanceLifecycleService : IInstanceLifecycleService
         }
 
         return false;
+    }
+
+    private bool TryStopProcessGracefully(uint instanceId, ServerContext context, McServerInfo.ServerInfo? server,
+        Process process)
+    {
+        SendStopSignal(instanceId, context, server, _events, _console, _instanceConsole);
+        return process.WaitForExit(GetGracefulStopTimeoutSeconds(server?.ForceExitDelay, stoppingDaemon: false) * 1000);
+    }
+
+    internal static int GetGracefulStopTimeoutSeconds(int? configuredSeconds, bool stoppingDaemon)
+    {
+        int seconds = configuredSeconds ?? 10;
+        return stoppingDaemon ? Math.Min(seconds, 60) : seconds;
     }
 
     internal static bool SendStopSignal(uint instanceId, ServerContext context, McServerInfo.ServerInfo? server,
@@ -554,59 +562,112 @@ public class InstanceLifecycleService : IInstanceLifecycleService
     /// <summary>
     /// 停止所有服务器
     /// </summary>
-    public void StopAllServers()
+    public void StopAllServers() => StopAllServersAsync().GetAwaiter().GetResult();
+
+    public async Task StopAllServersAsync(Func<IReadOnlyList<uint>, Task>? onStopping = null)
     {
         if (!_stateStore.HasAnyActive) return;
 
         _logger.LogInformation("正在停止所有 MC 服务器...");
 
-        foreach (var kvp in _stateStore.ActiveEntries)
+        var running = new List<(uint Id, ServerContext Context, Process Process)>();
+        foreach (var (id, context) in _stateStore.ActiveEntries)
         {
             try
             {
-                var context = kvp.Value;
-                if (context.Process != null && !context.Process.HasExited)
+                if (context.Process is { HasExited: false } process)
                 {
-                    try
-                    {
-                        _instanceConsole.SendCommand(kvp.Key, "stop");
-                        if (!context.Process.WaitForExit(5000))
-                        {
-                            if (context.IsDocker)
-                            {
-                                try
-                                {
-                                    Process.Start(new ProcessStartInfo
-                                    {
-                                        FileName = "docker",
-                                        Arguments = $"rm -f mslx-container-{kvp.Key}",
-                                        CreateNoWindow = true,
-                                        UseShellExecute = false
-                                    })?.WaitForExit(3000);
-                                }
-                                catch { }
-                            }
-
-                            context.Process.Kill(true);
-                        }
-                    }
-                    catch
-                    {
-                        try
-                        {
-                            context.Process.Kill(true);
-                        }
-                        catch { }
-                    }
+                    context.IsStopping = true;
+                    running.Add((id, context, process));
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"停止服务器 [{kvp.Key}] 时出错");
+                _logger.LogError(ex, "检查实例 {InstanceId} 的进程状态失败", id);
             }
         }
 
+        if (onStopping != null && running.Count > 0)
+        {
+            try { await onStopping(running.Select(instance => instance.Id).ToArray()); }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "发送实例关闭进度失败");
+            }
+        }
+
+        await Task.WhenAll(running.Select(instance => Task.Run(() =>
+            StopProcessForDaemonAsync(instance.Id, instance.Context, instance.Process)))).ConfigureAwait(false);
         _stateStore.ClearAll();
+    }
+
+    private async Task StopProcessForDaemonAsync(uint instanceId, ServerContext context, Process process)
+    {
+        try
+        {
+            if (process.HasExited) return;
+
+            var server = IConfigBase.ServerList.GetServer(instanceId);
+            SendStopSignal(instanceId, context, server, _events, _console, _instanceConsole);
+            int timeout = GetGracefulStopTimeoutSeconds(server?.ForceExitDelay, stoppingDaemon: true);
+            if (await WaitForProcessExitAsync(process, timeout)) return;
+
+            context.StopWasForced = true;
+            if (context.IsDocker)
+            {
+                using var cleanup = Process.Start(new ProcessStartInfo
+                {
+                    FileName = "docker",
+                    Arguments = $"rm -f mslx-container-{instanceId}",
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+                if (cleanup != null)
+                    await WaitForProcessExitAsync(cleanup, 3);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "关闭实例 {InstanceId} 时出错", instanceId);
+        }
+
+        try
+        {
+            if (process.HasExited) return;
+
+            context.StopWasForced = true;
+            process.Kill(entireProcessTree: true);
+            if (!await WaitForProcessExitAsync(process, 1))
+                _logger.LogWarning("强制停止后实例 {InstanceId} 仍未退出", instanceId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "强制停止实例 {InstanceId} 失败", instanceId);
+        }
+    }
+
+    private static async Task<bool> WaitForProcessExitAsync(Process process, int timeoutSeconds)
+    {
+        // 只等待进程退出。子进程仍可能持有重定向的输出管道。
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnExited(object? sender, EventArgs args) => exited.TrySetResult();
+        process.Exited += OnExited;
+        try
+        {
+            process.EnableRaisingEvents = true;
+            if (process.HasExited) return true;
+
+            await exited.Task.WaitAsync(TimeSpan.FromSeconds(timeoutSeconds));
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return process.HasExited;
+        }
+        finally
+        {
+            process.Exited -= OnExited;
+        }
     }
 
     // 启动的生命周期事件

@@ -370,8 +370,8 @@ onUnmounted(() => {
         </template>
         <template v-else>
           <div class="flex justify-between items-end mb-2 text-sm">
-            <span class="font-medium text-[var(--color-primary)]">{{ updateStatusText }}</span>
-            <span class="text-xs font-mono text-[var(--td-text-color-secondary)]">{{ updateSpeed }}</span>
+            <span class="min-w-0 wrap-break-word font-medium text-[var(--color-primary)]">{{ updateStatusText }}</span>
+            <span class="shrink-0 text-xs font-mono text-[var(--td-text-color-secondary)]">{{ updateSpeed }}</span>
           </div>
           <t-progress
             theme="plump"
