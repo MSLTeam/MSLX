@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { ref, onMounted, computed } from 'vue';
 import { useInstanceSettingsTarget } from '../instanceSettingsTarget';
@@ -28,23 +29,23 @@ const columns: PrimaryTableCol<TableRowData>[] = [
   },
   {
     colKey: 'fileName',
-    title: '文件名',
+    title: t('文件名'),
     ellipsis: true,
     width: 200,
   },
   {
     colKey: 'fileSizeStr',
-    title: '文件大小',
+    title: t('文件大小'),
     width: 120,
   },
   {
     colKey: 'createTime',
-    title: '备份时间',
+    title: t('备份时间'),
     width: 180,
   },
   {
     colKey: 'op',
-    title: '操作',
+    title: t('操作'),
     fixed: 'right',
     width: 128,
     className: 'backup-actions-cell',
@@ -65,7 +66,7 @@ const initData = async () => {
     const res = await getInstanceBackupFiles(instanceId, nodeId);
     if (isCurrent()) tableData.value = res;
   } catch (e: any) {
-    MessagePlugin.error('获取备份列表失败: ' + e.message);
+    MessagePlugin.error(t('获取备份列表失败: {0}', [e.message]));
   } finally {
     loading.value = false;
   }
@@ -80,18 +81,18 @@ const onSelectChange = (value: (string | number)[]) => {
 
 const handleDelete = (row: InstanceBackupFilesModel) => {
   const confirmDialog = confirmNodeAction({
-    header: '确认删除备份?',
-    body: `您确定要永久删除文件 "${row.fileName}" 吗？此操作不可恢复。`,
+    header: t('确认删除备份?'),
+    body: t('您确定要永久删除文件 "{0}" 吗？此操作不可恢复。', [row.fileName]),
     theme: 'danger',
     onConfirm: async () => {
       confirmDialog.hide();
       try {
         if (!isCurrent()) return;
         await postDeleteBackupFiles(instanceId, row.fileName);
-        MessagePlugin.success('删除成功');
+        MessagePlugin.success(t('删除成功'));
         await initData();
       } catch (e: any) {
-        MessagePlugin.error(e.message || '删除失败');
+        MessagePlugin.error(e.message || t('删除失败'));
       }
     },
     onClose: () => {
@@ -107,7 +108,7 @@ const handleDownload = async (row: InstanceBackupFilesModel) => {
     const url = getBackupDownloadUrl(instanceId, row.fileName, dlToken);
     window.open(url, '_blank');
   } catch (e: any) {
-    MessagePlugin.error('下载失败！' + e.message);
+    MessagePlugin.error(t('下载失败: {0}', [e.message]));
   }
 };
 
@@ -118,7 +119,7 @@ const handleBatchDownload = async () => {
   const count = selectedRowKeys.value.length;
   if (count === 0) return;
 
-  MessagePlugin.info(`开始下载 ${count} 个文件，请注意允许浏览器弹窗...`);
+  MessagePlugin.info(t('开始下载 {0} 个文件，请注意允许浏览器弹窗...', [count]));
   const dlToken = await getDownloadToken(nodeId);
 
   selectedRowKeys.value.forEach((fileName, index) => {
@@ -137,8 +138,8 @@ const handleBatchDelete = () => {
   if (count === 0) return;
 
   const confirmDialog = confirmNodeAction({
-    header: '确认批量删除?',
-    body: `您选中了 ${count} 个备份文件。删除后无法恢复，确定要继续吗？`,
+    header: t('确认批量删除?'),
+    body: t('您选中了 {0} 个备份文件。删除后无法恢复，确定要继续吗？', [count]),
     theme: 'danger',
     onConfirm: async () => {
       confirmDialog.hide();
@@ -155,7 +156,7 @@ const handleBatchDelete = () => {
             MessagePlugin.close(msgInstance);
           }
 
-          msgInstance = MessagePlugin.loading(`正在删除 ${fileName} (${index + 1}/${count})...`, 0);
+          msgInstance = MessagePlugin.loading(t('正在删除 {0} ({1}/{2})...', [fileName, index + 1, count]), 0);
 
 
           try {
@@ -180,9 +181,9 @@ const handleBatchDelete = () => {
         loading.value = false;
 
         if (failCount === 0) {
-          MessagePlugin.success(`批量删除完成，共删除 ${successCount} 个文件`);
+          MessagePlugin.success(t('批量删除完成，共删除 {0} 个文件', [successCount]));
         } else {
-          MessagePlugin.warning(`批量操作完成：成功 ${successCount} 个，失败 ${failCount} 个`);
+          MessagePlugin.warning(t('批量操作完成：成功 {0} 个，失败 {1} 个', [successCount, failCount]));
         }
 
         // 刷新列表
@@ -207,17 +208,17 @@ onMounted(() => {
 
     <div class="flex items-center gap-2 mt-5 mb-4 pb-2 border-b border-zinc-200/60 dark:border-zinc-700/60">
       <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-      <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">备份管理</h2>
+      <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ $t('备份管理') }}</h2>
     </div>
 
     <div class="flex flex-col md:flex-row md:justify-between md:items-center py-4 pr-0 md:pr-8 gap-4 md:gap-8">
 
       <div class="flex-1 min-w-[200px]">
-        <div class="text-sm font-bold text-[var(--td-text-color-primary)] leading-snug">存档快照</div>
+        <div class="text-sm font-bold text-[var(--td-text-color-primary)] leading-snug">{{ $t('存档快照') }}</div>
         <div class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 leading-relaxed">
-          查看和管理服务器的自动或手动备份。建议定期下载重要备份到本地保存。
+          {{ $t('查看和管理服务器的自动或手动备份。建议定期下载重要备份到本地保存。') }}
           <br />
-          当前共有 <b class="text-zinc-700 dark:text-zinc-300">{{ tableData.length }}</b> 个备份文件。最大保存备份文件的数量需要在实例设置中配置。
+          {{ $t('当前共有') }} <b class="text-zinc-700 dark:text-zinc-300">{{ tableData.length }}</b> {{ $t('个备份文件。最大保存备份文件的数量需要在实例设置中配置。') }}
         </div>
       </div>
 
@@ -232,17 +233,17 @@ onMounted(() => {
           <div v-if="selectedRowKeys.length > 0" class="flex items-center bg-zinc-100 dark:bg-zinc-800/80 px-3 py-1.5 rounded-lg gap-3 shadow-sm w-full md:w-auto justify-between md:justify-start">
             <div class="flex items-center gap-3">
               <div class="w-[2px] h-[14px] bg-zinc-300 dark:bg-zinc-600 -mr-1"></div>
-              <span class="text-sm font-bold text-[var(--td-text-color-primary)]">已选 {{ selectedRowKeys.length }} 项</span>
+              <span class="text-sm font-bold text-[var(--td-text-color-primary)]">{{ $t('已选 {0} 项', [selectedRowKeys.length]) }}</span>
             </div>
 
             <div class="flex items-center">
-              <t-button variant="text" theme="primary" class="!px-2 !h-7 !text-sm hover:!bg-[var(--color-primary)]/10 !rounded-md" @click="handleBatchDownload"> 下载 </t-button>
-              <t-button variant="text" theme="danger" class="!px-2 !h-7 !text-sm hover:!bg-red-500/10 !rounded-md" @click="handleBatchDelete"> 删除 </t-button>
+              <t-button variant="text" theme="primary" class="!px-2 !h-7 !text-sm hover:!bg-[var(--color-primary)]/10 !rounded-md" @click="handleBatchDownload"> {{ $t('下载') }} </t-button>
+              <t-button variant="text" theme="danger" class="!px-2 !h-7 !text-sm hover:!bg-red-500/10 !rounded-md" @click="handleBatchDelete"> {{ $t('删除') }} </t-button>
             </div>
           </div>
 
           <t-button v-else theme="primary" variant="outline" class="!rounded-lg shadow-sm w-full md:w-auto" @click="initData">
-            <template #icon><refresh-icon /></template> 刷新列表
+            <template #icon><refresh-icon /></template> {{ $t('刷新列表') }}
           </t-button>
         </transition>
       </div>
@@ -282,13 +283,13 @@ onMounted(() => {
               :node-id="nodeId"
               :is-current="isCurrent"
             />
-            <t-tooltip content="下载备份">
-              <t-button variant="text" shape="square" theme="primary" aria-label="下载备份" @click="handleDownload(row)">
+            <t-tooltip :content="$t('下载备份')">
+              <t-button variant="text" shape="square" theme="primary" :aria-label="$t('下载备份')" @click="handleDownload(row)">
                 <template #icon><download-icon /></template>
               </t-button>
             </t-tooltip>
-            <t-tooltip content="删除备份">
-              <t-button variant="text" shape="square" theme="danger" aria-label="删除备份" @click="handleDelete(row)">
+            <t-tooltip :content="$t('删除备份')">
+              <t-button variant="text" shape="square" theme="danger" :aria-label="$t('删除备份')" @click="handleDelete(row)">
                 <template #icon><delete-icon /></template>
               </t-button>
             </t-tooltip>
@@ -296,7 +297,7 @@ onMounted(() => {
         </template>
 
         <template #empty>
-          <div class="p-8 text-center text-sm font-medium text-[var(--td-text-color-secondary)]">暂无备份记录</div>
+          <div class="p-8 text-center text-sm font-medium text-[var(--td-text-color-secondary)]">{{ $t('暂无备份记录') }}</div>
         </template>
       </t-table>
     </div>

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { locale, t } from '@/i18n';
 import { ref, reactive, watch, computed, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { getResourceDetail, getResourceVersions, type ResourceVersionModel, type ResourceModel, type ResourceDependencyModel } from '@/api/resourceCenter';
@@ -50,11 +51,11 @@ const isInstanceRadioDisabled = computed(() => {
 const instanceRadioLabel = computed(() => {
   if (props.resourceType === 4) {
     if (props.mainResource?.provider === 1 && props.version?.environment !== 1) {
-      return '仅支持CF服务端包部署';
+      return t('仅支持CF服务端包部署');
     }
-    return '部署为新实例';
+    return t('部署为新实例');
   }
-  return isSupportInstance.value ? '直装到服务端实例' : '该类型不支持直装';
+  return isSupportInstance.value ? t('直装到服务端实例') : t('该类型不支持直装');
 });
 
 watch([() => props.instanceId, () => props.resourceType, () => props.visible, isSupportInstance], () => {
@@ -71,13 +72,13 @@ watch([() => props.instanceId, () => props.resourceType, () => props.visible, is
 
 const resourceLabel = computed(() => {
   switch (props.resourceType) {
-    case 0: return '主模组';
-    case 1: return '材质包';
-    case 2: return '数据包';
-    case 3: return '光影包';
-    case 4: return '整合包';
-    case 5: return '主插件';
-    default: return '目标资源';
+    case 0: return t('主模组');
+    case 1: return t('材质包');
+    case 2: return t('数据包');
+    case 3: return t('光影包');
+    case 4: return t('整合包');
+    case 5: return t('主插件');
+    default: return t('目标资源');
   }
 });
 
@@ -110,14 +111,14 @@ const loadDependencies = async () => {
       const targetFolder = props.resourceType === 5 ? 'plugins' : 'mods';
       const res = await getPluginsOrModsList(props.instanceId, targetFolder, false);
       if (sequence !== loadSequence) return;
-      if (!res.path) throw new Error('无法获取配置目录，请升级目标节点的 Daemon 后重试');
+      if (!res.path) throw new Error(t('无法获取配置目录，请升级目标节点的 Daemon 后重试'));
       resolvedTargetFolder.value = res.path;
       if (res && res.jarFiles) {
         installedFiles.value = res.jarFiles.map(f => f.toLowerCase());
       }
     } catch (e: any) {
       if (sequence !== loadSequence) return;
-      targetFolderError.value = e.message || '获取配置目录失败，请重新打开弹窗重试';
+      targetFolderError.value = e.message || t('获取配置目录失败，请重新打开弹窗重试');
     }
   }
 
@@ -222,7 +223,7 @@ const loadDependencies = async () => {
   resolvedDependencies.value = Array.from(resolvedMap.values()).sort((a, b) => {
     if (a.type !== b.type) return a.type - b.type;
     if (a.alreadyInstalled !== b.alreadyInstalled) return a.alreadyInstalled ? 1 : -1;
-    return a.name.localeCompare(b.name);
+    return a.name.localeCompare(b.name, locale);
   });
   loading.value = false;
 };
@@ -328,7 +329,7 @@ const resolveSubDependencies = async (parentDep: any, deps: ResourceDependencyMo
   resolvedDependencies.value.sort((a, b) => {
     if (a.type !== b.type) return a.type - b.type;
     if (a.alreadyInstalled !== b.alreadyInstalled) return a.alreadyInstalled ? 1 : -1;
-    return a.name.localeCompare(b.name);
+    return a.name.localeCompare(b.name, locale);
   });
 };
 
@@ -393,9 +394,9 @@ const singleDownload = async (url: string, filename: string) => {
       if (loading.value || !resolvedTargetFolder.value) return;
       const targetFolder = resolvedTargetFolder.value;
       await addOfflineDownloadTask(props.instanceId, targetFolder, url, filename);
-      MessagePlugin.success(`已向实例发送下载任务: ${filename}`);
+      MessagePlugin.success(t('已向实例发送下载任务: {0}', [filename]));
     } catch (e) {
-      MessagePlugin.error('下载任务发送失败 ' + e.message);
+      MessagePlugin.error(t('下载任务发送失败: {0}', [e.message]));
     }
   } else {
     window.open(url, '_blank');
@@ -445,21 +446,21 @@ const handleDownloadAll = async () => {
   const targetFolder = resolvedTargetFolder.value;
 
   const addQueueItem = (name: string, url: string, filename: string) => {
-    const state = reactive<DownloadTaskState>({ id: url, name, progress: 0, message: '准备中...', status: 'pending' });
+    const state = reactive<DownloadTaskState>({ id: url, name, progress: 0, message: t('准备中...'), status: 'pending' });
     downloadTasks.value.push(state);
 
     addOfflineDownloadTask(instanceId, targetFolder, url, filename).then((res: any) => {
       const tid = res?.taskId;
       if (tid && typeof tid === 'string') {
         state.taskId = tid;
-        state.message = '排队中...';
+        state.message = t('排队中...');
       } else {
         state.status = 'failed';
-        state.message = '无法获取任务ID';
+        state.message = t('无法获取任务ID');
       }
     }).catch((e) => {
       state.status = 'failed';
-      state.message = '发送任务失败 ' + e.message;
+      state.message = t('发送任务失败: {0}', [e.message]);
     });
   };
 
@@ -509,7 +510,7 @@ const handleDownloadAll = async () => {
 </script>
 
 <template>
-  <t-dialog v-model:visible="dialogVisible" :header="downloadingState ? '下载进度' : '下载确认与前置依赖'" width="600px" :footer="false">
+  <t-dialog v-model:visible="dialogVisible" :header="downloadingState ? $t('下载进度') : $t('下载确认与前置依赖')" width="600px" :footer="false">
 
     <!-- 进度视图 -->
     <div v-if="downloadingState" class="flex flex-col gap-3 pb-4">
@@ -521,30 +522,30 @@ const handleDownloadAll = async () => {
             'text-[var(--td-error-color)]': task.status === 'failed',
             'text-[var(--td-text-color-secondary)]': task.status === 'pending',
             'text-[var(--td-brand-color)]': task.status === 'processing'
-          }">{{ task.status === 'completed' ? '已完成' : task.status === 'failed' ? '下载失败' : (task.progress + '%') }}</span>
+          }">{{ task.status === 'completed' ? $t('已完成') : task.status === 'failed' ? $t('下载失败') : (task.progress + '%') }}</span>
         </div>
         <t-progress theme="plump" :percentage="task.progress" :color="task.status === 'failed' ? 'var(--td-error-color)' : undefined" />
         <div class="text-xs text-[var(--td-text-color-secondary)] mt-2">{{ task.message }}</div>
       </div>
 
       <div class="flex justify-end gap-2 mt-4 pt-4 border-t border-[var(--td-component-border)]">
-        <t-button v-if="downloadTasks.every(t => t.status === 'completed' || t.status === 'failed')" theme="primary" @click="dialogVisible = false; emit('download-complete')">完成并关闭</t-button>
-        <t-button v-else theme="default" @click="dialogVisible = false">后台下载</t-button>
+        <t-button v-if="downloadTasks.every(t => t.status === 'completed' || t.status === 'failed')" theme="primary" @click="dialogVisible = false; emit('download-complete')">{{ $t('完成并关闭') }}</t-button>
+        <t-button v-else theme="default" @click="dialogVisible = false">{{ $t('后台下载') }}</t-button>
       </div>
     </div>
 
     <!-- 确认视图 -->
     <div v-else class="flex flex-col gap-4 pb-4">
       <div v-if="loading" class="flex justify-center p-8">
-        <t-loading text="正在解析前置依赖..." />
+        <t-loading :text="$t('正在解析前置依赖...')" />
       </div>
 
       <template v-else>
         <!-- 下载模式选择 -->
         <div class="flex items-center justify-between p-3 bg-[var(--td-bg-color-container)] border border-[var(--td-component-border)] rounded-lg">
-          <span class="font-bold text-[var(--td-text-color-primary)]">下载方式</span>
+          <span class="font-bold text-[var(--td-text-color-primary)]">{{ $t('下载方式') }}</span>
           <t-radio-group v-model="downloadMode" variant="default-filled">
-            <t-radio-button value="browser">本地浏览器下载</t-radio-button>
+            <t-radio-button value="browser">{{ $t('本地浏览器下载') }}</t-radio-button>
             <t-radio-button value="instance" :disabled="isInstanceRadioDisabled">
               {{ instanceRadioLabel }}
             </t-radio-button>
@@ -561,7 +562,7 @@ const handleDownloadAll = async () => {
 
         <!-- 前置依赖列表 -->
         <div v-if="resolvedDependencies.length > 0">
-          <div class="font-bold mb-2">包含前置依赖:</div>
+          <div class="font-bold mb-2">{{ $t('包含前置依赖:') }}</div>
           <div class="flex flex-col gap-2 max-h-60 overflow-y-auto custom-scrollbar">
             <div v-for="dep in resolvedDependencies" :key="dep.projectId"
                  class="flex items-center justify-between p-2 border border-[var(--td-component-border)] rounded-lg bg-[var(--td-bg-color-secondarycontainer)]">
@@ -577,35 +578,34 @@ const handleDownloadAll = async () => {
                 <div class="min-w-0">
                   <div class="text-sm font-bold flex items-center gap-2">
                     {{ dep.name }}
-                    <t-tag v-if="dep.type === 0" theme="danger" size="small" variant="light">必需</t-tag>
-                    <t-tag v-else theme="primary" size="small" variant="light">可选</t-tag>
-                    <t-tag v-if="dep.alreadyInstalled" theme="success" size="small" variant="light">已安装</t-tag>
-                    <t-loading v-if="dep.loadingSubDeps" size="small" text="正在扫描子依赖..." class="text-xs text-[var(--td-brand-color)]" />
+                    <t-tag v-if="dep.type === 0" theme="danger" size="small" variant="light">{{ $t('必需') }}</t-tag>
+                    <t-tag v-else theme="primary" size="small" variant="light">{{ $t('可选') }}</t-tag>
+                    <t-tag v-if="dep.alreadyInstalled" theme="success" size="small" variant="light">{{ $t('已安装') }}</t-tag>
+                    <t-loading v-if="dep.loadingSubDeps" size="small" :text="$t('正在扫描子依赖...')" class="text-xs text-[var(--td-brand-color)]" />
                   </div>
                   <div class="text-xs text-[var(--td-text-color-secondary)] truncate">
-                    {{ dep.selectedVersion?.name || '未找到兼容版本' }}
+                    {{ dep.selectedVersion?.name || $t('未找到兼容版本') }}
                   </div>
                 </div>
               </div>
-              <t-button v-if="dep.selectedVersion && !dep.alreadyInstalled" size="small" theme="default" :disabled="downloadMode === 'instance' && (loading || !resolvedTargetFolder)" @click="singleDownload(dep.selectedVersion.downloadUrl, dep.selectedVersion.filename)">单下</t-button>
+              <t-button v-if="dep.selectedVersion && !dep.alreadyInstalled" size="small" theme="default" :disabled="downloadMode === 'instance' && (loading || !resolvedTargetFolder)" @click="singleDownload(dep.selectedVersion.downloadUrl, dep.selectedVersion.filename)">{{ $t('单下') }}</t-button>
             </div>
           </div>
         </div>
 
         <div class="flex justify-between items-center mt-4 pt-4 border-t border-[var(--td-component-border)]">
           <div class="text-sm text-[var(--td-text-color-secondary)]">
-            <span v-if="downloadMode === 'instance' && props.resourceType !== 4 && !props.instanceId && isSupportInstance" class="text-[var(--td-error-color)]">请先在页面右上角选择目标实例</span>
+            <span v-if="downloadMode === 'instance' && props.resourceType !== 4 && !props.instanceId && isSupportInstance" class="text-[var(--td-error-color)]">{{ $t('请先在页面右上角选择目标实例') }}</span>
           </div>
           <div class="flex gap-2">
-            <t-button theme="default" @click="dialogVisible = false">取消</t-button>
+            <t-button theme="default" @click="dialogVisible = false">{{ $t('取消') }}</t-button>
             <t-button
               theme="primary"
               :loading="loading || resolvingSubDeps"
               :disabled="loading || resolvingSubDeps || (downloadMode === 'instance' && props.resourceType !== 4 && !resolvedTargetFolder)"
               @click="handleDownloadAll"
             >
-              {{ downloadMode === 'browser' ? '下载' : (props.resourceType === 4 ? '部署' : '直装') }}
-              ({{ (resolvedDependencies.filter(d => d.selected && d.selectedVersion && !d.alreadyInstalled).length) + 1 }}个文件)
+              {{ $t('{0} ({1}个文件)', [downloadMode === 'browser' ? $t('下载') : (props.resourceType === 4 ? $t('部署') : $t('直装')), (resolvedDependencies.filter(d => d.selected && d.selectedVersion && !d.alreadyInstalled).length) + 1]) }}
             </t-button>
           </div>
         </div>

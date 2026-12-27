@@ -58,8 +58,8 @@ public partial class SettingsPage : UserControl
         DaemonUpdateSettingSeparator.IsVisible = false;
         ExternalAccessSettingRow.IsVisible = true;
         ExternalAccessSettingSeparator.IsVisible = true;
-        TxtListenSettingTitle.Text = "监听端口";
-        TxtListenSettingDescription.Text = "设置内置守护进程的监听端口，修改后需重启";
+        TxtListenSettingTitle.Text = T("监听端口");
+        TxtListenSettingDescription.Text = T("设置内置守护进程的监听端口，修改后需重启");
         TxtListenHost.IsVisible = false;
         TxtListenHostSeparator.IsVisible = false;
         TxtListenHost.Text = "localhost";
@@ -69,6 +69,14 @@ public partial class SettingsPage : UserControl
 
     private void LoadLocalSettings()
     {
+        foreach (var tag in Languages)
+        {
+            var item = new ComboBoxItem { Content = LanguageName(tag), Tag = tag };
+            ComboLanguage.Items.Add(item);
+            if (tag == Localization.DesktopI18n.Language)
+                ComboLanguage.SelectedItem = item;
+        }
+
         var themeColor = ConfigService.Config.ReadConfigKey("ThemeColor")?.ToString() ?? "Blue";
         foreach (var item in ComboThemeColor.Items)
         {
@@ -93,6 +101,12 @@ public partial class SettingsPage : UserControl
         LoadBackgroundSettings();
 
         _isUiLoaded = true;
+    }
+
+    private void OnLanguageChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_isUiLoaded && ComboLanguage.SelectedItem is ComboBoxItem { Tag: string language })
+            ConfigService.Config.WriteConfigKey("Language", language);
     }
 
     private string GetConfigKey(string baseKey)
@@ -151,12 +165,12 @@ public partial class SettingsPage : UserControl
             }
             else
             {
-                ShowToast("加载失败", result.Msg ?? "无法获取设置", NotificationType.Error);
+                ShowToast(T("加载失败"), result.Msg ?? T("无法获取设置"), NotificationType.Error);
             }
         }
         catch (Exception ex)
         {
-            ShowToast("错误", ex.Message, NotificationType.Error);
+            ShowToast(T("错误"), ex.Message, NotificationType.Error);
         }
         finally
         {
@@ -284,23 +298,23 @@ public partial class SettingsPage : UserControl
 
             if (response.IsSuccess)
             {
-                ShowToast("保存成功", "系统设置已更新", NotificationType.Success);
+                ShowToast(T("保存成功"), T("系统设置已更新"), NotificationType.Success);
             }
             else
             {
-                string msg = "保存失败";
+                string msg = T("保存失败");
                 try
                 {
                     if (!string.IsNullOrEmpty(response.Content))
                         msg = JObject.Parse(response.Content)["message"]?.ToString() ?? msg;
                 }
                 catch { }
-                ShowToast("保存失败", msg, NotificationType.Error);
+                ShowToast(T("保存失败"), msg, NotificationType.Error);
             }
         }
         catch (Exception ex)
         {
-            ShowToast("异常", ex.Message, NotificationType.Error);
+            ShowToast(T("异常"), ex.Message, NotificationType.Error);
         }
         finally
         {
@@ -310,12 +324,12 @@ public partial class SettingsPage : UserControl
 
     private void UpdateFirewallText(bool isChecked)
     {
-        TxtFirewallStatus.Text = isChecked ? "已开启" : "已关闭";
+        TxtFirewallStatus.Text = isChecked ? T("已开启") : T("已关闭");
     }
 
     private void UpdateExternalAccessText(bool isChecked)
     {
-        TxtExternalAccessStatus.Text = isChecked ? "已开启" : "已关闭";
+        TxtExternalAccessStatus.Text = isChecked ? T("已开启") : T("已关闭");
     }
 
     private void SetLoadingState(bool isLoading)
@@ -345,7 +359,7 @@ public partial class SettingsPage : UserControl
     private async void OnRefreshClick(object? sender, RoutedEventArgs e)
     {
         await LoadDataAsync();
-        ShowToast("刷新成功", "设置数据已重新加载", NotificationType.Success);
+        ShowToast(T("刷新成功"), T("设置数据已重新加载"), NotificationType.Success);
     }
 
     private async void OnCheckUpdateClick(object? sender, RoutedEventArgs e)
@@ -410,7 +424,7 @@ public partial class SettingsPage : UserControl
         {
             var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "选择背景图片",
+                Title = T("选择背景图片"),
                 AllowMultiple = false,
                 FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }
             });

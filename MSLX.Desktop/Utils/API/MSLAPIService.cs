@@ -45,7 +45,7 @@ namespace MSLX.Desktop.Utils.API
                     throw response.Exception;
 
                 throw new HttpRequestException(
-                    $"API请求失败: {response.Content}",
+                    T("API请求失败: {0}", response.Content),
                     new Exception(response.StatusCode.ToString()));
             }
 
@@ -56,7 +56,7 @@ namespace MSLX.Desktop.Utils.API
             catch (Exception ex)
             {
                 throw new JsonException(
-                    $"JSON解析失败: {response.Content}",
+                    T("JSON解析失败: {0}", response.Content),
                     ex);
             }
         }
@@ -75,7 +75,7 @@ namespace MSLX.Desktop.Utils.API
             {
                 var content = getResponse.Content;
                 if (content == null)
-                    return (false, null, "内容为空");
+                    return (false, null, T("内容为空"));
                 var json = JObject.Parse(content);
                 if (json["code"]?.ToString() != "200")
                     return (false, null, json["message"]?.ToString());
@@ -83,7 +83,7 @@ namespace MSLX.Desktop.Utils.API
             }
             else
             {
-                return (false, null, "请求错误！");
+                return (false, null, T("请求错误！"));
             }
         }
     }

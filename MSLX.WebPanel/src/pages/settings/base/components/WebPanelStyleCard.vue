@@ -35,28 +35,28 @@ const handleFileUpload = async (
           <div class="flex items-center gap-3">
             <div class="w-1.5 h-6 bg-[var(--color-primary)] rounded-full shadow-[0_0_8px_var(--color-primary-light)] opacity-90"></div>
             <div class="flex flex-col">
-              <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none tracking-tight">面板自定义样式</h2>
-              <span class="text-[11px] sm:text-xs text-amber-600/80 dark:text-amber-500/80 mt-1.5 font-medium">背景图相关的样式需要在面板左上角的样式面板中启用背景美化才会生效哦！</span>
+              <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none tracking-tight">{{ $t('面板自定义样式') }}</h2>
+              <span class="text-[11px] sm:text-xs text-amber-600/80 dark:text-amber-500/80 mt-1.5 font-medium">{{ $t('背景图相关的样式需要在面板左上角的样式面板中启用背景美化才会生效哦！') }}</span>
             </div>
           </div>
           <t-button variant="dashed" size="small" class="!bg-transparent" @click="changeUrl(DOC_URLS.style)">
             <template #icon><book-icon /></template>
-            设置文档
+            {{ $t('设置文档') }}
           </t-button>
         </div>
 
         <t-form :data="webpanelStore.settings" label-align="top" @submit="webpanelStore.saveSettings">
 
           <div class="flex items-center gap-3 mt-2 mb-6">
-            <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest">背景图片设置</span>
+            <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest">{{ $t('背景图片设置') }}</span>
             <div class="h-px bg-zinc-200/60 dark:bg-zinc-700/60 flex-1"></div>
           </div>
 
-          <t-form-item label="浅色背景">
-            <template #help><span class="text-[11px] font-medium text-[var(--td-text-color-secondary)] mt-1 inline-block">留空则使用默认的背景图哦～</span></template>
+          <t-form-item :label="$t('浅色背景')">
+            <template #help><span class="text-[11px] font-medium text-[var(--td-text-color-secondary)] mt-1 inline-block">{{ $t('留空则使用默认的背景图哦～') }}</span></template>
             <t-input
               v-model="webpanelStore.settings.webPanelStyleLightBackground"
-              placeholder="输入完整 URL 地址或者在右边上传图片"
+              :placeholder="$t('输入完整 URL 地址或者在右边上传图片')"
               class="!w-full"
             >
               <template #suffix>
@@ -68,7 +68,7 @@ const handleFileUpload = async (
                   accept="image/png, image/jpeg, image/webp"
                   @change="(val) => handleFileUpload(val, 'webPanelStyleLightBackground')"
                 >
-                  <t-button variant="text" shape="square" class="hover:!bg-[var(--color-primary)]/10 hover:!text-[var(--color-primary)] !h-auto !w-auto !p-1.5 !rounded-md transition-colors" title="上传本地图片">
+                  <t-button variant="text" shape="square" class="hover:!bg-[var(--color-primary)]/10 hover:!text-[var(--color-primary)] !h-auto !w-auto !p-1.5 !rounded-md transition-colors" :title="$t('上传本地图片')">
                     <upload-icon />
                   </t-button>
                 </t-upload>
@@ -76,10 +76,10 @@ const handleFileUpload = async (
             </t-input>
           </t-form-item>
 
-          <t-form-item label="深色背景">
+          <t-form-item :label="$t('深色背景')">
             <t-input
               v-model="webpanelStore.settings.webPanelStyleDarkBackground"
-              placeholder="输入完整 URL 地址或者在右边上传图片"
+              :placeholder="$t('输入完整 URL 地址或者在右边上传图片')"
               class="!w-full"
             >
               <template #suffix>
@@ -90,7 +90,7 @@ const handleFileUpload = async (
                   accept="image/png, image/jpeg, image/webp"
                   @change="(val) => handleFileUpload(val, 'webPanelStyleDarkBackground')"
                 >
-                  <t-button variant="text" shape="square" class="hover:!bg-[var(--color-primary)]/10 hover:!text-[var(--color-primary)] !h-auto !w-auto !p-1.5 !rounded-md transition-colors" title="上传本地图片">
+                  <t-button variant="text" shape="square" class="hover:!bg-[var(--color-primary)]/10 hover:!text-[var(--color-primary)] !h-auto !w-auto !p-1.5 !rounded-md transition-colors" :title="$t('上传本地图片')">
                     <upload-icon />
                   </t-button>
                 </t-upload>
@@ -99,32 +99,32 @@ const handleFileUpload = async (
           </t-form-item>
 
           <div class="flex items-center gap-3 mt-8 mb-6">
-            <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest">透明度调整 (0.1 - 1.0)</span>
+            <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest">{{ $t('透明度调整 (0.1 - 1.0)') }}</span>
             <div class="h-px bg-zinc-200/60 dark:bg-zinc-700/60 flex-1"></div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-2">
-            <t-form-item label="浅色背景透明度">
+            <t-form-item :label="$t('浅色背景透明度')">
               <t-slider
                 v-model="webpanelStore.settings.webPanelStyleLightBackgroundOpacity"
                 :min="0.1" :max="1" :step="0.01"
                 :tooltip-props="{ theme: 'light' }"
               />
             </t-form-item>
-            <t-form-item label="浅色组件透明度">
+            <t-form-item :label="$t('浅色组件透明度')">
               <t-slider
                 v-model="webpanelStore.settings.webPanelStyleLightComponentsOpacity"
                 :min="0.1" :max="1" :step="0.01"
                 :tooltip-props="{ theme: 'light' }"
               />
             </t-form-item>
-            <t-form-item label="深色背景透明度">
+            <t-form-item :label="$t('深色背景透明度')">
               <t-slider
                 v-model="webpanelStore.settings.webPanelStyleDarkBackgroundOpacity"
                 :min="0.1" :max="1" :step="0.01"
               />
             </t-form-item>
-            <t-form-item label="深色组件透明度">
+            <t-form-item :label="$t('深色组件透明度')">
               <t-slider
                 v-model="webpanelStore.settings.webPanelStyleDarkComponentsOpacity"
                 :min="0.1" :max="1" :step="0.01"
@@ -133,12 +133,12 @@ const handleFileUpload = async (
           </div>
 
           <div class="flex items-center gap-3 mt-8 mb-6">
-            <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest">终端设置 (毛玻璃强度/染色设置)</span>
+            <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest">{{ $t('终端设置 (毛玻璃强度/染色设置)') }}</span>
             <div class="h-px bg-zinc-200/60 dark:bg-zinc-700/60 flex-1"></div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4">
-            <t-form-item label="浅色模式模糊度">
+            <t-form-item :label="$t('浅色模式模糊度')">
               <t-slider
                 v-model="webpanelStore.settings.webpPanelTerminalBlurLight"
                 :min="0" :max="50" :step="1"
@@ -148,7 +148,7 @@ const handleFileUpload = async (
               </t-slider>
             </t-form-item>
 
-            <t-form-item label="深色模式模糊度">
+            <t-form-item :label="$t('深色模式模糊度')">
               <t-slider
                 v-model="webpanelStore.settings.webpPanelTerminalBlurDark"
                 :min="0" :max="50" :step="1"
@@ -158,18 +158,18 @@ const handleFileUpload = async (
               </t-slider>
             </t-form-item>
 
-            <t-form-item label="日志染色等级">
+            <t-form-item :label="$t('日志染色等级')">
               <div class="flex items-center gap-3 w-full">
                 <t-select v-model="webpanelStore.settings.webPanelColorizeLogLevel" class="!flex-1 sm:!flex-none sm:!w-48">
-                  <t-option label="不染色" :value="0" />
-                  <t-option label="简约染色" :value="1" />
-                  <t-option label="增强染色" :value="2" />
+                  <t-option :label="$t('不染色')" :value="0" />
+                  <t-option :label="$t('简约染色')" :value="1" />
+                  <t-option :label="$t('增强染色')" :value="2" />
                 </t-select>
                 <t-button theme="default" class="!bg-zinc-100 dark:!bg-zinc-800/80 !text-zinc-600 dark:!text-zinc-400 !border-none hover:!bg-[var(--color-primary)]/10 hover:!text-[var(--color-primary)]" @click="changeUrl(DOC_URLS.style_log_colorizer)">
                   <template #icon>
                     <questionnaire-double-filled-icon />
                   </template>
-                  有什么区别？
+                  {{ $t('有什么区别？') }}
                 </t-button>
               </div>
             </t-form-item>
@@ -177,7 +177,7 @@ const handleFileUpload = async (
 
           <div class="mt-8 pt-5 border-t border-dashed border-zinc-200/70 dark:border-zinc-700/60">
             <t-button theme="primary" type="submit" :loading="webpanelStore.submitLoading" class="!h-10 !w-full sm:!w-auto sm:!px-10 !font-bold tracking-widest !rounded-xl shadow-md shadow-[var(--color-primary-light)]/40 hover:shadow-[var(--color-primary-light)]/60 transition-shadow">
-              应用样式设置
+              {{ $t('应用样式设置') }}
             </t-button>
           </div>
 

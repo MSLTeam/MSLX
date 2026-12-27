@@ -22,7 +22,7 @@
               v-if="!collapsed"
               class="text-[17px] font-bold truncate text-[var(--td-text-color-primary)] tracking-tight transition-opacity duration-300 leading-none mt-0.5"
             >
-              MSLX 管理中心
+              {{ $t('MSLX 管理中心') }}
             </span>
           </div>
         </template>

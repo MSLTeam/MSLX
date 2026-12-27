@@ -36,7 +36,7 @@ public class InstanceService
         }
         catch (Exception ex)
         {
-            return (false, null, $"解析失败: {ex.Message}");
+            return (false, null, T("解析失败: {0}", ex.Message));
         }
     }
 
@@ -76,7 +76,7 @@ public class InstanceService
         }
         catch (Exception ex)
         {
-            return (false, null, $"解析失败: {ex.Message}");
+            return (false, null, T("解析失败: {0}", ex.Message));
         }
     }
 
@@ -92,7 +92,7 @@ public class InstanceService
             settings);
 
         if (!response.IsSuccess)
-            return (false, response.Exception?.Message ?? "请求失败");
+            return (false, response.Exception?.Message ?? T("请求失败"));
 
         try
         {
@@ -102,7 +102,7 @@ public class InstanceService
         }
         catch
         {
-            return (false, "响应格式错误");
+            return (false, T("响应格式错误"));
         }
     }
 
@@ -120,7 +120,7 @@ public class InstanceService
             new { id, action = query == null ? action : $"{action}?{query}" });
 
         if (!response.IsSuccess)
-            return (false, response.Exception?.Message ?? "请求失败");
+            return (false, response.Exception?.Message ?? T("请求失败"));
 
         try
         {
@@ -130,7 +130,7 @@ public class InstanceService
         }
         catch
         {
-            return (false, "响应格式错误");
+            return (false, T("响应格式错误"));
         }
     }
 }

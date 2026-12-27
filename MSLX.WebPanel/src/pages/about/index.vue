@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, onMounted, ref } from 'vue';
 import {
   CheckCircleIcon,
@@ -22,13 +23,13 @@ const developers = [
     name: 'xiaoyu',
     role: 'Core Developer',
     avatar: 'https://q.qlogo.cn/headimg_dl?dst_uin=1791123970&spec=640&img_type=jpg',
-    desc: '核心开发者',
+    desc: t('核心开发者'),
   },
   {
     name: 'Weheal',
     role: 'Core Developer',
     avatar: 'https://q.qlogo.cn/headimg_dl?dst_uin=2035582067&spec=640&img_type=jpg',
-    desc: '核心开发者',
+    desc: t('核心开发者'),
   },
 ];
 
@@ -37,31 +38,31 @@ const contributors = [
     name: 'CoZooo',
     role: 'Contributors',
     avatar: 'https://hk-gh.mslmc.cn/https://avatars.githubusercontent.com/u/57851661?v=4',
-    desc: '做了macos下的一大堆支持',
+    desc: t('做了macos下的一大堆支持'),
   },
   {
     name: 'chaoji233',
     role: 'Contributors',
     avatar: 'https://hk-gh.mslmc.cn/https://avatars.githubusercontent.com/u/126066634?s=80&v=4',
-    desc: '优化了一些功能，重构了Chmlfrp部分',
+    desc: t('优化了一些功能，重构了Chmlfrp部分'),
   },
   {
     name: 'Hongbro886',
     role: 'Contributors',
     avatar: 'https://hk-gh.mslmc.cn/https://avatars.githubusercontent.com/u/185684679?s=80&v=4',
-    desc: '修了一些bug',
+    desc: t('修了一些bug'),
   },
   {
     name: 'alright-qwq',
     role: 'Contributors',
     avatar: 'https://hk-gh.mslmc.cn/https://avatars.githubusercontent.com/u/151932943?s=48&v=4',
-    desc: '完成对MCDR的适配',
+    desc: t('完成对MCDR的适配'),
   },
   {
     name: 'LegendarySHT',
     role: 'Contributors',
     avatar: 'https://hk-gh.mslmc.cn/https://avatars.githubusercontent.com/u/198100090?s=80&v=4',
-    desc: '优化了地图渲染功能',
+    desc: t('优化了地图渲染功能'),
   },
 ];
 
@@ -70,25 +71,25 @@ const testers = [
     name: 'GuHanDuRen',
     role: 'Alpha Tester',
     avatar: 'https://q.qlogo.cn/headimg_dl?dst_uin=2778318425&spec=640&img_type=jpg',
-    desc: '最早期内部功能测试',
+    desc: t('最早期内部功能测试'),
   },
   {
     name: '邱息',
     role: 'Beta Tester',
     avatar: 'https://q.qlogo.cn/headimg_dl?dst_uin=3687624214&spec=640&img_type=jpg',
-    desc: '提供了宝贵的建议',
+    desc: t('提供了宝贵的建议'),
   },
   {
     name: 'Nebula琳',
     role: 'Beta Tester',
     avatar: 'https://q.qlogo.cn/headimg_dl?dst_uin=3770298358&spec=640&img_type=jpg',
-    desc: '提供了宝贵的建议',
+    desc: t('提供了宝贵的建议'),
   },
   {
-    name: 'MSLX Beta 群友们',
+    name: t('MSLX Beta 群友们'),
     role: 'Members',
     avatar: 'https://p.qlogo.cn/gh/839645854/839645854/0',
-    desc: '感谢各位内测群的群友们！',
+    desc: t('感谢各位内测群的群友们！'),
   },
 ];
 
@@ -106,7 +107,7 @@ const fetchBuildInfo = async () => {
   } catch (e) {
     console.error(e);
     if (process.env.NODE_ENV !== 'development') {
-      MessagePlugin.warning('无法加载构建信息');
+      MessagePlugin.warning(t('无法加载构建信息'));
     }
   } finally {
     loading.value = false;
@@ -214,9 +215,9 @@ onMounted(() => {
       class="design-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[var(--td-bg-color-container)]/80 rounded-2xl border border-[var(--td-component-border)] shadow-sm text-left"
     >
       <div class="flex flex-col gap-1 items-start">
-        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">关于与更新日志</h2>
+        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">{{ $t('关于与更新日志') }}</h2>
         <p class="text-sm text-[var(--td-text-color-secondary)] m-0">
-          了解 MSLX 的前世今生、幕后团队以及系统构建与更新信息
+          {{ $t('了解 MSLX 的前世今生、幕后团队以及系统构建与更新信息') }}
         </p>
       </div>
 
@@ -239,9 +240,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[var(--color-primary)] rounded-full shadow-[0_0_8px_var(--color-primary-light)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">关于 MSLX</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('关于 MSLX') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >全新一代跨平台开服工具</span
+                  >{{ $t('全新一代跨平台开服工具') }}</span
                 >
               </div>
             </div>
@@ -251,20 +252,18 @@ onMounted(() => {
             class="bg-zinc-50/80 dark:bg-zinc-800/50 p-5 rounded-xl border border-[var(--td-component-border)] text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 shadow-sm transition-colors hover:bg-white dark:hover:bg-zinc-800"
           >
             <p class="mb-3">
-              <strong class="text-[var(--color-primary)] font-extrabold tracking-wide">MSLX</strong> 是由
-              <strong class="text-[var(--td-text-color-primary)] font-bold">MSL 原班团队 MSLTeam</strong>
-              倾力打造的全新一代开服工具。 基于
+              <strong class="text-[var(--color-primary)] font-extrabold tracking-wide">MSLX</strong> {{ $t('是由') }}
+              <strong class="text-[var(--td-text-color-primary)] font-bold">{{ $t('MSL 原班团队 MSLTeam') }}</strong>
+              {{ $t('倾力打造的全新一代开服工具。 基于') }}
               <span
                 class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#512bd4]/10 text-[#512bd4] dark:text-[#a084fb] font-bold text-xs mx-1"
                 >.NET Core 10.0</span
               >
-              环境。
+              {{ $t('环境。') }}
             </p>
             <p class="m-0">
-              它传承了 MSL 经典的 UI 设计语言，旨在让操作零门槛——无论是老用户还是新伙伴，都能即刻上手，极速部署您的 MC
-              服务器。 MSLX 不仅 <strong class="text-[var(--color-primary)] font-bold">完美支持跨平台</strong> (Windows
-              / macOS / Linux) 运行，相比前代，更引入了强大的
-              <strong class="text-[var(--color-primary)] font-bold">远程访问</strong> 功能，让管理更自由。
+              {{ $t('它传承了 MSL 经典的 UI 设计语言，旨在让操作零门槛——无论是老用户还是新伙伴，都能即刻上手，极速部署您的 MC 服务器。 MSLX 不仅') }} <strong class="text-[var(--color-primary)] font-bold">{{ $t('完美支持跨平台') }}</strong> {{ $t('(Windows / macOS / Linux) 运行，相比前代，更引入了强大的') }}
+              <strong class="text-[var(--color-primary)] font-bold">{{ $t('远程访问') }}</strong> {{ $t('功能，让管理更自由。') }}
             </p>
           </div>
         </div>
@@ -279,9 +278,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[var(--color-primary)] rounded-full shadow-[0_0_8px_var(--color-primary-light)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">开发团队</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('开发团队') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >感谢以下开发者对本项目的杰出贡献</span
+                  >{{ $t('感谢以下开发者对本项目的杰出贡献') }}</span
                 >
               </div>
             </div>
@@ -324,9 +323,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[var(--color-primary)] rounded-full shadow-[0_0_8px_var(--color-primary-light)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">贡献者</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('贡献者') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >感谢以下贡献者对项目的支持～</span
+                  >{{ $t('感谢以下贡献者对项目的支持～') }}</span
                 >
               </div>
             </div>
@@ -371,9 +370,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[#f59e0b] rounded-full shadow-[0_0_8px_rgba(245,158,11,0.5)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">特别赞助与鸣谢</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('特别赞助与鸣谢') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >感谢所有支持 MSLX 开源项目发展的赞助者</span
+                  >{{ $t('感谢所有支持 MSLX 开源项目发展的赞助者') }}</span
                 >
               </div>
             </div>
@@ -390,7 +389,7 @@ onMounted(() => {
                 class="!font-medium"
               >
                 <template #icon><heart-icon /></template>
-                前往爱发电赞助
+                {{ $t('前往爱发电赞助') }}
               </t-button>
             </div>
           </div>
@@ -454,7 +453,7 @@ onMounted(() => {
                       : 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
                   ]"
                 >
-                  {{ sponsor.isGold ? '金牌赞助者' : '赞助者' }}
+                  {{ sponsor.isGold ? $t('金牌赞助者') : $t('赞助者') }}
                 </div>
 
                 <div
@@ -472,7 +471,7 @@ onMounted(() => {
             <span
               class="design-card text-sm font-medium text-[var(--td-text-color-secondary)] bg-[var(--td-bg-color-container)]/80 px-4 py-2 rounded-full border border-[var(--td-component-border)]"
             >
-              暂无赞助记录，欢迎成为第一位赞助者
+              {{ $t('暂无赞助记录，欢迎成为第一位赞助者') }}
             </span>
           </div>
         </div>
@@ -487,9 +486,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[var(--color-warning)] rounded-full shadow-[0_0_8px_var(--color-warning)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">催更？</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('催更？') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >请点击下方按钮......</span
+                  >{{ $t('请点击下方按钮......') }}</span
                 >
               </div>
             </div>
@@ -507,9 +506,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[var(--color-success)] rounded-full shadow-[0_0_8px_var(--color-success)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">鸣谢</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('鸣谢') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >特别感谢参与内测并提供宝贵反馈的伙伴们</span
+                  >{{ $t('特别感谢参与内测并提供宝贵反馈的伙伴们') }}</span
                 >
               </div>
             </div>
@@ -554,9 +553,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[var(--color-primary)] rounded-full shadow-[0_0_8px_var(--color-primary-light)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">更新日志</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('更新日志') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >查看 MSLX 历史版本的所有改动记录</span
+                  >{{ $t('查看 MSLX 历史版本的所有改动记录') }}</span
                 >
               </div>
             </div>
@@ -592,7 +591,7 @@ onMounted(() => {
           <div v-else-if="!logLoading" class="flex justify-center items-center py-10">
             <span
               class="text-sm font-medium text-[var(--td-text-color-secondary)] bg-zinc-50 dark:bg-zinc-800/50 px-4 py-2 rounded-full border border-[var(--td-component-border)]"
-              >暂无更新日志</span
+              >{{ $t('暂无更新日志') }}</span
             >
           </div>
         </div>
@@ -609,9 +608,9 @@ onMounted(() => {
                 class="w-1.5 h-6 bg-[var(--color-primary)] rounded-full shadow-[0_0_8px_var(--color-primary-light)] opacity-90"
               ></div>
               <div class="flex flex-col">
-                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">构建信息</h2>
+                <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('构建信息') }}</h2>
                 <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-                  >系统底层的实时编译数据与核心依赖版本</span
+                  >{{ $t('系统底层的实时编译数据与核心依赖版本') }}</span
                 >
               </div>
             </div>
@@ -620,7 +619,7 @@ onMounted(() => {
               <t-loading v-if="loading" size="small" />
               <t-tag v-if="buildInfo" theme="success" variant="light" shape="round" class="!px-3 !font-medium">
                 <template #icon><check-circle-icon /></template>
-                构建成功
+                {{ $t('构建成功') }}
               </t-tag>
             </div>
           </div>
@@ -630,7 +629,7 @@ onMounted(() => {
               <div
                 class="bg-zinc-50/80 dark:bg-zinc-800/50 p-4 rounded-xl border border-[var(--td-component-border)] flex flex-col justify-center transition-colors hover:bg-white dark:hover:bg-zinc-800"
               >
-                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">当前版本</div>
+                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">{{ $t('当前版本') }}</div>
                 <div class="text-xl font-extrabold text-[var(--color-primary)] tracking-tight">
                   {{ buildInfo.version }}
                 </div>
@@ -638,7 +637,7 @@ onMounted(() => {
               <div
                 class="bg-zinc-50/80 dark:bg-zinc-800/50 p-4 rounded-xl border border-[var(--td-component-border)] flex flex-col justify-center transition-colors hover:bg-white dark:hover:bg-zinc-800"
               >
-                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">构建时间</div>
+                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">{{ $t('构建时间') }}</div>
                 <div class="text-sm font-bold text-[var(--td-text-color-primary)] flex items-center gap-1.5">
                   <time-icon class="opacity-70 text-[var(--color-primary)]" /> {{ buildInfo.buildTime }}
                 </div>
@@ -647,7 +646,7 @@ onMounted(() => {
                 class="bg-zinc-50/80 dark:bg-zinc-800/50 p-4 rounded-xl border border-[var(--td-component-border)] flex flex-col justify-center transition-colors hover:bg-white dark:hover:bg-zinc-800"
                 :title="buildInfo.commitMsg"
               >
-                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">最新提交</div>
+                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">{{ $t('最新提交') }}</div>
                 <div class="text-sm font-mono font-bold text-[var(--td-text-color-primary)] flex items-center gap-1.5">
                   <git-commit-icon class="opacity-70 text-[var(--color-primary)]" />
                   {{ buildInfo.commitId.substring(0, 7) }}
@@ -659,7 +658,7 @@ onMounted(() => {
               <div
                 class="bg-zinc-50/80 dark:bg-zinc-800/50 p-4 rounded-xl border border-[var(--td-component-border)] flex flex-col justify-center transition-colors hover:bg-white dark:hover:bg-zinc-800"
               >
-                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">核心框架</div>
+                <div class="text-xs text-[var(--td-text-color-secondary)] mb-1.5 font-medium">{{ $t('核心框架') }}</div>
                 <div class="text-sm font-bold flex items-center gap-3">
                   <span class="text-[#512bd4] dark:text-[#a084fb]">.NET 10.0</span>
                   <span class="w-[1px] h-3 bg-zinc-300 dark:bg-zinc-600"></span>
@@ -675,7 +674,7 @@ onMounted(() => {
                     <div
                       class="flex items-center gap-2 font-bold text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50/80 dark:bg-zinc-800/50 p-3 px-4 rounded-xl border border-[var(--td-component-border)] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                     >
-                      <history-icon class="opacity-80" /> 提交日志 (Commit History)
+                      <history-icon class="opacity-80" /> {{ $t('提交日志 (Commit History)') }}
                     </div>
                   </template>
                   <div class="max-h-[300px] overflow-y-auto custom-scrollbar mt-3 pl-1 pr-2">
@@ -712,7 +711,7 @@ onMounted(() => {
                     <div
                       class="flex items-center gap-2 font-bold text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50/80 dark:bg-zinc-800/50 p-3 px-4 rounded-xl border border-[var(--td-component-border)] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors mt-2"
                     >
-                      <code-icon class="opacity-80" /> 核心依赖 (Dependencies)
+                      <code-icon class="opacity-80" /> {{ $t('核心依赖 (Dependencies)') }}
                     </div>
                   </template>
                   <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mt-3">

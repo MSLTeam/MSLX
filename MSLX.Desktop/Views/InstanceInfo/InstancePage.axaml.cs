@@ -39,7 +39,7 @@ public partial class InstancePage : UserControl
     /// </summary>
     public async Task LoadAsync()
     {
-        ConsoleTab.AppendLog($"[实例] ID: {_instanceId}");
+        ConsoleTab.AppendLog(T("[实例] ID: {0}", _instanceId));
         await Task.Delay(500);
         if (_isUnloaded) return;
         // 1. 将发送指令的能力注入控制台 Tab
@@ -50,7 +50,7 @@ public partial class InstancePage : UserControl
         // 2. 将设置保存结果回调注入设置 Tab
         SettingsTab.OnSaveResult = async (msg, ok) =>
         {
-            ConsoleTab.AppendLog($"[设置] {msg}", ok ? LogLevel.Info : LogLevel.Error);
+            ConsoleTab.AppendLog(T("[设置] {0}", msg), ok ? LogLevel.Info : LogLevel.Error);
             if (ok) await RefreshInfoAsync();
         };
 
@@ -72,7 +72,7 @@ public partial class InstancePage : UserControl
         var (success, info, msg) = await InstanceService.GetInstanceInfoAsync(_instanceId);
         if (!success || info == null)
         {
-            InstanceNameText.Text = $"加载失败: {msg}";
+            InstanceNameText.Text = T("加载失败: {0}", msg);
             return;
         }
 
@@ -105,7 +105,7 @@ public partial class InstancePage : UserControl
         }
         catch (Exception ex) when (!_isUnloaded)
         {
-            ConsoleTab.AppendLog($"[连接失败] {ex.Message}", LogLevel.Error);
+            ConsoleTab.AppendLog(T("[连接失败] {0}", ex.Message), LogLevel.Error);
         }
         catch
         {
@@ -136,7 +136,7 @@ public partial class InstancePage : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             if (!connected)
-                ConsoleTab.AppendLog("[SignalR 断开连接，尝试重连...]", LogLevel.Warn);
+                ConsoleTab.AppendLog(T("[SignalR 断开连接，尝试重连...]"), LogLevel.Warn);
         });
     }
     #endregion
@@ -147,17 +147,17 @@ public partial class InstancePage : UserControl
         // SignalR 回调在后台线程，必须切换到 UI 线程弹窗
         Dispatcher.UIThread.Post(() =>
         {
-            ConsoleTab.AppendLog("[MSLX] 检测到 EULA 未签署，请在弹窗中确认是否同意。", LogLevel.Warn);
+            ConsoleTab.AppendLog(T("[MSLX] 检测到 EULA 未签署，请在弹窗中确认是否同意。"), LogLevel.Warn);
 
             DialogService.DialogManager.CreateDialog()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Warning)
-                .WithTitle("Minecraft EULA 协议")
+                .WithTitle(T("Minecraft EULA 协议"))
                 .WithContent(
-                    "服务器启动需要你同意 Minecraft 最终用户许可协议（EULA）。\n\n" +
-                    "你可以在 https://aka.ms/MinecraftEULA 查看完整协议内容。\n\n" +
-                    "是否同意并继续启动？")
-                .WithActionButton("同意并启动", _ => AgreeEula(), true)
-                .WithActionButton("拒绝", _ => { }, true)
+                    T("服务器启动需要你同意 Minecraft 最终用户许可协议（EULA）。\n\n") +
+                    T("你可以在 https://aka.ms/MinecraftEULA 查看完整协议内容。\n\n") +
+                    T("是否同意并继续启动？"))
+                .WithActionButton(T("同意并启动"), _ => AgreeEula(), true)
+                .WithActionButton(T("拒绝"), _ => { }, true)
                 .TryShow();
         });
     }
@@ -169,12 +169,12 @@ public partial class InstancePage : UserControl
 
         if (ok)
         {
-            ConsoleTab.AppendLog("[MSLX] 已同意 EULA，服务器将继续启动...", LogLevel.Info);
+            ConsoleTab.AppendLog(T("[MSLX] 已同意 EULA，服务器将继续启动..."), LogLevel.Info);
             await RefreshInfoAsync();
         }
         else
         {
-            ConsoleTab.AppendLog($"[MSLX] EULA 操作失败: {msg}", LogLevel.Error);
+            ConsoleTab.AppendLog(T("[MSLX] EULA 操作失败: {0}", msg), LogLevel.Error);
         }
     }
     #endregion
@@ -189,13 +189,13 @@ public partial class InstancePage : UserControl
             {
                 var (ok, msg) = await InstanceService.StopInstanceAsync(_instanceId);
                 if (!ok)
-                    ConsoleTab.AppendLog($"[停止失败] {msg}", LogLevel.Error);
+                    ConsoleTab.AppendLog(T("[停止失败] {0}", msg), LogLevel.Error);
             }
             else
             {
                 var (ok, msg) = await InstanceService.StartInstanceAsync(_instanceId);
                 if (!ok)
-                    ConsoleTab.AppendLog($"[启动失败] {msg}", LogLevel.Error);
+                    ConsoleTab.AppendLog(T("[启动失败] {0}", msg), LogLevel.Error);
             }
 
             await Task.Delay(800);
@@ -213,7 +213,7 @@ public partial class InstancePage : UserControl
         try
         {
             var (ok, msg) = await InstanceService.BackupInstanceAsync(_instanceId);
-            ConsoleTab.AppendLog(ok ? $"[备份已触发] {msg}" : $"[备份失败] {msg}",
+            ConsoleTab.AppendLog(ok ? T("[备份已触发] {0}", msg) : T("[备份失败] {0}", msg),
                                  ok ? LogLevel.Info : LogLevel.Error);
         }
         finally
@@ -238,13 +238,13 @@ public partial class InstancePage : UserControl
         if (_isRunning)
         {
             StatusDot.Fill = new SolidColorBrush(Colors.LimeGreen);
-            ControlBtn.Content = "停止";
+            ControlBtn.Content = T("停止");
             BackupBtn.IsEnabled = true;
         }
         else
         {
             StatusDot.Fill = new SolidColorBrush(Colors.Gray);
-            ControlBtn.Content = "启动";
+            ControlBtn.Content = T("启动");
             BackupBtn.IsEnabled = false;
         }
     }

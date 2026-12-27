@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { MessagePlugin } from 'tdesign-vue-next';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
@@ -17,7 +18,7 @@ const addCatchAllRoute = () => {
 };
 
 router.beforeEach(async (to, _from, next) => {
-  document.title = to.meta.title ? `${to.meta.title} | MSLX 控制台` : 'MSLX 控制台';
+  document.title = to.meta.title ? t('{0} | MSLX 控制台', [to.meta.title]) : t('MSLX 控制台');
   NProgress.start();
   const user = getUserStore();
   const permission = getPermissionStore();
@@ -27,7 +28,7 @@ router.beforeEach(async (to, _from, next) => {
       if (!user.roles?.length) await user.getUserInfo();
       if (!permission.routers?.length) await permission.initRoutes(user.roles);
     } catch (error) {
-      MessagePlugin.error(error instanceof Error ? error.message : '登录状态已失效');
+      MessagePlugin.error(error instanceof Error ? error.message : t('登录状态已失效'));
       next({ path: '/login', query: { redirect: encodeURIComponent(to.fullPath) } });
       NProgress.done(); return;
     }
@@ -44,7 +45,7 @@ router.beforeEach(async (to, _from, next) => {
   } catch (error) {
     setPluginLoadError(nodeId, error);
     const ui = usePluginUIStore();
-    ui.error = error instanceof Error ? error.message : '目标节点插件加载失败';
+    ui.error = error instanceof Error ? error.message : t('目标节点插件加载失败');
     ui.loading = false;
   }
   addCatchAllRoute();

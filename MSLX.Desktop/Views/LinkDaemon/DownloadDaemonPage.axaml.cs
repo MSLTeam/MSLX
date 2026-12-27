@@ -103,8 +103,8 @@ public partial class DownloadDaemonPage : UserControl
                 DoneBtn.IsEnabled = true;
                 DialogService.ToastManager.CreateToast()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                .WithTitle("错误")
-                .WithContent("下载链接为空！")
+                .WithTitle(T("错误"))
+                .WithContent(T("下载链接为空！"))
                 .Dismiss().After(TimeSpan.FromSeconds(5))
                 .Queue();
                 return;
@@ -126,8 +126,8 @@ public partial class DownloadDaemonPage : UserControl
                 DoneBtn.IsEnabled = true;
                 DialogService.ToastManager.CreateToast()
                     .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                    .WithTitle("错误")
-                    .WithContent("下载任务信息获取失败！")
+                    .WithTitle(T("错误"))
+                    .WithContent(T("下载任务信息获取失败！"))
                     .Dismiss().After(TimeSpan.FromSeconds(5))
                     .Queue();
                 return;
@@ -136,8 +136,8 @@ public partial class DownloadDaemonPage : UserControl
             // 显示下载完成提示
             DialogService.DialogManager.CreateDialog()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                .WithTitle("下载完成")
-                .WithContent($"正在解压: {task.Filename}")
+                .WithTitle(T("下载完成"))
+                .WithContent(T("正在解压: {0}", task.Filename))
                 .TryShow();
 
             DwnDisplay.RemoveTaskFromUIDisplay(taskid);
@@ -148,8 +148,8 @@ public partial class DownloadDaemonPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                        .WithTitle("提示")
-                        .WithContent("解压和启动完成，开始尝试链接至Daemon程序！")
+                        .WithTitle(T("提示"))
+                        .WithContent(T("解压和启动完成，开始尝试链接至Daemon程序！"))
                         .Dismiss().After(TimeSpan.FromSeconds(5))
                         .Queue();
                 await Task.Delay(2500);
@@ -173,7 +173,7 @@ public partial class DownloadDaemonPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                .WithTitle("错误")
+                .WithTitle(T("错误"))
                 .WithContent(Msg)
                 .Dismiss().After(TimeSpan.FromSeconds(5))
                 .Queue();
@@ -192,8 +192,8 @@ public partial class DownloadDaemonPage : UserControl
             // 显示处理中提示
             DialogService.DialogManager.CreateDialog()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                .WithTitle("处理中")
-                .WithContent("正在解压和启动Daemon程序...")
+                .WithTitle(T("处理中"))
+                .WithContent(T("正在解压和启动Daemon程序..."))
                 .TryShow();
 
             // 调用DaemonManager进行解压和启动
@@ -204,8 +204,8 @@ public partial class DownloadDaemonPage : UserControl
                 // 成功启动
                 DialogService.ToastManager.CreateToast()
                     .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                    .WithTitle("成功")
-                    .WithContent("Daemon程序已成功安装并启动！")
+                    .WithTitle(T("成功"))
+                    .WithContent(T("Daemon程序已成功安装并启动！"))
                     .Dismiss().After(TimeSpan.FromSeconds(3))
                     .Queue();
 
@@ -215,9 +215,9 @@ public partial class DownloadDaemonPage : UserControl
             {
                 // 启动失败
                 DialogService.DialogManager.CreateDialog()
-                    .WithTitle("错误")
-                    .WithContent($"Daemon启动失败: {message}")
-                    .WithActionButton("确定", _ => { }, true)
+                    .WithTitle(T("错误"))
+                    .WithContent(T("Daemon启动失败: {0}", message))
+                    .WithActionButton(T("确定"), _ => { }, true)
                     .TryShow();
 
                 return false;
@@ -227,9 +227,9 @@ public partial class DownloadDaemonPage : UserControl
         {
             // 异常处理
             DialogService.DialogManager.CreateDialog()
-                .WithTitle("错误")
-                .WithContent($"处理Daemon程序时发生错误: {ex.Message}")
-                .WithActionButton("确定", _ => { }, true)
+                .WithTitle(T("错误"))
+                .WithContent(T("处理Daemon程序时发生错误: {0}", ex.Message))
+                .WithActionButton(T("确定"), _ => { }, true)
                 .TryShow();
 
             return false;
@@ -243,7 +243,7 @@ public partial class DownloadDaemonPage : UserControl
         SideMenuHelper.Current?.NavigateRemove<DownloadDaemonPage>();
         SideMenuHelper.Current?.NavigateTo(new SukiSideMenuItem
         {
-            Header = "链接守护程序",
+            Header = T("链接守护程序"),
             Icon = new MaterialIcon()
             {
                 Kind = MaterialIconKind.LinkVariant,

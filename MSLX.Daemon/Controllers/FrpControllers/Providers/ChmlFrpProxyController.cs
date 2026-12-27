@@ -77,7 +77,7 @@ public class ChmlFrpProxyController : ControllerBase
             return Ok(new ApiResponse<object?>
             {
                 Code = 200,
-                Message = "请求成功",
+                Message = T("请求成功"),
                 Data = contentData
             });
         }
@@ -121,6 +121,6 @@ public class ChmlFrpProxyController : ControllerBase
             return str;
         }
 
-        return responseException?.ToString() ?? "请求失败";
+        return responseException?.ToString() ?? T("请求失败");
     }
 }

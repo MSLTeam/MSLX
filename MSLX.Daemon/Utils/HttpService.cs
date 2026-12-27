@@ -53,7 +53,7 @@ namespace MSLX.Daemon.Utils;
             {
                 var content = getResponse.Content;
                 if (content == null)
-                    return (false, null, "内容为空");
+                    return (false, null, T("内容为空"));
                 var json = JObject.Parse(content);
                 if (json["code"]?.ToString() != "200")
                     return (false, null, json["message"]?.ToString());
@@ -61,7 +61,7 @@ namespace MSLX.Daemon.Utils;
             }
             else
             {
-                return (false, null, "请求错误！");
+                return (false, null, T("请求错误！"));
             }
         }
 

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import {
   finishUpload,
   getUploadStatus,
@@ -62,7 +63,7 @@ function backoffDelay(attempt: number, signal: AbortSignal): Promise<void> {
     const onAbort = () => {
       clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
-      reject(new Error('已取消'));
+      reject(new Error(t('已取消')));
     };
     const timer = setTimeout(() => {
       signal.removeEventListener('abort', onAbort);
@@ -144,7 +145,7 @@ export async function uploadFileInChunks(
   const receivedChunks = new Set<number>();
 
   const ensureNotAborted = () => {
-    if (signal.aborted) throw new Error('已取消');
+    if (signal.aborted) throw new Error(t('已取消'));
   };
 
   // 内部失败也要停止同组请求，但不能把它误报为用户取消。
@@ -204,7 +205,7 @@ export async function uploadFileInChunks(
       };
     }
 
-    if (!resumeRecord) throw new Error('无法建立上传恢复记录');
+    if (!resumeRecord) throw new Error(t('无法建立上传恢复记录'));
     resumeRecord.cancelledAt = undefined;
     resumeRecord.receivedChunks = [...receivedChunks].sort((a, b) => a - b);
     resumeRecord.updatedAt = Date.now();
@@ -283,7 +284,7 @@ export async function uploadFileInChunks(
           return;
         } catch (error: any) {
           lastError = error;
-          if (signal.aborted) throw new Error('已取消');
+          if (signal.aborted) throw new Error(t('已取消'));
           if (!isRetryableUploadError(error) || attempt >= MAX_RETRIES) break;
           activeChunkProgressMap.set(index, 0);
           updateProgress();
@@ -306,7 +307,7 @@ export async function uploadFileInChunks(
       ensureNotAborted();
       const status = getHttpStatus(lastError);
       const suffix = status ? ` (HTTP ${status})` : '';
-      throw new Error(`分片 ${index} 失败${suffix}: ${lastError?.message || '网络连接中断'}`);
+      throw new Error(t('分片 {0} 失败{1}: {2}', [index, suffix, lastError?.message || t('网络连接中断')]));
     };
 
     const runChunkQueue = async (pendingIndices: number[]) => {
@@ -325,7 +326,7 @@ export async function uploadFileInChunks(
           onAbort = () => {
             if (!hasError) {
               hasError = true;
-              firstError = new Error('已取消');
+              firstError = new Error(t('已取消'));
             }
             settle();
           };
@@ -395,7 +396,7 @@ export async function uploadFileInChunks(
     }
 
     ensureNotAborted();
-    if (!finishResponse) throw new Error('上传合并未返回结果');
+    if (!finishResponse) throw new Error(t('上传合并未返回结果'));
     await deleteUploadResumeRecord(resumeRecord.key).catch(() => {});
     return { uploadId, blake3, response: finishResponse, resumeRecord };
   } catch (error: any) {
@@ -405,7 +406,7 @@ export async function uploadFileInChunks(
         resumeRecord.updatedAt = Date.now();
         await saveUploadResumeRecord(resumeRecord).catch(() => {});
       }
-      throw new Error('已取消');
+      throw new Error(t('已取消'));
     }
     throw error;
   } finally {

@@ -5,6 +5,7 @@ import type { AxiosTransform, CreateAxiosOptions } from './AxiosTransform';
 import { VAxios } from './Axios';
 import { joinTimestamp, formatRequestDate, setObjToUrlParams } from './utils';
 import { TOKEN_NAME, BASE_URL_NAME } from '@/config/global';
+import { locale, t } from '@/i18n';
 import { getPageNodeId, getNodeTarget, getNodeToken } from '@/utils/nodeTarget';
 
 // 数据处理，方便区分多种处理方式
@@ -31,7 +32,7 @@ const transform: AxiosTransform = {
     // 错误的时候返回
     const { data } = res;
     if (!data) {
-      throw new Error('请求接口错误');
+      throw new Error(t('请求接口错误'));
     }
 
     // 智能识别逻辑
@@ -49,7 +50,7 @@ const transform: AxiosTransform = {
       if (hasSuccess) {
         return data.data; // 返回标准结构中的 data 字段
       }
-      throw new Error(message || `请求接口错误, 错误码: ${code}`);
+      throw Object.assign(new Error(message || t('请求接口错误, 错误码: {0}', [code])), { responseData: data });
 
     } else {
       // 2不是标准结构：
@@ -117,6 +118,7 @@ const transform: AxiosTransform = {
 
   // 请求拦截器处理
   requestInterceptors: async (config, _options) => {
+    config.headers.set('Accept-Language', locale);
     const reqOptions = (config as Recordable)?.requestOptions || {};
     const explicitNode = reqOptions.targetNodeId || config.headers['x-node-id'];
     let isSlaveRoute = /^(?:\/api)?\/(?:instance|files|frp|java|python|docker|tasks|plugins?)(?:\/|$)/.test(config.url || '') || config.url === '/api/static/images/upload';

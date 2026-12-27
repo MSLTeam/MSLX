@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -121,11 +122,11 @@ const handleTunnelSelect = (val: number) => {
     const targetAddress = node ? node.domain || node.ip : null;
 
     if (!targetAddress) {
-      MessagePlugin.warning(`无法获取节点(ID:${tunnel.node_id})地址，请手动填写`);
-      formData.record = `5 5 ${tunnel.remote_port} 请输入节点地址`;
+      MessagePlugin.warning(t('无法获取节点(ID:{0})地址，请手动填写', [tunnel.node_id]));
+      formData.record = t('5 5 {0} 请输入节点地址', [tunnel.remote_port]);
     } else {
       formData.record = `5 5 ${tunnel.remote_port} ${targetAddress}`;
-      MessagePlugin.success('已自动生成解析值');
+      MessagePlugin.success(t('已自动生成解析值'));
     }
 
     formData.type = 'SRV';
@@ -194,10 +195,10 @@ const handleSubmit = async () => {
 
   let finalName = formData.name;
 
-  if (finalName.length < 1) return MessagePlugin.warning('请输入子域名名称');
+  if (finalName.length < 1) return MessagePlugin.warning(t('请输入子域名名称'));
 
   if (!nameRegex.test(finalName)) {
-    return MessagePlugin.warning(isSRV ? 'SRV支持英文、数字、下划线及点' : '普通解析仅支持英文数字');
+    return MessagePlugin.warning(isSRV ? t('SRV支持英文、数字、下划线及点') : t('普通解析仅支持英文数字'));
   }
 
   if (formMode.value === 'mc_srv' && formData.id === 0) {
@@ -220,14 +221,14 @@ const handleSubmit = async () => {
     });
 
     if (res.code === 200) {
-      MessagePlugin.success(res.msg || '操作成功');
+      MessagePlugin.success(res.msg || t('操作成功'));
       await fetchRecords();
       mode.value = 'list';
     } else {
       MessagePlugin.error(res.msg);
     }
   } catch (e: any) {
-    MessagePlugin.error('请求失败: ' + e.message);
+    MessagePlugin.error(t('请求失败: {0}', [e.message]));
   } finally {
     submitting.value = false;
   }
@@ -235,8 +236,8 @@ const handleSubmit = async () => {
 
 const handleDelete = async (id: number) => {
   const confirmDia = confirmNodeAction({
-    header: '确认删除',
-    body: '确定要删除这条解析记录吗？删除后无法恢复。',
+    header: t('确认删除'),
+    body: t('确定要删除这条解析记录吗？删除后无法恢复。'),
     onConfirm: async () => {
       confirmDia.hide();
       try {
@@ -247,7 +248,7 @@ const handleDelete = async (id: number) => {
           data: { id },
         });
         if (res.code === 200) {
-          MessagePlugin.success('删除成功');
+          MessagePlugin.success(t('删除成功'));
           fetchRecords();
         } else {
           MessagePlugin.error(res.msg);
@@ -266,7 +267,7 @@ const closeDialog = () => {
 <template>
   <t-dialog
     :visible="visible"
-    :header="mode === 'list' ? 'MSLFrp 免费子域名管理' : formData.id === 0 ? '创建新解析' : '编辑解析'"
+    :header="mode === 'list' ? $t('MSLFrp 免费子域名管理') : formData.id === 0 ? $t('创建新解析') : $t('编辑解析')"
     width="650px"
     attach="body"
     :footer="false"
@@ -275,17 +276,17 @@ const closeDialog = () => {
     <div v-if="mode === 'list'" class="min-h-[400px] flex flex-col">
       <div class="flex justify-between items-center mb-4 shrink-0">
         <t-button variant="text" theme="default" class="!text-zinc-500 hover:!text-[var(--color-primary)]" @click="changeUrl('https://www.mslmc.cn/docs/proxy/server-no-port/')">
-          <template #icon><internet-icon /></template>查看文档
+          <template #icon><internet-icon /></template>{{ $t('查看文档') }}
         </t-button>
         <t-button theme="primary" class="!rounded-lg !font-bold shadow-sm shadow-[var(--color-primary-light)]/30" @click="goToAdd">
-          <template #icon><add-icon /></template>新建解析
+          <template #icon><add-icon /></template>{{ $t('新建解析') }}
         </t-button>
       </div>
 
-      <t-loading :loading="loading" text="加载中...">
+      <t-loading :loading="loading" :text="$t('加载中...')">
         <div class="max-h-[500px] overflow-y-auto custom-scrollbar pr-1 flex flex-col gap-3">
           <div v-if="records.length === 0" class="py-10">
-            <t-empty title="暂无解析记录" description="点击上方按钮创建一个吧" />
+            <t-empty :title="$t('暂无解析记录')" :description="$t('点击上方按钮创建一个吧')" />
           </div>
 
           <div v-for="item in records" :key="item.id" class="group flex justify-between items-center bg-zinc-50/80 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-700/60 rounded-xl p-3 sm:p-4 transition-all duration-300 hover:border-[var(--color-primary)]/50 hover:bg-white dark:hover:bg-zinc-800 hover:shadow-sm">
@@ -304,17 +305,17 @@ const closeDialog = () => {
 
               <div v-if="item.type === 'SRV'" class="text-xs text-[var(--color-success)] flex items-center gap-1 mt-0.5 truncate font-medium">
                 <link-icon class="shrink-0" />
-                <span class="truncate">地址: <strong class="font-mono font-extrabold">{{ getFriendlySrvAddr(item) }}</strong></span>
+                <span class="truncate">{{ $t('地址:') }} <strong class="font-mono font-extrabold">{{ getFriendlySrvAddr(item) }}</strong></span>
               </div>
             </div>
 
             <div class="flex gap-1 ml-3 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
-              <t-tooltip content="编辑">
+              <t-tooltip :content="$t('编辑')">
                 <t-button shape="circle" variant="text" class="hover:!bg-zinc-200 dark:hover:!bg-zinc-700" @click="goToEdit(item)">
                   <template #icon><edit-icon class="text-zinc-600 dark:text-zinc-300" /></template>
                 </t-button>
               </t-tooltip>
-              <t-tooltip content="删除">
+              <t-tooltip :content="$t('删除')">
                 <t-button shape="circle" variant="text" theme="danger" class="hover:!bg-red-500/10" @click="handleDelete(item.id)">
                   <template #icon><delete-icon /></template>
                 </t-button>
@@ -328,34 +329,34 @@ const closeDialog = () => {
     <div v-else class="pt-1 flex flex-col">
       <div class="mb-2 shrink-0">
         <t-button variant="text" size="small" class="!text-zinc-500 hover:!text-[var(--color-primary)] !rounded-md" @click="goBack">
-          <template #icon><rollback-icon /></template> 返回列表
+          <template #icon><rollback-icon /></template> {{ $t('返回列表') }}
         </t-button>
       </div>
 
       <t-tabs v-if="formData.id === 0" v-model="formMode" class="!mb-4">
-        <t-tab-panel value="mc_srv" label="MC Java版隐藏端口" />
-        <t-tab-panel value="custom" label="自定义解析" />
+        <t-tab-panel value="mc_srv" :label="$t('MC Java版隐藏端口')" />
+        <t-tab-panel value="custom" :label="$t('自定义解析')" />
       </t-tabs>
 
       <t-form label-align="top" :data="formData" class="[&_.t-form__item]:!mb-5">
 
-        <t-form-item label="选择域名后缀">
-          <t-select v-model="formData.domain_id" :disabled="formData.id !== 0" placeholder="请选择后缀" filterable class="!w-full">
+        <t-form-item :label="$t('选择域名后缀')">
+          <t-select v-model="formData.domain_id" :disabled="formData.id !== 0" :placeholder="$t('请选择后缀')" filterable class="!w-full">
             <t-option v-for="d in domainPool" :key="d.id" :value="d.id" :label="d.domain">
               {{ d.domain }}
             </t-option>
           </t-select>
         </t-form-item>
 
-        <t-form-item v-if="currentDomainRemark" label="备注" class="!mb-4">
+        <t-form-item v-if="currentDomainRemark" :label="$t('备注')" class="!mb-4">
           <div class="w-full px-3 py-2 bg-zinc-100/80 dark:bg-zinc-800/40 rounded-lg text-[13px] text-[var(--td-text-color-secondary)] whitespace-pre-wrap break-all leading-relaxed border border-dashed border-zinc-200 dark:border-zinc-700">
             {{ currentDomainRemark }}
           </div>
         </t-form-item>
 
-        <t-form-item label="子域名称">
-          <template #help><span class="text-[11px] font-medium text-[var(--td-text-color-secondary)] mt-1 inline-block">起一个你喜欢的前缀即可。</span></template>
-          <t-input v-model="formData.name" placeholder="例如: myserver" class="!w-full">
+        <t-form-item :label="$t('子域名称')">
+          <template #help><span class="text-[11px] font-medium text-[var(--td-text-color-secondary)] mt-1 inline-block">{{ $t('起一个你喜欢的前缀即可。') }}</span></template>
+          <t-input v-model="formData.name" :placeholder="$t('例如: myserver')" class="!w-full">
             <template #prefix-icon>
               <span v-if="formMode === 'mc_srv' && formData.id === 0" class="text-[var(--td-text-color-secondary)] px-1.5 bg-zinc-100 dark:bg-zinc-800 mr-1 rounded font-mono text-xs flex items-center border border-zinc-200 dark:border-zinc-700">
                 _minecraft._tcp.
@@ -365,37 +366,37 @@ const closeDialog = () => {
         </t-form-item>
 
         <template v-if="formMode === 'mc_srv' && formData.id === 0">
-          <t-form-item label="选择隧道 (自动生成解析值)">
-            <t-select v-model="selectedTunnelId" placeholder="点击选择已有的 TCP 隧道" @change="handleTunnelSelect" class="!w-full">
+          <t-form-item :label="$t('选择隧道 (自动生成解析值)')">
+            <t-select v-model="selectedTunnelId" :placeholder="$t('点击选择已有的 TCP 隧道')" @change="handleTunnelSelect" class="!w-full">
               <t-option
                 v-for="t in tcpTunnels"
                 :key="t.id"
                 :value="t.id"
-                :label="`${t.name} (端口: ${t.remote_port})`"
+                :label="$t('{0} (端口: {1})', [t.name, t.remote_port])"
               />
             </t-select>
           </t-form-item>
         </template>
 
         <div class="flex flex-col sm:flex-row gap-0 sm:gap-4 w-full">
-          <t-form-item label="记录类型" class="flex-1">
+          <t-form-item :label="$t('记录类型')" class="flex-1">
             <t-select v-model="formData.type" class="!w-full">
               <t-option label="A (IPv4)" value="A" />
-              <t-option label="CNAME (别名)" value="CNAME" />
+              <t-option :label="$t('CNAME (别名)')" value="CNAME" />
               <t-option label="AAAA (IPv6)" value="AAAA" />
-              <t-option label="SRV (服务记录)" value="SRV" />
+              <t-option :label="$t('SRV (服务记录)')" value="SRV" />
             </t-select>
           </t-form-item>
 
-          <t-form-item label="解析记录值" class="flex-1">
-            <t-input v-model="formData.record" placeholder="例: 5 5 25565 node.mslmc.net" class="!w-full !font-mono" />
+          <t-form-item :label="$t('解析记录值')" class="flex-1">
+            <t-input v-model="formData.record" :placeholder="$t('例: 5 5 25565 node.mslmc.net')" class="!w-full !font-mono" />
           </t-form-item>
         </div>
 
         <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-dashed border-zinc-200 dark:border-zinc-700">
-          <t-button theme="default" variant="base" class="!bg-zinc-100 dark:!bg-zinc-800 !border-none !text-zinc-700 dark:!text-zinc-300 hover:!bg-zinc-200 dark:hover:!bg-zinc-700 !rounded-lg !font-bold" @click="goBack">取消</t-button>
+          <t-button theme="default" variant="base" class="!bg-zinc-100 dark:!bg-zinc-800 !border-none !text-zinc-700 dark:!text-zinc-300 hover:!bg-zinc-200 dark:hover:!bg-zinc-700 !rounded-lg !font-bold" @click="goBack">{{ $t('取消') }}</t-button>
           <t-button theme="primary" :loading="submitting" class="!rounded-lg !font-bold shadow-md shadow-[var(--color-primary-light)]/30 hover:shadow-[var(--color-primary-light)]/50" @click="handleSubmit">
-            {{ formData.id === 0 ? '立即创建' : '保存修改' }}
+            {{ formData.id === 0 ? $t('立即创建') : $t('保存修改') }}
           </t-button>
         </div>
 

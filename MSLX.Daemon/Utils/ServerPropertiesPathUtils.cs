@@ -5,7 +5,7 @@ namespace MSLX.Daemon.Utils;
 public static class ServerPropertiesPathUtils
 {
     public const string DefaultServerPropertiesPath = "server.properties";
-    public const string InvalidPathMessage = "server.properties 路径必须是实例目录内的相对路径";
+    public static string InvalidPathMessage => T("server.properties 路径必须是实例目录内的相对路径");
 
     public static string NormalizeRelativePath(string? path)
     {

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:suki="clr-namespace:SukiUI.Controls;assembly=SukiUI"
@@ -47,20 +48,20 @@
 							</Transitions>
 						</Image.Transitions>
 					</Image>
-					<TextBlock Text="欢迎使用 MSLX !" FontSize="32" FontWeight="Bold"
+					<TextBlock Text="{loc:Translate '欢迎使用 MSLX !'}" FontSize="32" FontWeight="Bold"
                                HorizontalAlignment="Center" Margin="0,15,0,0"/>
 					
-					<TextBlock Text="全新一代开服工具，极速部署您的 MC 服务器" FontSize="16" Opacity="0.7" HorizontalAlignment="Center" Margin="0,8,0,15"/>
+					<TextBlock Text="{loc:Translate '全新一代开服工具，极速部署您的 MC 服务器'}" FontSize="16" Opacity="0.7" HorizontalAlignment="Center" Margin="0,8,0,15"/>
 					
 					<StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Margin="0,5,0,15">
 						<Border Background="#1A0072FF" CornerRadius="15" Padding="15,6">
-							<TextBlock Text="✨ 传承经典 UI" Foreground="#0072FF" FontSize="13" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '✨ 传承经典 UI'}" Foreground="#0072FF" FontSize="13" FontWeight="SemiBold"/>
 						</Border>
 						<Border Background="#1A00C6FF" CornerRadius="15" Padding="15,6">
-							<TextBlock Text="🌍 跨平台运行" Foreground="#0096FF" FontSize="13" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '🌍 跨平台运行'}" Foreground="#0096FF" FontSize="13" FontWeight="SemiBold"/>
 						</Border>
 						<Border Background="#1A8A2BE2" CornerRadius="15" Padding="15,6">
-							<TextBlock Text="🚀 强大远程访问" Foreground="#8A2BE2" FontSize="13" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '🚀 强大远程访问'}" Foreground="#8A2BE2" FontSize="13" FontWeight="SemiBold"/>
 						</Border>
 					</StackPanel>
 
@@ -100,8 +101,8 @@
 				</Border>
 			</Grid>
 
-			<Button x:Name="Retry" Content="重试" Grid.Row="1" IsVisible="False" HorizontalAlignment="Center"/>
-			<Button x:Name="Next" Content="下一步" Classes="Flat" Grid.Row="2" IsVisible="False" HorizontalAlignment="Center"/>
+			<Button x:Name="Retry" Content="{loc:Translate '重试'}" Grid.Row="1" IsVisible="False" HorizontalAlignment="Center"/>
+			<Button x:Name="Next" Content="{loc:Translate '下一步'}" Classes="Flat" Grid.Row="2" IsVisible="False" HorizontalAlignment="Center"/>
 		</Grid>
 	</suki:GlassCard>
 </UserControl>

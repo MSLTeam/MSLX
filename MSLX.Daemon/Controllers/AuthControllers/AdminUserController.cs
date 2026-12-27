@@ -49,17 +49,17 @@ public class AdminUserController : ControllerBase
     {
         if (IConfigBase.UserList.GetUserByUsername(request.Username) != null)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "用户名已存在" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("用户名已存在") });
         }
 
         if (request.Role != "admin" && request.Role != "user")
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "无效的角色" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("无效的角色") });
         }
 
         if (request.Password.Length < 8 || request.Password.Length > 32)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "密码长度必须在 8-32 位之间" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("密码长度必须在 8-32 位之间") });
         }
 
         int score = 0;
@@ -73,7 +73,7 @@ public class AdminUserController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = "密码复杂度不足：大写字母、小写字母、数字、特殊字符中至少包含三种"
+                Message = T("密码复杂度不足：大写字母、小写字母、数字、特殊字符中至少包含三种")
             });
         }
 
@@ -93,10 +93,10 @@ public class AdminUserController : ControllerBase
 
         if (IConfigBase.UserList.CreateUser(newUser))
         {
-            return Ok(new ApiResponse<object> { Code = 200, Message = "创建成功" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("创建成功") });
         }
 
-        return StatusCode(500, new ApiResponse<object> { Code = 500, Message = "创建失败" });
+        return StatusCode(500, new ApiResponse<object> { Code = 500, Message = T("创建失败") });
     }
 
     /// <summary>
@@ -106,7 +106,7 @@ public class AdminUserController : ControllerBase
     public IActionResult UpdateUser(string id, [FromBody] AdminUpdateUserRequest request)
     {
         var user = IConfigBase.UserList.GetUserById(id);
-        if (user == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "用户不存在" });
+        if (user == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("用户不存在") });
 
         bool requireTokenVersionBump = false;
 
@@ -117,7 +117,7 @@ public class AdminUserController : ControllerBase
         {
             if (request.Role != "admin" && request.Role != "user")
             {
-                return BadRequest(new ApiResponse<object> { Code = 400, Message = "无效的角色" });
+                return BadRequest(new ApiResponse<object> { Code = 400, Message = T("无效的角色") });
             }
 
             if (user.Role == "admin" && request.Role == "user")
@@ -125,7 +125,7 @@ public class AdminUserController : ControllerBase
                 var adminCount = IConfigBase.UserList.GetAllUsers().Count(u => u.Role == "admin");
                 if (adminCount <= 1)
                 {
-                    return BadRequest(new ApiResponse<object> { Code = 400, Message = "系统必须至少保留一名管理员" });
+                    return BadRequest(new ApiResponse<object> { Code = 400, Message = T("系统必须至少保留一名管理员") });
                 }
             }
 
@@ -143,7 +143,7 @@ public class AdminUserController : ControllerBase
         {
             if (request.Password.Length < 8 || request.Password.Length > 32)
             {
-                return BadRequest(new ApiResponse<object> { Code = 400, Message = "密码长度必须在 8-32 位之间" });
+                return BadRequest(new ApiResponse<object> { Code = 400, Message = T("密码长度必须在 8-32 位之间") });
             }
 
             int score = 0;
@@ -157,7 +157,7 @@ public class AdminUserController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "密码复杂度不足：大写字母、小写字母、数字、特殊字符中至少包含三种"
+                    Message = T("密码复杂度不足：大写字母、小写字母、数字、特殊字符中至少包含三种")
                 });
             }
 
@@ -177,10 +177,10 @@ public class AdminUserController : ControllerBase
 
         if (IConfigBase.UserList.UpdateUser(user, request.ResetTotp))
         {
-            return Ok(new ApiResponse<object> { Code = 200, Message = "更新成功" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("更新成功") });
         }
 
-        return StatusCode(500, new ApiResponse<object> { Code = 500, Message = "保存失败" });
+        return StatusCode(500, new ApiResponse<object> { Code = 500, Message = T("保存失败") });
     }
 
     /// <summary>
@@ -192,7 +192,7 @@ public class AdminUserController : ControllerBase
         var currentUserId = User.FindFirst("UserId")?.Value;
         if (currentUserId == id)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "不能删除自己" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("不能删除自己") });
         }
 
         var targetUser = IConfigBase.UserList.GetUserById(id);
@@ -201,16 +201,16 @@ public class AdminUserController : ControllerBase
             var adminCount = IConfigBase.UserList.GetAllUsers().Count(u => u.Role == "admin");
             if (adminCount <= 1)
             {
-                return BadRequest(new ApiResponse<object> { Code = 400, Message = "不能删除系统最后一名管理员" });
+                return BadRequest(new ApiResponse<object> { Code = 400, Message = T("不能删除系统最后一名管理员") });
             }
         }
 
         if (IConfigBase.UserList.DeleteUser(id))
         {
-            return Ok(new ApiResponse<object> { Code = 200, Message = "删除成功" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("删除成功") });
         }
 
-        return NotFound(new ApiResponse<object> { Code = 404, Message = "用户不存在或删除失败" });
+        return NotFound(new ApiResponse<object> { Code = 404, Message = T("用户不存在或删除失败") });
     }
 
     /// <summary>

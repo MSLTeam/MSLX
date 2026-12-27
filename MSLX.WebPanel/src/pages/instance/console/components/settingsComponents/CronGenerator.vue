@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, ref, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { CheckCircleIcon, ErrorCircleIcon, TimeIcon } from 'tdesign-icons-vue-next';
@@ -24,14 +25,14 @@ const customCron = ref('*/10 * * * * *');
 // --- 预设模式数据 ---
 const selectedPreset = ref('*/10 * * * * *'); // 默认选中第一条
 const presetOptions = [
-  { label: '每 10 秒', value: '*/10 * * * * *' },
-  { label: '每分钟', value: '0 * * * * *' },
-  { label: '每 5 分钟', value: '0 */5 * * * *' },
-  { label: '每 30 分钟', value: '0 */30 * * * *' },
-  { label: '每小时', value: '0 0 * * * ?' },
-  { label: '每天凌晨 3 点', value: '0 0 3 * * ?' },
-  { label: '每周日凌晨 3 点', value: '0 0 3 ? * 0' },
-  { label: '每周一凌晨 3 点', value: '0 0 3 ? * 1' },
+  { label: t('每 10 秒'), value: '*/10 * * * * *' },
+  { label: t('每分钟'), value: '0 * * * * *' },
+  { label: t('每 5 分钟'), value: '0 */5 * * * *' },
+  { label: t('每 30 分钟'), value: '0 */30 * * * *' },
+  { label: t('每小时'), value: '0 0 * * * ?' },
+  { label: t('每天凌晨 3 点'), value: '0 0 3 * * ?' },
+  { label: t('每周日凌晨 3 点'), value: '0 0 3 ? * 0' },
+  { label: t('每周一凌晨 3 点'), value: '0 0 3 ? * 1' },
 ];
 
 const applyPreset = (val: string) => {
@@ -44,21 +45,21 @@ const applyPreset = (val: string) => {
 const noviceValue = ref(10);
 const noviceUnit = ref('minute');
 const noviceOptions = [
-  { label: '秒', value: 'second' },
-  { label: '分钟', value: 'minute' },
-  { label: '小时', value: 'hour' },
-  { label: '天', value: 'day' },
+  { label: t('秒'), value: 'second' },
+  { label: t('分钟'), value: 'minute' },
+  { label: t('小时'), value: 'hour' },
+  { label: t('天'), value: 'day' },
 ];
 
 // --- 专业模式数据 ---
 const activeTab = ref('second');
 const timeUnits = [
-  { label: '秒', value: 'second', min: 0, max: 59 },
-  { label: '分', value: 'minute', min: 0, max: 59 },
-  { label: '时', value: 'hour', min: 0, max: 23 },
-  { label: '日', value: 'day', min: 1, max: 31 },
-  { label: '月', value: 'month', min: 1, max: 12 },
-  { label: '周', value: 'week', min: 0, max: 6 },
+  { label: t('秒'), value: 'second', min: 0, max: 59 },
+  { label: t('分'), value: 'minute', min: 0, max: 59 },
+  { label: t('时'), value: 'hour', min: 0, max: 23 },
+  { label: t('日'), value: 'day', min: 1, max: 31 },
+  { label: t('月'), value: 'month', min: 1, max: 12 },
+  { label: t('周'), value: 'week', min: 0, max: 6 },
 ];
 
 const state = ref<Record<string, any>>({
@@ -72,13 +73,13 @@ const state = ref<Record<string, any>>({
 
 // 遵循标准 Unix/Vixie Cron 星期映射 (0=周日, 1=周一, ..., 6=周六, 兼容 7=周日)
 const weekOptions = [
-  { label: '周一', value: 1 },
-  { label: '周二', value: 2 },
-  { label: '周三', value: 3 },
-  { label: '周四', value: 4 },
-  { label: '周五', value: 5 },
-  { label: '周六', value: 6 },
-  { label: '周日', value: 0 },
+  { label: t('周一'), value: 1 },
+  { label: t('周二'), value: 2 },
+  { label: t('周三'), value: 3 },
+  { label: t('周四'), value: 4 },
+  { label: t('周五'), value: 5 },
+  { label: t('周六'), value: 6 },
+  { label: t('周日'), value: 0 },
 ];
 
 // --- 计算逻辑 ---
@@ -169,12 +170,12 @@ watch(
 // --- 下5次执行时间计算 ---
 const nextExecutions = ref<ExecutionItem[]>([]);
 const cronError = ref('');
-const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const weekdays = [t('周日'), t('周一'), t('周二'), t('周三'), t('周四'), t('周五'), t('周六')];
 
 const calculateNextRuns = () => {
   const expr = finalCron.value?.trim();
   if (!expr) {
-    cronError.value = 'Cron 表达式不能为空';
+    cronError.value = t('Cron 表达式不能为空');
     nextExecutions.value = [];
     return;
   }
@@ -202,7 +203,7 @@ const calculateNextRuns = () => {
     nextExecutions.value = items;
     cronError.value = '';
   } catch {
-    cronError.value = '无法解析当前 Cron 表达式，请检查规则是否冲突';
+    cronError.value = t('无法解析当前 Cron 表达式，请检查规则是否冲突');
     nextExecutions.value = [];
   }
 };
@@ -322,7 +323,7 @@ const handleManualCronChange = () => {
 
 const handleConfirm = () => {
   if (cronError.value || !finalCron.value) {
-    MessagePlugin.warning('当前表达式无效，无法保存');
+    MessagePlugin.warning(t('当前表达式无效，无法保存'));
     return;
   }
   emits('confirm', finalCron.value);
@@ -341,7 +342,7 @@ const getSpecificOptions = (unit: string) => {
 <template>
   <t-dialog
     :visible="visible"
-    header="Cron 表达式生成器"
+    :header="$t('Cron 表达式生成器')"
     width="700px"
     top="5vh"
     attach="body"
@@ -358,14 +359,14 @@ const getSpecificOptions = (unit: string) => {
           class="!bg-zinc-100 dark:!bg-zinc-800 border border-[var(--td-component-border)] !rounded-lg p-0.5 shadow-sm"
           @change="isManualEdit = false"
         >
-          <t-radio-button value="preset" class="!px-4">⭐ 预设模式</t-radio-button>
-          <t-radio-button value="novice" class="!px-4">🚀 简单模式</t-radio-button>
-          <t-radio-button value="pro" class="!px-4">🛠️ 专业模式</t-radio-button>
+          <t-radio-button value="preset" class="!px-4">{{ $t('⭐ 预设模式') }}</t-radio-button>
+          <t-radio-button value="novice" class="!px-4">{{ $t('🚀 简单模式') }}</t-radio-button>
+          <t-radio-button value="pro" class="!px-4">{{ $t('🛠️ 专业模式') }}</t-radio-button>
         </t-radio-group>
       </div>
 
       <div v-if="mode === 'preset'" class="flex flex-col bg-white/80 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 rounded-xl p-6 min-h-[260px] shadow-sm backdrop-blur-md">
-        <div class="text-sm font-bold text-zinc-700 dark:text-zinc-200 mb-4">常用预设规则</div>
+        <div class="text-sm font-bold text-zinc-700 dark:text-zinc-200 mb-4">{{ $t('常用预设规则') }}</div>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
           <t-button
             v-for="(preset, index) in presetOptions"
@@ -384,16 +385,16 @@ const getSpecificOptions = (unit: string) => {
 
       <div v-if="mode === 'novice'" class="flex flex-col justify-center items-center bg-white/80 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 rounded-xl p-8 min-h-[260px] shadow-sm backdrop-blur-md">
         <div class="flex items-center gap-3 text-base font-bold text-zinc-700 dark:text-zinc-200">
-          <span>每隔</span>
+          <span>{{ $t('每隔') }}</span>
           <t-input-number v-model="noviceValue" :min="1" theme="column" class="!w-[100px] shadow-sm" />
           <t-select v-model="noviceUnit" :options="noviceOptions" class="!w-[100px] shadow-sm" />
-          <span>执行一次</span>
+          <span>{{ $t('执行一次') }}</span>
         </div>
 
         <t-alert theme="info" class="!mt-8 !rounded-lg !bg-blue-50/50 dark:!bg-blue-900/10 !border-blue-100 dark:!border-blue-800/30">
           <template #message>
             <span class="text-[var(--td-text-color-secondary)] text-xs leading-relaxed">
-              此模式适用于简单的周期性任务。如果需要“每周五上午 10 点”等复杂规则，请切换到 <b class="text-[var(--td-text-color-primary)]">专业模式</b>。
+              {{ $t('此模式适用于简单的周期性任务。如果需要“每周五上午 10 点”等复杂规则，请切换到') }} <b class="text-[var(--td-text-color-primary)]">{{ $t('专业模式') }}</b>。
             </span>
           </template>
         </t-alert>
@@ -406,25 +407,25 @@ const getSpecificOptions = (unit: string) => {
 
               <t-radio-group v-model="state[unit.value].type" direction="vertical" class="w-full gap-4 !bg-transparent" @change="isManualEdit = false">
                 <t-radio value="every" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  {{ unit.value === 'week' ? '不指定 (通配符)' : `每${unit.label} (*)` }}
+                  {{ unit.value === 'week' ? $t('不指定 (通配符)') : $t('每{0} (*)', [unit.label]) }}
                 </t-radio>
 
                 <t-radio v-if="unit.value !== 'week'" value="interval" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span>周期: 从</span>
+                    <span>{{ $t('周期: 从') }}</span>
                     <t-input-number v-model="state[unit.value].start" :min="unit.min" :max="unit.max" size="small" theme="column" class="!w-[70px]" @change="isManualEdit = false" />
-                    <span>{{ unit.label }} 开始，每</span>
+                    <span>{{ $t('{0} 开始，每', [unit.label]) }}</span>
                     <t-input-number v-model="state[unit.value].step" :min="1" :max="unit.max" size="small" theme="column" class="!w-[70px]" @change="isManualEdit = false" />
-                    <span>{{ unit.label }} 执行一次</span>
+                    <span>{{ $t('{0} 执行一次', [unit.label]) }}</span>
                   </div>
                 </t-radio>
 
                 <t-radio v-if="unit.value !== 'week'" value="specific" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  指定: 选择具体的{{ unit.label }}
+                  {{ $t('指定: 选择具体的{0}', [unit.label]) }}
                 </t-radio>
 
                 <t-radio v-if="unit.value === 'week'" value="specific" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  指定周几
+                  {{ $t('指定周几') }}
                 </t-radio>
               </t-radio-group>
 
@@ -445,26 +446,26 @@ const getSpecificOptions = (unit: string) => {
       <div class="bg-[var(--td-bg-color-container)]/80 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 shadow-sm p-5 flex flex-col gap-4 backdrop-blur-md">
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-dashed border-zinc-200 dark:border-zinc-700/60">
-          <span class="font-bold text-[var(--td-text-color-primary)] text-sm">当前表达式:</span>
+          <span class="font-bold text-[var(--td-text-color-primary)] text-sm">{{ $t('当前表达式:') }}</span>
           <div class="flex items-center gap-3">
             <t-input
               v-model="customCron"
               class="font-mono text-base font-bold tracking-wider !w-[240px] sm:!w-[280px]"
-              placeholder="例如: 0 0 3 * * ?"
+              :placeholder="$t('例如: 0 0 3 * * ?')"
               @change="handleManualCronChange"
             />
             <t-tag v-if="!cronError" theme="success" variant="light" size="small" class="!rounded">
-              <template #icon><check-circle-icon /></template> 有效
+              <template #icon><check-circle-icon /></template> {{ $t('有效') }}
             </t-tag>
             <t-tag v-else theme="danger" variant="light" size="small" class="!rounded">
-              <template #icon><error-circle-icon /></template> 无效
+              <template #icon><error-circle-icon /></template> {{ $t('无效') }}
             </t-tag>
           </div>
         </div>
 
         <div class="flex flex-col gap-2">
           <div class="text-xs font-bold text-[var(--td-text-color-secondary)] flex items-center gap-1.5 mb-1 uppercase tracking-wider">
-            <time-icon size="14px" /> 最近 5 次运行时间预测
+            <time-icon size="14px" /> {{ $t('最近 5 次运行时间预测') }}
           </div>
 
           <div v-if="cronError" class="text-sm font-medium text-red-500 bg-red-50 dark:bg-red-950/30 p-3 rounded-lg border border-red-100 dark:border-red-900/50">

@@ -72,7 +72,7 @@ public static class DockerImageResolver
         {
             Pseudo = $"{PseudoPrefix}{ver}",
             Image = $"{RuntimeRepository}:java{ver}",
-            Label = $"MSLX 运行时 [Java {ver}]"
+            Label = T("MSLX 运行时 [Java {0}]", ver)
         }).ToList();
     }
 

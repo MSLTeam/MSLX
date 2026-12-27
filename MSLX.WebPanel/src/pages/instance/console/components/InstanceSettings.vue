@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, computed, onMounted, provide, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { StoreIcon, SettingIcon, TimeIcon, Setting1Icon, BackupIcon, MoreIcon } from 'tdesign-icons-vue-next';
@@ -25,12 +26,12 @@ provide(instanceSettingsTargetKey, () => target);
 watch([() => props.serverId, () => route.fullPath], () => { visible.value = false; }, { flush: 'sync' });
 
 const defaultMenuItems = [
-  { label: '实例设置', icon: SettingIcon },
-  { label: '插件/模组', icon: StoreIcon },
-  { label: '服务器属性', icon: Setting1Icon },
-  { label: '定时任务', icon: TimeIcon },
-  { label: '备份管理', icon: BackupIcon },
-  { label: '更多功能', icon: MoreIcon },
+  { label: t('实例设置'), icon: SettingIcon },
+  { label: t('插件/模组'), icon: StoreIcon },
+  { label: t('服务器属性'), icon: Setting1Icon },
+  { label: t('定时任务'), icon: TimeIcon },
+  { label: t('备份管理'), icon: BackupIcon },
+  { label: t('更多功能'), icon: MoreIcon },
 ];
 
 const pluginTabs = computed(() => pluginUIStore.extensions['instance-settings-tab'] || []);
@@ -73,7 +74,7 @@ defineExpose({ open });
 <template>
   <t-dialog
     v-model:visible="visible"
-    header="实例配置"
+    :header="$t('实例配置')"
     width="90%"
     top="3vh"
     attach="body"

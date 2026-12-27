@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, onMounted, ref } from 'vue';
 import { useInstanceSettingsTarget } from '../instanceSettingsTarget';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -96,7 +97,7 @@ const onFileSelect = (e: Event) => {
   if (!file) return;
 
   if (!file.type.startsWith('image/')) {
-    MessagePlugin.warning('请选择图片文件');
+    MessagePlugin.warning(t('请选择图片文件'));
     return;
   }
 
@@ -190,7 +191,7 @@ const confirmCropAndUpload = async () => {
     canvas.width = 64;
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('无法初始化 Canvas');
+    if (!ctx) throw new Error(t('无法初始化 Canvas'));
 
     const img = sourceImageRef.value;
     const scale = cropperConfig.value.scale;
@@ -206,7 +207,7 @@ const confirmCropAndUpload = async () => {
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((b) => {
         if (b) resolve(b);
-        else reject(new Error('生成图片失败'));
+        else reject(new Error(t('生成图片失败')));
       }, 'image/png');
     });
 
@@ -214,7 +215,7 @@ const confirmCropAndUpload = async () => {
     if (!isCurrent()) return;
     const initRes = await initUpload(nodeId);
     const uploadId = (initRes as any).uploadId || (initRes as any).data?.uploadId;
-    if (!uploadId) throw new Error('初始化上传失败：未获取到 uploadId');
+    if (!uploadId) throw new Error(t('初始化上传失败：未获取到 uploadId'));
 
     await uploadChunk(uploadId, 0, blob);
     await finishUpload(uploadId, 1);
@@ -223,13 +224,13 @@ const confirmCropAndUpload = async () => {
     if (!isCurrent()) return;
     await saveUploadedFile(instanceId, uploadId, 'server-icon.png', getServerDir());
 
-    MessagePlugin.success('服务器图标已成功更新！');
+    MessagePlugin.success(t('服务器图标已成功更新！'));
     showCropDialog.value = false;
 
     // 重新拉取以预览新图标
     await fetchCurrentIcon();
   } catch (e: any) {
-    MessagePlugin.error(e.message || '上传失败，请重试');
+    MessagePlugin.error(e.message || t('上传失败，请重试'));
   } finally {
     loading.value = false;
   }
@@ -250,7 +251,7 @@ const fetchInstanceInfo = async () => {
 
 const handleOpenBedrockUpdater = () => {
   if (instanceInfo.value?.status !== 0) {
-    MessagePlugin.warning('实例正在运行中，请先关闭服务器后再进行更新操作！');
+    MessagePlugin.warning(t('实例正在运行中，请先关闭服务器后再进行更新操作！'));
     return;
   }
   showBedrockUpdater.value = true;
@@ -283,11 +284,11 @@ const handleExport = async () => {
   isExporting.value = true;
   try {
     const res = await exportInstancePack(instanceId, excludes);
-    MessagePlugin.success(`导出任务已提交，您可以在顶部栏“后台任务”中查看打包进度！`);
+    MessagePlugin.success(t('导出任务已提交，您可以在顶部栏“后台任务”中查看打包进度！'));
     showExportDialog.value = false;
     taskStore.fetchTasks();
   } catch (e: any) {
-    MessagePlugin.error('导出失败: ' + e.message);
+    MessagePlugin.error(t('导出失败: {0}', [e.message]));
   } finally {
     isExporting.value = false;
   }
@@ -315,7 +316,7 @@ onMounted(async () => {
           <span
             class="cursor-pointer ml-2 font-bold text-red-600 dark:text-red-400 hover:opacity-80 transition-opacity"
             @click="fetchCurrentIcon"
-            >重试</span
+            >{{ $t('重试') }}</span
           >
         </template>
       </t-alert>
@@ -326,15 +327,15 @@ onMounted(async () => {
         class="flex items-center gap-2 mt-5 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
       >
         <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-        <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">外观设置</h2>
+        <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ $t('外观设置') }}</h2>
       </div>
 
       <div class="flex flex-col md:flex-row md:items-center justify-between py-4 gap-4">
         <div class="flex-1 md:pr-8">
-          <div class="text-sm font-bold text-[var(--td-text-color-primary)]">服务器图标</div>
+          <div class="text-sm font-bold text-[var(--td-text-color-primary)]">{{ $t('服务器图标') }}</div>
           <div class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 leading-relaxed">
-            上传自定义的 JPG / PNG 图片替换现有的 server-icon.png。<br />
-            系统将提供可视化裁剪工具，并自动帮您转换为标准的 64x64 服务器图标文件。
+            {{ $t('上传自定义的 JPG / PNG 图片替换现有的 server-icon.png。') }}<br />
+            {{ $t('系统将提供可视化裁剪工具，并自动帮您转换为标准的 64x64 服务器图标文件。') }}
           </div>
         </div>
 
@@ -354,14 +355,14 @@ onMounted(async () => {
             <template v-else>
               <div class="flex flex-col items-center text-[var(--td-text-color-secondary)] gap-1 opacity-80">
                 <image-icon size="20px" />
-                <span class="text-[10px] font-medium tracking-widest">暂无</span>
+                <span class="text-[10px] font-medium tracking-widest">{{ $t('暂无') }}</span>
               </div>
             </template>
           </div>
 
           <div class="flex flex-col gap-2 flex-1 md:flex-none md:w-[140px]">
             <t-button theme="primary" block class="!rounded-lg shadow-sm !m-0" @click="triggerSelectFile">
-              <template #icon><upload-icon /></template> 选择新图标
+              <template #icon><upload-icon /></template> {{ $t('选择新图标') }}
             </t-button>
             <t-button
               variant="outline"
@@ -369,7 +370,7 @@ onMounted(async () => {
               class="!rounded-lg !bg-zinc-50 dark:!bg-zinc-800/50 !border-zinc-200 dark:!border-zinc-700 hover:!bg-zinc-100 dark:hover:!bg-zinc-800 !text-zinc-700 dark:!text-zinc-300 transition-colors !m-0"
               @click="fetchCurrentIcon"
             >
-              <template #icon><refresh-icon /></template> 刷新图标
+              <template #icon><refresh-icon /></template> {{ $t('刷新图标') }}
             </t-button>
           </div>
         </div>
@@ -383,22 +384,22 @@ onMounted(async () => {
             class="flex items-center gap-2 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60"
           >
             <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">基岩版管理</h2>
+            <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ $t('基岩版管理') }}</h2>
           </div>
 
           <div class="flex flex-col md:flex-row md:items-center justify-between py-4 gap-4">
             <div class="flex-1 md:pr-8">
-              <div class="text-sm font-bold text-[var(--td-text-color-primary)]">服务端自动更新</div>
+              <div class="text-sm font-bold text-[var(--td-text-color-primary)]">{{ $t('服务端自动更新') }}</div>
               <div class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 leading-relaxed">
-                全自动下载官方最新版并覆盖更新当前文件。<br />
-                强烈建议在更新前备份数据（如<code class="mx-1 px-1 bg-zinc-100 dark:bg-zinc-800 rounded">worlds</code
-                >目录）。
+                {{ $t('全自动下载官方最新版并覆盖更新当前文件。') }}<br />
+                {{ $t('强烈建议在更新前备份数据（如') }}<code class="mx-1 px-1 bg-zinc-100 dark:bg-zinc-800 rounded">worlds</code
+                >{{ $t('目录）。') }}
               </div>
             </div>
 
             <div class="flex items-center gap-4 shrink-0 w-full md:w-auto mt-2 md:mt-0">
               <t-button theme="primary" class="!rounded-lg shadow-sm" @click="handleOpenBedrockUpdater">
-                获取并自动更新
+                {{ $t('获取并自动更新') }}
               </t-button>
             </div>
           </div>
@@ -414,18 +415,18 @@ onMounted(async () => {
       <div class="mt-8">
         <div class="flex items-center gap-2 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60">
           <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">服务端导出</h2>
+          <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ $t('服务端导出') }}</h2>
         </div>
         <div class="flex flex-col md:flex-row md:items-center justify-between py-4 gap-4">
           <div class="flex-1 md:pr-8">
-            <div class="text-sm font-bold text-[var(--td-text-color-primary)]">导出为整合包</div>
+            <div class="text-sm font-bold text-[var(--td-text-color-primary)]">{{ $t('导出为整合包') }}</div>
             <div class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 leading-relaxed">
-              将当前服务端及其配置打包为整合包，导出后可以直接导入其他 MSLX 面板中使用。您可以自行选择是否包含运行后生成的缓存或数据文件夹。
+              {{ $t('将当前服务端及其配置打包为整合包，导出后可以直接导入其他 MSLX 面板中使用。您可以自行选择是否包含运行后生成的缓存或数据文件夹。') }}
             </div>
           </div>
           <div class="flex items-center gap-4 shrink-0 w-full md:w-auto mt-2 md:mt-0">
             <t-button theme="primary" class="!rounded-lg shadow-sm" @click="showExportDialog = true">
-              导出服务端包
+              {{ $t('导出服务端包') }}
             </t-button>
           </div>
         </div>
@@ -436,7 +437,7 @@ onMounted(async () => {
 
     <t-dialog
       v-model:visible="showCropDialog"
-      header="裁剪服务器图标 (64x64)"
+      :header="$t('裁剪服务器图标 (64x64)')"
       width="600px"
       :close-on-overlay-click="false"
       attach="body"
@@ -446,8 +447,8 @@ onMounted(async () => {
         <p
           class="text-xs text-[var(--td-text-color-secondary)] mb-5 text-center bg-[var(--td-bg-color-container)]/80 px-4 py-2.5 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60 shadow-sm backdrop-blur-md"
         >
-          请拖动和缩放亮色方框，选择需要截取的区域。生成后将自动转为
-          <b class="text-zinc-700 dark:text-zinc-300">64x64</b> 的标准尺寸。
+          {{ $t('请拖动和缩放亮色方框，选择需要截取的区域。生成后将自动转为') }}
+          <b class="text-zinc-700 dark:text-zinc-300">64x64</b> {{ $t('的标准尺寸。') }}
         </p>
 
         <div
@@ -498,27 +499,27 @@ onMounted(async () => {
 
     <t-dialog
       v-model:visible="showExportDialog"
-      header="导出服务端包配置"
+      :header="$t('导出服务端包配置')"
       width="450px"
       attach="body"
-      :confirm-btn="{ content: '开始导出', loading: isExporting }"
+      :confirm-btn="{ content: $t('开始导出'), loading: isExporting }"
       @confirm="handleExport"
     >
       <div class="flex flex-col gap-4 p-2">
         <p class="text-sm text-[var(--td-text-color-secondary)]">
-          请选择导出时需要包含的目录。未选中的目录将被排除在整合包之外，从而减小整合包体积。
+          {{ $t('请选择导出时需要包含的目录。未选中的目录将被排除在整合包之外，从而减小整合包体积。') }}
         </p>
         <div class="grid grid-cols-2 gap-4">
-          <t-checkbox v-model="exportOptions.world">包含世界地图 (world)</t-checkbox>
-          <t-checkbox v-model="exportOptions.plugins">包含插件 (plugins)</t-checkbox>
-          <t-checkbox v-model="exportOptions.mods">包含模组 (mods)</t-checkbox>
-          <t-checkbox v-model="exportOptions.config">包含配置文件 (config)</t-checkbox>
-          <t-checkbox v-model="exportOptions.logs">包含日志 (logs)</t-checkbox>
-          <t-checkbox v-model="exportOptions.crashReports">包含崩溃报告 (crash-reports)</t-checkbox>
-          <t-checkbox v-model="exportOptions.versions">包含核心版本库 (versions)</t-checkbox>
+          <t-checkbox v-model="exportOptions.world">{{ $t('包含世界地图 (world)') }}</t-checkbox>
+          <t-checkbox v-model="exportOptions.plugins">{{ $t('包含插件 (plugins)') }}</t-checkbox>
+          <t-checkbox v-model="exportOptions.mods">{{ $t('包含模组 (mods)') }}</t-checkbox>
+          <t-checkbox v-model="exportOptions.config">{{ $t('包含配置文件 (config)') }}</t-checkbox>
+          <t-checkbox v-model="exportOptions.logs">{{ $t('包含日志 (logs)') }}</t-checkbox>
+          <t-checkbox v-model="exportOptions.crashReports">{{ $t('包含崩溃报告 (crash-reports)') }}</t-checkbox>
+          <t-checkbox v-model="exportOptions.versions">{{ $t('包含核心版本库 (versions)') }}</t-checkbox>
         </div>
         <p class="text-[12px] text-amber-600 mt-2">
-          注意: 导出任务会在后台运行，生成后的压缩包会自动保存在该实例的 <code>mslx-packs</code> 目录中。
+          {{ $t('注意: 导出任务会在后台运行，生成后的压缩包会自动保存在该实例的') }} <code>mslx-packs</code> {{ $t('目录中。') }}
         </p>
       </div>
     </t-dialog>

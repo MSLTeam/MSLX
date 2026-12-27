@@ -81,7 +81,7 @@ public class CreateServerRequest : IValidatableObject
         if (!string.IsNullOrWhiteSpace(coreFileKey) && !string.IsNullOrWhiteSpace(coreUrl))
         {
             yield return new ValidationResult(
-                "冲突：'单核心文件上传 (coreFileKey)' 不能与 '远程下载 (coreUrl)' 同时使用。",
+                T("冲突：'单核心文件上传 (coreFileKey)' 不能与 '远程下载 (coreUrl)' 同时使用。"),
                 new[] { nameof(coreFileKey) }
             );
         }
@@ -90,7 +90,7 @@ public class CreateServerRequest : IValidatableObject
         if (!string.IsNullOrWhiteSpace(packageUrl) && !string.IsNullOrWhiteSpace(packageFileKey))
         {
             yield return new ValidationResult(
-                "冲突：'远程下载压缩包 (packageUrl)' 不能与 '本地上传压缩包 (packageFileKey)' 同时使用。请二选一。",
+                T("冲突：'远程下载压缩包 (packageUrl)' 不能与 '本地上传压缩包 (packageFileKey)' 同时使用。请二选一。"),
                 new[] { nameof(packageUrl), nameof(packageFileKey) }
             );
         }
@@ -101,7 +101,7 @@ public class CreateServerRequest : IValidatableObject
             if (!string.IsNullOrWhiteSpace(packageFileKey) || !string.IsNullOrWhiteSpace(packageUrl))
             {
                 yield return new ValidationResult(
-                    "冲突：'本机绝对路径 (packageLocalPath)' 不能与 '压缩包上传' 或 '远程下载' 同时使用。",
+                    T("冲突：'本机绝对路径 (packageLocalPath)' 不能与 '压缩包上传' 或 '远程下载' 同时使用。"),
                     new[] { nameof(packageLocalPath) }
                 );
             }

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { defineComponent, h, inject, onBeforeUnmount, onErrorCaptured, provide, shallowRef } from 'vue';
 import * as signalR from '@microsoft/signalr';
 import { request } from '@/utils/request';
@@ -15,12 +16,12 @@ export function createPluginNodeContext(nodeId = getPageNodeId(), pluginId = '')
   const hubs = new Set<signalR.HubConnection>();
   let disposed = false;
   const assertActive = () => {
-    if (disposed || owner !== account()) throw new Error('插件页面或登录状态已变化，请重新操作');
+    if (disposed || owner !== account()) throw new Error(t('插件页面或登录状态已变化，请重新操作'));
     getNodeTarget(nodeId);
   };
   const send = (config: any, options: any = {}) => {
     assertActive();
-    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(config.url || '')) throw new Error('节点上下文请求请使用相对 API 地址');
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(config.url || '')) throw new Error(t('节点上下文请求请使用相对 API 地址'));
     return request.request({ ...config, signal: config.signal || abort.signal }, {
       ...options,
       targetNodeId: options.targetNodeId || config.headers?.['x-node-id'] || (options.requestToSlaveNode === false ? 'local' : nodeId),
@@ -65,7 +66,7 @@ export function createPluginNodeContext(nodeId = getPageNodeId(), pluginId = '')
 
 export function usePluginNodeContext() {
   const supplied = inject<ReturnType<typeof createPluginNodeContext> | null>(contextKey, null);
-  if (!supplied) throw new Error('请在宿主插件组件内使用节点上下文');
+  if (!supplied) throw new Error(t('请在宿主插件组件内使用节点上下文'));
   return supplied;
 }
 

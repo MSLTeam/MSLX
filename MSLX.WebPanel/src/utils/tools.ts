@@ -1,3 +1,5 @@
+import { locale } from '@/i18n';
+
 export function generateRandomString(length: number): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let result = '';
@@ -13,7 +15,7 @@ export function generateRandomString(length: number): string {
 
 // 格式化时间戳
 export function formatTime(timestamp: number) {
-  return new Date(timestamp * 1000).toLocaleString();
+  return new Date(timestamp * 1000).toLocaleString(locale);
 }
 
 /**

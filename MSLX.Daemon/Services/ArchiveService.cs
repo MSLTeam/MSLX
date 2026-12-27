@@ -45,7 +45,7 @@ public class ArchiveService
         Func<string, bool>? isPathSafe = null)
     {
         if (!File.Exists(archiveFullPath))
-            throw new FileNotFoundException("压缩文件不存在", archiveFullPath);
+            throw new FileNotFoundException(T("压缩文件不存在"), archiveFullPath);
 
         if (!Directory.Exists(extractRootPath))
             Directory.CreateDirectory(extractRootPath);
@@ -56,11 +56,11 @@ public class ArchiveService
         // 解压根路径
         var normalizedExtractRoot = FileUtils.NormalizeDirectoryPath(extractRootPath);
 
-        string passPrompt = string.IsNullOrEmpty(password) ? "无密码" : "带密码";
+        string passPrompt = string.IsNullOrEmpty(password) ? T("无密码") : T("带密码");
         _logger.LogInformation("开始解压文件: {Archive} 到 {Destination}, 编码: {Encoding}, {PassPrompt}",
             archiveFullPath, extractRootPath, encoding.EncodingName, passPrompt);
 
-        onProgress?.Invoke(0, "正在分析归档结构...");
+        onProgress?.Invoke(0, T("正在分析归档结构..."));
 
         var readerOptions = new ReaderOptions
         {
@@ -105,7 +105,7 @@ public class ArchiveService
         }
         catch (Exception ex) when (IsPasswordRelatedException(ex, password))
         {
-            throw new InvalidOperationException("密码错误或当前文件已加密需要提供解压密码", ex);
+            throw new InvalidOperationException(T("密码错误或当前文件已加密需要提供解压密码"), ex);
         }
     }
 
@@ -174,7 +174,7 @@ public class ArchiveService
         bool hasEncrypted = entries.Any(e => !e.IsDirectory && e.IsEncrypted);
         if (hasEncrypted && string.IsNullOrWhiteSpace(readerOptions.Password))
         {
-            throw new InvalidOperationException("当前压缩包已加密，请提供解压密码");
+            throw new InvalidOperationException(T("当前压缩包已加密，请提供解压密码"));
         }
         int total = entries.Count;
         int current = 0;
@@ -191,7 +191,7 @@ public class ArchiveService
                 if (percent != lastReportedPercent)
                 {
                     lastReportedPercent = percent;
-                    onProgress?.Invoke(percent, $"正在解压: {entry.Key}");
+                    onProgress?.Invoke(percent, T("正在解压: {0}", entry.Key));
                 }
             }
 
@@ -246,7 +246,7 @@ public class ArchiveService
             count++;
             if (count % 5 == 0)
             {
-                onProgress?.Invoke(-1, $"正在解压: {entry.Key}");
+                onProgress?.Invoke(-1, T("正在解压: {0}", entry.Key));
             }
 
             if (!FileUtils.TryResolveExtractPath(normalizedExtractRoot, entry.Key, isPathSafe, out string destinationPath, out var failureReason))
@@ -305,7 +305,7 @@ public class ArchiveService
                 if (percent != lastReportedPercent)
                 {
                     lastReportedPercent = percent;
-                    onProgress?.Invoke(percent, $"正在解压: {entry.Name}");
+                    onProgress?.Invoke(percent, T("正在解压: {0}", entry.Name));
                 }
             }
 
@@ -360,7 +360,7 @@ public class ArchiveService
         Action<int, string>? onProgress = null)
     {
         if (filesToCompress == null || filesToCompress.Count == 0)
-            throw new ArgumentException("没有可压缩的文件列表", nameof(filesToCompress));
+            throw new ArgumentException(T("没有可压缩的文件列表"), nameof(filesToCompress));
 
         string? targetDir = Path.GetDirectoryName(targetFilePath);
         if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
@@ -378,7 +378,7 @@ public class ArchiveService
                             lowerTarget.EndsWith(".tar.xz") || lowerTarget.EndsWith(".txz") ||
                             lowerTarget.EndsWith(".tar")))
         {
-            throw new NotSupportedException("tar 类打包格式在标准中不支持原生密码保护，请选用 .zip 或 .7z 格式进行加密。");
+            throw new NotSupportedException(T("tar 类打包格式在标准中不支持原生密码保护，请选用 .zip 或 .7z 格式进行加密。"));
         }
 
         if (lowerTarget.EndsWith(".7z"))
@@ -440,7 +440,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, $"正在压缩: {entryName}");
+                onProgress?.Invoke(percent, T("正在压缩: {0}", entryName));
             }
 
             archive.CreateEntryFromFile(sourcePath, entryName, CompressionLevel.Optimal);
@@ -475,7 +475,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, $"正在加密压缩: {entryName}");
+                onProgress?.Invoke(percent, T("正在加密压缩: {0}", entryName));
             }
 
             var entry = new ZipEntry(entryName)
@@ -517,7 +517,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, $"正在打包: {entryName}");
+                onProgress?.Invoke(percent, T("正在打包: {0}", entryName));
             }
 
             await using var entrySource = File.OpenRead(sourcePath);
@@ -547,7 +547,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, $"正在压缩: {entryName}");
+                onProgress?.Invoke(percent, T("正在压缩: {0}", entryName));
             }
 
             await using var entrySource = File.OpenRead(sourcePath);
@@ -577,7 +577,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, $"正在压缩: {entryName}");
+                onProgress?.Invoke(percent, T("正在压缩: {0}", entryName));
             }
 
             await using var entrySource = File.OpenRead(sourcePath);
@@ -596,10 +596,10 @@ public class ArchiveService
         if (string.IsNullOrEmpty(sevenZipExe))
         {
             throw new NotSupportedException(
-                "当前环境未安装 7z 命令行工具（7z/7za/7zz），无法创建 .7z 格式。推荐选择 .zip 或 .tar.gz 格式进行压缩。");
+                T("当前环境未安装 7z 命令行工具（7z/7za/7zz），无法创建 .7z 格式。推荐选择 .zip 或 .tar.gz 格式进行压缩。"));
         }
 
-        onProgress?.Invoke(10, "正在调用 7z 引擎压缩...");
+        onProgress?.Invoke(10, T("正在调用 7z 引擎压缩..."));
 
         // 收集所有需要压缩的源文件路径，写入列表文件以防命令行参数溢出
         string listFile = Path.Combine(Path.GetTempPath(), $"7z_{Guid.NewGuid():N}.txt");
@@ -621,7 +621,7 @@ public class ArchiveService
             var result = await cmd.ExecuteAsync(ct);
             if (result.ExitCode != 0)
             {
-                throw new Exception($"7z 压缩进程退出代码异常: {result.ExitCode}");
+                throw new Exception(T("7z 压缩进程退出代码异常: {0}", result.ExitCode));
             }
         }
         finally

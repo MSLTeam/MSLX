@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { blake3 } from '@noble/hashes/blake3.js';
 import { computeChunkCrc32cLocal, computeFileBlake3Local, toHex } from './uploadHash';
 
@@ -35,7 +36,7 @@ const UPLOAD_RESUME_TTL_MS = 2 * 60 * 60 * 1000;
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) {
-      reject(new Error('当前浏览器不支持 IndexedDB'));
+      reject(new Error(t('当前浏览器不支持 IndexedDB')));
       return;
     }
 
@@ -49,7 +50,7 @@ function openDatabase(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('打开上传恢复存储失败'));
+    request.onerror = () => reject(request.error || new Error(t('打开上传恢复存储失败')));
   });
 }
 
@@ -63,8 +64,8 @@ async function withStore<T>(
     const store = transaction.objectStore(STORE_NAME);
     action(store, resolve, reject);
     transaction.oncomplete = () => database.close();
-    transaction.onerror = () => reject(transaction.error || new Error('访问上传恢复存储失败'));
-    transaction.onabort = () => reject(transaction.error || new Error('上传恢复存储事务已取消'));
+    transaction.onerror = () => reject(transaction.error || new Error(t('访问上传恢复存储失败')));
+    transaction.onabort = () => reject(transaction.error || new Error(t('上传恢复存储事务已取消')));
   });
 }
 
@@ -72,7 +73,7 @@ export async function saveUploadResumeRecord(record: UploadResumeRecord): Promis
   await withStore<void>('readwrite', (store, resolve, reject) => {
     const request = store.put(record);
     request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error || new Error('保存上传恢复记录失败'));
+    request.onerror = () => reject(request.error || new Error(t('保存上传恢复记录失败')));
   });
 }
 
@@ -91,7 +92,7 @@ export async function getUploadResumeRecords(nodeId: string): Promise<UploadResu
       }
       resolve(records);
     };
-    request.onerror = () => reject(request.error || new Error('读取上传恢复记录失败'));
+    request.onerror = () => reject(request.error || new Error(t('读取上传恢复记录失败')));
   });
 }
 
@@ -99,7 +100,7 @@ export async function deleteUploadResumeRecord(key: string): Promise<void> {
   await withStore<void>('readwrite', (store, resolve, reject) => {
     const request = store.delete(key);
     request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error || new Error('删除上传恢复记录失败'));
+    request.onerror = () => reject(request.error || new Error(t('删除上传恢复记录失败')));
   });
 }
 
@@ -144,6 +145,25 @@ const crcQueue: CrcTask[] = [];
 const crcWorkerSlots: CrcWorkerSlot[] = [];
 let nextCrcTaskId = 0;
 
+// Worker 无法读取页面选中的语言，交由主线程翻译。
+function workerError(code: string) {
+  switch (code) {
+    case 'missing_chunk': return new Error(t('缺少待计算的分片'));
+    case 'missing_file': return new Error(t('缺少待计算的文件'));
+    case 'hash_failed': return new Error(t('计算文件校验值失败'));
+    default: return new Error(code);
+  }
+}
+
+async function localHashResult(result: Promise<string>, signal?: AbortSignal) {
+  try {
+    return await result;
+  } catch (error) {
+    if (signal?.aborted) throw new Error(t('已取消'));
+    throw error;
+  }
+}
+
 function settleCrcTask(task: CrcTask, error?: unknown, result?: string, discardWorker = false) {
   if (task.settled) return;
   task.settled = true;
@@ -186,12 +206,12 @@ function runCrcQueue() {
           const activeTask = currentSlot.task;
           if (currentSlot.worker !== worker || !activeTask || event.data.taskId !== activeTask.id) return;
           if (typeof event.data.crc32c === 'string') settleCrcTask(activeTask, undefined, event.data.crc32c);
-          else if (event.data.error) settleCrcTask(activeTask, new Error(event.data.error));
+          else if (event.data.error) settleCrcTask(activeTask, workerError(event.data.error));
         };
         const fail = () => {
           if (currentSlot.worker !== worker) return;
           if (currentSlot.task) {
-            settleCrcTask(currentSlot.task, new Error('计算分片 CRC32C 的 Worker 通信失败'), undefined, true);
+            settleCrcTask(currentSlot.task, new Error(t('计算分片 CRC32C 的 Worker 通信失败')), undefined, true);
           } else {
             worker.terminate();
             currentSlot.worker = undefined;
@@ -213,7 +233,7 @@ function computeChunkCrc32cWithWorker(chunk: Blob, signal?: AbortSignal): Promis
       id: ++nextCrcTaskId,
       chunk,
       signal,
-      abort: () => settleCrcTask(task, new Error('已取消'), undefined, true),
+      abort: () => settleCrcTask(task, new Error(t('已取消')), undefined, true),
       resolve,
       reject,
       settled: false,
@@ -232,16 +252,16 @@ function computeChunkCrc32cWithWorker(chunk: Blob, signal?: AbortSignal): Promis
  * 在 Worker 中计算单个上传分片的 CRC32C，避免大分片校验占用主线程。
  */
 export async function computeChunkCrc32c(chunk: Blob, options: ChunkCrc32cOptions = {}): Promise<string> {
-  if (options.signal?.aborted) throw new Error('已取消');
+  if (options.signal?.aborted) throw new Error(t('已取消'));
   if (options.useWorker !== false && typeof Worker !== 'undefined') {
     try {
       return await computeChunkCrc32cWithWorker(chunk, options.signal);
     } catch (error) {
-      if (options.signal?.aborted || (error as any)?.message === '已取消') throw error;
+      if (options.signal?.aborted) throw error;
       // Worker 创建或加载失败时保留兼容回退，避免不支持模块 Worker 的浏览器无法上传。
     }
   }
-  return computeChunkCrc32cLocal(chunk, options.signal);
+  return localHashResult(computeChunkCrc32cLocal(chunk, options.signal), options.signal);
 }
 
 /**
@@ -263,7 +283,7 @@ function computeFileBlake3WithWorker(file: File, options: FileBlake3Options): Pr
     try {
       worker = new Worker(new URL('./blake3Worker.ts', import.meta.url), { type: 'module' });
     } catch {
-      computeFileBlake3Local(file, options.signal, options.onProgress).then(resolve, reject);
+      localHashResult(computeFileBlake3Local(file, options.signal, options.onProgress), options.signal).then(resolve, reject);
       return;
     }
 
@@ -273,7 +293,7 @@ function computeFileBlake3WithWorker(file: File, options: FileBlake3Options): Pr
     };
     const abort = () => {
       cleanup();
-      reject(new Error('已取消'));
+      reject(new Error(t('已取消')));
     };
 
     worker.onmessage = (event: MessageEvent<{ blake3?: string; progress?: number; error?: string }>) => {
@@ -283,12 +303,12 @@ function computeFileBlake3WithWorker(file: File, options: FileBlake3Options): Pr
         resolve(event.data.blake3);
       } else if (event.data.error) {
         cleanup();
-        reject(new Error(event.data.error));
+        reject(workerError(event.data.error));
       }
     };
     worker.onerror = (event) => {
       cleanup();
-      reject(new Error(event.message || '计算文件校验值失败'));
+      reject(new Error(event.message || t('计算文件校验值失败')));
     };
     options.signal?.addEventListener('abort', abort, { once: true });
     if (options.signal?.aborted) {
@@ -300,9 +320,9 @@ function computeFileBlake3WithWorker(file: File, options: FileBlake3Options): Pr
 }
 
 export function computeFileBlake3WithOptions(file: File, options: FileBlake3Options = {}): Promise<string> {
-  if (options.signal?.aborted) return Promise.reject(new Error('已取消'));
+  if (options.signal?.aborted) return Promise.reject(new Error(t('已取消')));
   if (options.useWorker !== false && typeof Worker !== 'undefined') {
     return computeFileBlake3WithWorker(file, options);
   }
-  return computeFileBlake3Local(file, options.signal, options.onProgress);
+  return localHashResult(computeFileBlake3Local(file, options.signal, options.onProgress), options.signal);
 }

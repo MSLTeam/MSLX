@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const ts = require('typescript');
 const vue = require('vue');
 function load(relative, mocks) {
+  mocks = { '@/i18n': require('./load-i18n.cjs')(), ...mocks };
   const exports = {};
   const output = ts.transpileModule(fs.readFileSync(require.resolve('../src/' + relative + '.ts'), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },

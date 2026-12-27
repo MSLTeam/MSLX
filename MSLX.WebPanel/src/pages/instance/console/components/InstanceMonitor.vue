@@ -168,7 +168,7 @@ onUnmounted(async () => {
     <div class="flex justify-between items-center text-xs text-[var(--td-text-color-secondary)] pb-2 border-b border-dashed border-zinc-200 dark:border-zinc-700/60">
       <span class="flex items-center gap-1.5">
         <wifi-icon :class="hubStore.isConnected ? 'text-emerald-500' : 'text-zinc-400 dark:text-zinc-600'" />
-        {{ hubStore.isConnected ? '连接正常' : '正在连接数据流...' }}
+        {{ hubStore.isConnected ? $t('连接正常') : $t('正在连接数据流...') }}
       </span>
       <div
         class="w-1.5 h-1.5 rounded-full transition-all duration-300"
@@ -181,7 +181,7 @@ onUnmounted(async () => {
       <div class="flex flex-col gap-2">
         <div class="flex justify-between items-center">
           <div class="flex items-center gap-1.5 text-xs text-[var(--td-text-color-secondary)]">
-            <dashboard-icon size="14px" /> CPU 使用率
+            <dashboard-icon size="14px" /> {{ $t('CPU 使用率') }}
           </div>
           <div class="font-mono font-medium text-xs text-[var(--td-text-color-primary)]">
             {{ hubStore.stats.cpu.toFixed(1) }} %
@@ -193,7 +193,7 @@ onUnmounted(async () => {
       <div class="flex flex-col gap-2">
         <div class="flex justify-between items-center">
           <div class="flex items-center gap-1.5 text-xs text-[var(--td-text-color-secondary)]">
-            <chart-line-data-icon size="14px" /> 内存使用
+            <chart-line-data-icon size="14px" /> {{ $t('内存使用') }}
           </div>
           <div class="font-mono font-medium text-xs text-[var(--td-text-color-primary)] flex items-center gap-1">
             {{ formattedMemory }}

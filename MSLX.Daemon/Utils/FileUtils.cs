@@ -34,7 +34,7 @@ public class FileUtils
                 nameof(HashAlgorithmName.SHA1) => SHA1.Create(),
                 nameof(HashAlgorithmName.SHA256) => SHA256.Create(),
                 nameof(HashAlgorithmName.SHA512) => SHA512.Create(),
-                _ => throw new CryptographicException($"不支持的哈希算法: {algorithm.Name}")
+                _ => throw new CryptographicException(T("不支持的哈希算法: {0}", algorithm.Name))
             };
             await using var stream = File.OpenRead(filePath);
             byte[] hashBytes = await hash.ComputeHashAsync(stream);
@@ -52,7 +52,7 @@ public class FileUtils
     {
         if (string.IsNullOrEmpty(rootBase) || !Directory.Exists(rootBase))
         {
-            return (false, string.Empty, "服务端根目录未配置或不存在");
+            return (false, string.Empty, T("服务端根目录未配置或不存在"));
         }
 
         try
@@ -71,14 +71,14 @@ public class FileUtils
             if (!targetPath.Equals(rootPath, comparison) &&
                 !targetPath.StartsWith(rootPrefix, comparison))
             {
-                return (false, string.Empty, "禁止访问实例目录以外的资源");
+                return (false, string.Empty, T("禁止访问实例目录以外的资源"));
             }
 
             return (true, targetPath, string.Empty);
         }
         catch (Exception ex)
         {
-            return (false, string.Empty, $"路径解析错误: {ex.Message}");
+            return (false, string.Empty, T("路径解析错误: {0}", ex.Message));
         }
     }
 
@@ -211,7 +211,7 @@ public class FileUtils
     {
         if (!OperatingSystem.IsWindows())
         {
-            throw new PlatformNotSupportedException("回收站功能仅支持 Windows 系统");
+            throw new PlatformNotSupportedException(T("回收站功能仅支持 Windows 系统"));
         }
 
         // 使用 FileSystem.DeleteDirectory 并设置 RecycleOption.SendToRecycleBin
@@ -244,7 +244,7 @@ public class ServerPropertiesLoader : DynamicObject
 
         if (!File.Exists(filePath))
         {
-            throw new FileNotFoundException("配置文件未找到", filePath);
+            throw new FileNotFoundException(T("配置文件未找到"), filePath);
         }
 
         // 读取所有行
@@ -299,19 +299,18 @@ public class ServerPropertiesLoader : DynamicObject
             return true;
         }
 
-        // 不知道哇
-        result = "未知";
+        result = null;
         return true;
     }
 
     /// <summary>
     /// 提供索引器访问方式：config["server-port"]
     /// </summary>
-    public string this[string key]
+    public string? this[string key]
     {
         get
         {
-            return _properties.TryGetValue(key, out var val) ? val : "未知";
+            return _properties.GetValueOrDefault(key);
         }
     }
 }

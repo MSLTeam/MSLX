@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, t } from '@/i18n';
 import { reactive, ref, watch } from 'vue';
 import { MessagePlugin, DialogPlugin } from 'tdesign-vue-next';
 import {
@@ -66,7 +67,7 @@ const initData = async () => {
       avatarMode.value = 'custom';
     }
   } catch (e: any) {
-    MessagePlugin.error(e.message || '用户加载失败');
+    MessagePlugin.error(e.message || t('用户加载失败'));
   } finally {
     loading.value = false;
   }
@@ -88,24 +89,24 @@ const handleModeChange = (val: any) => {
 const copyApiKey = () => {
   if (!userInfo.apiKey) return;
   navigator.clipboard.writeText(userInfo.apiKey).then(() => {
-    MessagePlugin.success('API Key 已复制');
+    MessagePlugin.success(t('API Key 已复制'));
   });
 };
 
 const resetApiKey = () => {
   const confirmDia = DialogPlugin.confirm({
-    header: '重置 API 密钥',
+    header: t('重置 API 密钥'),
     theme: 'warning',
-    body: '重置后，所有使用旧 Key 的外部工具将立即失效，确定要继续吗？',
+    body: t('重置后，所有使用旧 Key 的外部工具将立即失效，确定要继续吗？'),
     onConfirm: async () => {
       try {
         confirmDia.hide();
         await updateSelfInfo({ resetApiKey: true });
-        MessagePlugin.success('API Key 重置成功');
+        MessagePlugin.success(t('API Key 重置成功'));
         const newData = await getSelfInfo();
         userInfo.apiKey = newData.apiKey;
       } catch (e: any) {
-        MessagePlugin.error(e.message || '重置失败');
+        MessagePlugin.error(e.message || t('重置失败'));
       }
     },
   });
@@ -113,20 +114,20 @@ const resetApiKey = () => {
 
 const onUserSubmit = async () => {
   if (userInfo.id === 'system-admin') {
-    MessagePlugin.warning('系统级APIKey账户无法修改用户信息');
+    MessagePlugin.warning(t('系统级APIKey账户无法修改用户信息'));
     return;
   }
   if (securityState.changePassword) {
     if (!securityState.oldPassword) {
-      MessagePlugin.warning('请输入旧密码');
+      MessagePlugin.warning(t('请输入旧密码'));
       return;
     }
     if (!securityState.newPassword) {
-      MessagePlugin.warning('请输入新密码');
+      MessagePlugin.warning(t('请输入新密码'));
       return;
     }
     if (securityState.newPassword !== securityState.confirmPassword) {
-      MessagePlugin.error('两次输入的密码不一致');
+      MessagePlugin.error(t('两次输入的密码不一致'));
       return;
     }
   }
@@ -153,13 +154,13 @@ const onUserSubmit = async () => {
     securityState.confirmPassword = '';
     originalUsername.value = userInfo.username;
 
-    MessagePlugin.success('个人信息保存成功');
+    MessagePlugin.success(t('个人信息保存成功'));
 
     if (isUsernameChanged || isPasswordChanged) {
       DialogPlugin.alert({
-        header: '重新登录',
-        body: '账号或密码已变更，请重新登录以生效。',
-        confirmBtn: '去登录',
+        header: t('重新登录'),
+        body: t('账号或密码已变更，请重新登录以生效。'),
+        confirmBtn: t('去登录'),
         onConfirm: async () => {
           await userStore.logout();
           window.location.reload();
@@ -197,30 +198,30 @@ const handleBindMSL = async () => {
     if (res && res.url) {
       window.location.href = res.url;
     } else {
-      MessagePlugin.error(res.message || '获取绑定地址失败');
+      MessagePlugin.error(res.message || t('获取绑定地址失败'));
       bindLoading.value = false;
     }
   } catch (e: any) {
-    MessagePlugin.error(e.message || '请求失败');
+    MessagePlugin.error(e.message || t('请求失败'));
     bindLoading.value = false;
   }
 };
 
 const handleUnbindMSL = () => {
   const confirmDia = DialogPlugin.confirm({
-    header: '解除绑定',
+    header: t('解除绑定'),
     theme: 'warning',
-    body: '确定要解除与 MSL 账户的绑定吗？解绑后您将无法使用 MSL 账户快捷登录。',
+    body: t('确定要解除与 MSL 账户的绑定吗？解绑后您将无法使用 MSL 账户快捷登录。'),
     onConfirm: async () => {
       try {
         confirmDia.hide();
         await request.post({
           url: '/api/auth/oauth/unbind',
         });
-        MessagePlugin.success('解绑成功');
+        MessagePlugin.success(t('解绑成功'));
         await initData();
       } catch (e: any) {
-        MessagePlugin.error(e.message || '解绑失败');
+        MessagePlugin.error(e.message || t('解绑失败'));
       }
     },
   });
@@ -280,26 +281,26 @@ const handleAvatarClick = () => {
               v-if="userInfo.id !== 'system-admin'"
               class="text-2xl font-extrabold tracking-tight text-[var(--td-text-color-primary)] m-0 leading-none"
             >
-              {{ userInfo.name || '未设置昵称' }}
+              {{ userInfo.name || $t('未设置昵称') }}
             </h1>
 
             <h1
               v-if="userInfo.id === 'system-admin'"
               class="text-2xl font-extrabold tracking-tight text-[var(--td-text-color-primary)] m-0 leading-none"
             >
-              {{ userInfo.name || '未设置昵称' }} (全局管理员APIKey账户)
+              {{ $t('{0} (全局管理员APIKey账户)', [userInfo.name || $t('未设置昵称')]) }}
             </h1>
             <span
               v-if="userInfo.role === 'admin'"
               class="inline-flex items-center px-2.5 py-1 rounded-md bg-[var(--color-success)]/10 text-[var(--color-success)] font-extrabold text-[11px] tracking-wider uppercase border border-[var(--color-success)]/20 shadow-sm"
             >
-              管理员
+              {{ $t('管理员') }}
             </span>
             <span
               v-else
               class="inline-flex items-center px-2.5 py-1 rounded-md bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-extrabold text-[11px] tracking-wider uppercase border border-[var(--color-primary)]/20 shadow-sm"
             >
-              普通用户
+              {{ $t('普通用户') }}
             </span>
           </div>
 
@@ -315,7 +316,7 @@ const handleAvatarClick = () => {
               class="flex items-center gap-1.5 text-xs text-[var(--td-text-color-secondary)] font-medium"
             >
               <time-icon class="opacity-70 text-[var(--color-primary)]" size="14px" />
-              上次登录: <span class="font-mono">{{ new Date(userInfo.lastLoginTime).toLocaleString() }}</span>
+              {{ $t('上次登录:') }} <span class="font-mono">{{ new Date(userInfo.lastLoginTime).toLocaleString(locale) }}</span>
             </div>
           </div>
         </div>
@@ -323,48 +324,48 @@ const handleAvatarClick = () => {
 
       <div class="p-5 sm:p-6 sm:px-8 pt-6">
         <t-form ref="userForm" :data="userInfo" :label-width="120" label-align="left" @submit="onUserSubmit">
-          <t-form-item label="头像设置">
+          <t-form-item :label="$t('头像设置')">
             <div class="flex flex-col items-start gap-3 w-full">
               <t-radio-group v-model="avatarMode" variant="default-filled" @change="handleModeChange">
-                <t-radio-button value="qq"><logo-qq-icon class="opacity-80" /> QQ头像</t-radio-button>
-                <t-radio-button value="custom"><link-icon class="opacity-80" /> 链接</t-radio-button>
+                <t-radio-button value="qq"><logo-qq-icon class="opacity-80" /> {{ $t('QQ头像') }}</t-radio-button>
+                <t-radio-button value="custom"><link-icon class="opacity-80" /> {{ $t('链接') }}</t-radio-button>
               </t-radio-group>
 
               <div class="w-full">
                 <t-input
                   v-if="avatarMode === 'qq'"
                   v-model="qqNumber"
-                  placeholder="输入 QQ 号自动获取头像"
+                  :placeholder="$t('输入 QQ 号自动获取头像')"
                   type="number"
                 >
                   <template #prefix-icon><user-icon class="opacity-60 text-zinc-400" /></template>
                 </t-input>
-                <t-input v-else v-model="userInfo.avatar" placeholder="请输入图片 URL 链接">
+                <t-input v-else v-model="userInfo.avatar" :placeholder="$t('请输入图片 URL 链接')">
                   <template #prefix-icon><image-icon class="opacity-60 text-zinc-400" /></template>
                 </t-input>
               </div>
             </div>
           </t-form-item>
 
-          <t-form-item label="用户昵称" name="name">
-            <t-input v-model="userInfo.name" placeholder="设置前台显示的名称" />
+          <t-form-item :label="$t('用户昵称')" name="name">
+            <t-input v-model="userInfo.name" :placeholder="$t('设置前台显示的名称')" />
           </t-form-item>
 
-          <t-form-item label="登录账号" name="username">
-            <t-input v-model="userInfo.username" placeholder="登录唯一标识" />
+          <t-form-item :label="$t('登录账号')" name="username">
+            <t-input v-model="userInfo.username" :placeholder="$t('登录唯一标识')" />
           </t-form-item>
 
           <t-form-item label="API Key">
             <template #help>
               <span class="text-[11px] font-medium text-[var(--td-text-color-secondary)] mt-1 inline-block"
-                >用于 MSLX 桌面版或第三方工具连接的凭证，请妥善保管。API文档请点击上方蓝色图标前往查看。</span
+                >{{ $t('用于 MSLX 桌面版或第三方工具连接的凭证，请妥善保管。API文档请点击上方蓝色图标前往查看。') }}</span
               >
             </template>
             <t-input
               :value="userInfo.apiKey"
               :type="showApiKey ? 'text' : 'password'"
               readonly
-              placeholder="点击重置生成全新 Key"
+              :placeholder="$t('点击重置生成全新 Key')"
               class="!font-mono !bg-zinc-50/50 dark:!bg-zinc-900/30"
             >
               <template #suffix>
@@ -373,7 +374,7 @@ const handleAvatarClick = () => {
                     variant="text"
                     size="small"
                     class="hover:!bg-[var(--color-primary)]/10 hover:!text-[var(--color-primary)] !h-auto !w-auto !p-1.5 !rounded-md"
-                    title="复制"
+                    :title="$t('复制')"
                     @click="copyApiKey"
                   >
                     <t-icon name="file-copy" />
@@ -383,7 +384,7 @@ const handleAvatarClick = () => {
                     theme="primary"
                     size="small"
                     class="hover:!bg-[var(--color-primary)]/10 hover:!text-[var(--color-primary)] !h-auto !w-auto !p-1.5 !rounded-md"
-                    title="MSLX 守护进程 API文档"
+                    :title="$t('MSLX 守护进程 API文档')"
                     @click="changeUrl('https://apidoc-mslx.mslmc.cn')"
                   >
                     <document-location-icon />
@@ -394,7 +395,7 @@ const handleAvatarClick = () => {
                     theme="danger"
                     size="small"
                     class="hover:!bg-red-500/10 hover:!text-red-500 !h-auto !w-auto !p-1.5 !rounded-md"
-                    title="重置 Key"
+                    :title="$t('重置 Key')"
                     @click="resetApiKey"
                   >
                     <refresh-icon />
@@ -407,10 +408,10 @@ const handleAvatarClick = () => {
           <template v-if="!isInternalNetwork()">
             <div class="h-px bg-dashed border-t border-dashed border-zinc-200/70 dark:border-zinc-700/60 my-6"></div>
 
-            <t-form-item label="MSL 账户绑定">
+            <t-form-item :label="$t('MSL 账户绑定')">
               <template #help>
                 <span class="text-[11px] font-medium text-[var(--td-text-color-secondary)] mt-1.5 inline-block"
-                  >绑定后可使用 MSL 账户一键快捷登录本控制台。</span
+                  >{{ $t('绑定后可使用 MSL 账户一键快捷登录本控制台。') }}</span
                 >
               </template>
 
@@ -419,7 +420,7 @@ const handleAvatarClick = () => {
                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-success)]/10 text-[var(--color-success)] font-bold text-xs border border-[var(--color-success)]/20 shadow-sm"
                 >
                   <check-circle-icon size="15px" />
-                  已绑定 <span class="font-mono ml-1 opacity-80">(UID: {{ userInfo.openMSLID }})</span>
+                  {{ $t('已绑定') }} <span class="font-mono ml-1 opacity-80">(UID: {{ userInfo.openMSLID }})</span>
                 </span>
                 <t-button
                   theme="danger"
@@ -428,7 +429,7 @@ const handleAvatarClick = () => {
                   class="hover:!bg-red-500/10"
                   @click="handleUnbindMSL"
                 >
-                  解除绑定
+                  {{ $t('解除绑定') }}
                 </t-button>
               </div>
 
@@ -441,7 +442,7 @@ const handleAvatarClick = () => {
                   @click="handleBindMSL"
                 >
                   <template #icon><link-icon /></template>
-                  绑定 MSL 账户
+                  {{ $t('绑定 MSL 账户') }}
                 </t-button>
               </div>
             </t-form-item>
@@ -449,7 +450,7 @@ const handleAvatarClick = () => {
 
           <div class="h-px bg-dashed border-t border-dashed border-zinc-200/70 dark:border-zinc-700/60 my-6"></div>
 
-          <t-form-item label="修改密码">
+          <t-form-item :label="$t('修改密码')">
             <t-switch v-model="securityState.changePassword" />
           </t-form-item>
 
@@ -457,20 +458,20 @@ const handleAvatarClick = () => {
             v-if="securityState.changePassword"
             class="bg-zinc-50/50 dark:bg-zinc-800/30 p-4 rounded-xl border border-[var(--td-component-border)] mt-4 w-full"
           >
-            <t-form-item label="旧密码" required-mark label-width="80">
-              <t-input v-model="securityState.oldPassword" type="password" placeholder="请输入旧密码">
+            <t-form-item :label="$t('旧密码')" required-mark label-width="80">
+              <t-input v-model="securityState.oldPassword" type="password" :placeholder="$t('请输入旧密码')">
                 <template #prefix-icon><lock-on-icon class="opacity-60 text-zinc-400" /></template>
               </t-input>
             </t-form-item>
 
-            <t-form-item label="新密码" required-mark label-width="80" class="mt-4">
-              <t-input v-model="securityState.newPassword" type="password" placeholder="请输入新密码">
+            <t-form-item :label="$t('新密码')" required-mark label-width="80" class="mt-4">
+              <t-input v-model="securityState.newPassword" type="password" :placeholder="$t('请输入新密码')">
                 <template #prefix-icon><lock-on-icon class="opacity-60 text-zinc-400" /></template>
               </t-input>
             </t-form-item>
 
-            <t-form-item label="确认密码" required-mark label-width="80" class="!mb-0 mt-4">
-              <t-input v-model="securityState.confirmPassword" type="password" placeholder="请再次输入新密码确认">
+            <t-form-item :label="$t('确认密码')" required-mark label-width="80" class="!mb-0 mt-4">
+              <t-input v-model="securityState.confirmPassword" type="password" :placeholder="$t('请再次输入新密码确认')">
                 <template #prefix-icon><check-circle-icon class="opacity-60 text-zinc-400" /></template>
               </t-input>
             </t-form-item>
@@ -483,7 +484,7 @@ const handleAvatarClick = () => {
               :loading="submitLoading"
               class="!h-10 !w-full sm:!w-auto sm:!px-10 !font-bold tracking-widest !rounded-xl shadow-md shadow-[var(--color-primary-light)]/40 hover:shadow-[var(--color-primary-light)]/60 transition-shadow"
             >
-              保存个人资料
+              {{ $t('保存个人资料') }}
             </t-button>
           </div>
         </t-form>

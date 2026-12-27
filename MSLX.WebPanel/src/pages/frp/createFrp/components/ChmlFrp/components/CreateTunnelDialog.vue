@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { generateRandomString } from '@/utils/tools';
@@ -30,8 +31,8 @@ const groupedNodes = computed(() => {
 
   nodes.value.forEach((node) => {
     let groupLabel = node.nodegroup;
-    if (groupLabel === 'vip') groupLabel = 'VIP 节点';
-    else if (groupLabel === 'user') groupLabel = '普通节点';
+    if (groupLabel === 'vip') groupLabel = t('VIP 节点');
+    else if (groupLabel === 'user') groupLabel = t('普通节点');
 
     if (!groupsMap.has(node.nodegroup)) {
       groupsMap.set(node.nodegroup, { label: groupLabel, value: node.nodegroup, children: [] });
@@ -60,8 +61,8 @@ const fetchNodes = async () => {
       }
     }
   } catch (e: any) {
-    const errorMsg = e.response?.data?.msg || e.msg || e.message || '未知错误';
-    MessagePlugin.error('加载节点失败: ' + errorMsg);
+    const errorMsg = e.response?.data?.msg || e.msg || e.message || t('未知错误');
+    MessagePlugin.error(t('加载节点失败: {0}', [errorMsg]));
   } finally {
     loading.value = false;
   }
@@ -83,11 +84,11 @@ watch(
 
 const handleConfirm = async () => {
   if (!form.nodeName) {
-    MessagePlugin.warning('请选择一个节点');
+    MessagePlugin.warning(t('请选择一个节点'));
     return;
   }
   if (!form.tunnelname || !form.localip || !form.localport) {
-    MessagePlugin.warning('请填写完整的映射配置');
+    MessagePlugin.warning(t('请填写完整的映射配置'));
     return;
   }
 
@@ -108,15 +109,15 @@ const handleConfirm = async () => {
     });
 
     if (res && res.code && res.code !== 200) {
-      throw new Error(res.msg || '指定的端口不合法或发生未知错误');
+      throw new Error(res.msg || t('指定的端口不合法或发生未知错误'));
     }
 
-    MessagePlugin.success(`隧道 ${form.tunnelname} 创建成功！`);
+    MessagePlugin.success(t('隧道 {0} 创建成功！', [form.tunnelname]));
     emit('success');
     emit('update:visible', false);
   } catch (e: any) {
-    const errorMsg = e.message || e.response?.data?.msg || e.msg || '请检查配置或节点状态';
-    MessagePlugin.error(`创建失败: ${errorMsg}`);
+    const errorMsg = e.message || e.response?.data?.msg || e.msg || t('请检查配置或节点状态');
+    MessagePlugin.error(t('创建失败: {0}', [errorMsg]));
   } finally {
     submitting.value = false;
   }
@@ -131,9 +132,9 @@ onMounted(() => {
   <t-dialog
     attach="body"
     :visible="visible"
-    header="新建 ChmlFrp 隧道"
+    :header="$t('新建 ChmlFrp 隧道')"
     width="580px"
-    :confirm-btn="{ content: '提交创建', loading: submitting }"
+    :confirm-btn="{ content: $t('提交创建'), loading: submitting }"
     @confirm="handleConfirm"
     @close="emit('update:visible', false)"
   >
@@ -144,10 +145,10 @@ onMounted(() => {
         :label-width="100"
         class="pt-2.5 overflow-x-hidden [&_.t-form__item]:!mb-[22px]"
       >
-        <t-form-item label="选择节点" name="nodeName">
+        <t-form-item :label="$t('选择节点')" name="nodeName">
           <t-select
             v-model="form.nodeName"
-            placeholder="请选择节点"
+            :placeholder="$t('请选择节点')"
             :popup-props="{ overlayClassName: 'max-h-[300px]' }"
             @change="generateRandomData"
           >
@@ -162,20 +163,20 @@ onMounted(() => {
           </t-select>
         </t-form-item>
 
-        <t-form-item v-if="selectedNode" label="节点详情">
+        <t-form-item v-if="selectedNode" :label="$t('节点详情')">
           <div class="w-full flex flex-col gap-2.5">
             <div
               class="bg-[var(--td-bg-color-secondarycontainer)] rounded-[var(--td-radius-medium)] p-3 border border-dashed border-[var(--td-component-border)]"
             >
               <pre
                 class="m-0 whitespace-pre-wrap break-all text-[13px] text-[var(--td-text-color-primary)] leading-[1.6]"
-                >{{ selectedNode.notes || '此节点暂无备注' }}</pre
+                >{{ selectedNode.notes || $t('此节点暂无备注') }}</pre
               >
             </div>
           </div>
         </t-form-item>
 
-        <t-form-item label="隧道类型">
+        <t-form-item :label="$t('隧道类型')">
           <t-select v-model="form.porttype">
             <t-option label="TCP" value="TCP" />
             <t-option label="UDP" value="UDP" />
@@ -186,26 +187,26 @@ onMounted(() => {
 
         <t-row :gutter="[16, 20]">
           <t-col :xs="12" :sm="6">
-            <t-form-item label="隧道名称">
+            <t-form-item :label="$t('隧道名称')">
               <t-input v-model="form.tunnelname" />
             </t-form-item>
           </t-col>
           <t-col :xs="12" :sm="6">
-            <t-form-item label="远程端口">
-              <t-input v-model="form.remoteport" placeholder="留空由服务端分配">
+            <t-form-item :label="$t('远程端口')">
+              <t-input v-model="form.remoteport" :placeholder="$t('留空由服务端分配')">
                 <template #suffix>
-                  <t-button variant="text" size="small" @click="generateRandomData">随机</t-button>
+                  <t-button variant="text" size="small" @click="generateRandomData">{{ $t('随机') }}</t-button>
                 </template>
               </t-input>
             </t-form-item>
           </t-col>
           <t-col :xs="12" :sm="6">
-            <t-form-item label="本地IP">
+            <t-form-item :label="$t('本地IP')">
               <t-input v-model="form.localip" />
             </t-form-item>
           </t-col>
           <t-col :xs="12" :sm="6">
-            <t-form-item label="本地端口">
+            <t-form-item :label="$t('本地端口')">
               <t-input v-model="form.localport" />
             </t-form-item>
           </t-col>

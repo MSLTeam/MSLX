@@ -14,6 +14,7 @@ function loadCreateUtils() {
   }).outputText;
 
   const mocks = {
+    '@/i18n': require('./load-i18n.cjs')(),
     'vue': { h: () => {}, ref: (v) => ({ value: v }) },
     '@/api/frp': { postCreateFrpTunnel: async () => {} },
     '@/router': { changeUrl: () => {} },

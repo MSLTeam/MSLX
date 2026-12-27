@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, nextTick, ref, useId } from 'vue';
 import { usePreferredReducedMotion } from '@vueuse/core';
 import { MessagePlugin, type GlobalConfigProvider } from 'tdesign-vue-next';
@@ -18,7 +19,7 @@ const props = defineProps<{
 const taskStore = useTaskStore();
 const nodeStore = useNodeStore();
 const nodeName = computed(() => props.nodeId === 'local'
-  ? '本地'
+  ? t('本地')
   : nodeStore.slaveNodes.find(node => node.nodeId === props.nodeId)?.nodeName || props.nodeId);
 const reducedMotion = usePreferredReducedMotion();
 const dialogConfig = computed<GlobalConfigProvider>(() =>
@@ -78,7 +79,7 @@ async function submit(action: BackupOperation['action']) {
   if (submitting.value) return;
   if (!isCurrent() || currentPath() !== openedPath) {
     visible.value = false;
-    MessagePlugin.warning('页面目标已变化，请在当前备份列表重新操作');
+    MessagePlugin.warning(t('页面目标已变化，请在当前备份列表重新操作'));
     return;
   }
 
@@ -94,9 +95,9 @@ async function submit(action: BackupOperation['action']) {
     if (!isCurrent()) return;
     if (taskStore.nodeId === nodeId) void taskStore.fetchTasks();
     else taskStore.nodeId = nodeId;
-    MessagePlugin.success('已提交，可在后台任务中心查看进度');
+    MessagePlugin.success(t('已提交，可在后台任务中心查看进度'));
   } catch (error: unknown) {
-    if (isCurrent()) MessagePlugin.error(error instanceof Error ? error.message : '提交备份任务失败');
+    if (isCurrent()) MessagePlugin.error(error instanceof Error ? error.message : t('提交备份任务失败'));
   } finally {
     submitting.value = false;
   }
@@ -104,12 +105,12 @@ async function submit(action: BackupOperation['action']) {
 </script>
 
 <template>
-  <t-tooltip content="备份操作">
+  <t-tooltip :content="$t('备份操作')">
     <t-button
       shape="square"
       theme="primary"
       variant="text"
-      aria-label="备份操作"
+      :aria-label="$t('备份操作')"
       aria-haspopup="dialog"
       :loading="submitting"
       @click="open"
@@ -134,29 +135,29 @@ async function submit(action: BackupOperation['action']) {
     >
       <template #header>
         <span :id="titleId">
-          {{ confirmingRestore ? '确认恢复原实例' : '备份操作' }}
+          {{ confirmingRestore ? $t('确认恢复原实例') : $t('备份操作') }}
         </span>
       </template>
       <div class="flex flex-col gap-3">
         <div class="text-sm [overflow-wrap:anywhere]">
-          <div>节点 {{ nodeName }} · 实例 {{ instanceName ? `${instanceName} (#${instanceId})` : `#${instanceId}` }}</div>
+          <div>{{ $t('节点 {0} · 实例 {1}', [nodeName, instanceName ? `${instanceName} (#${instanceId})` : `#${instanceId}`]) }}</div>
           <div class="font-mono">{{ fileName }}</div>
         </div>
 
         <template v-if="confirmingRestore">
-          <p class="m-0 text-sm">恢复将替换当前存档。恢复完成后请手动启动实例。</p>
+          <p class="m-0 text-sm">{{ $t('恢复将替换当前存档。恢复完成后请手动启动实例。') }}</p>
           <p class="m-0 text-xs text-[var(--td-text-color-secondary)]">
-            原地恢复要求备份包含与当前实例匹配的世界维度目录；若仅含部分维度或旧版结构，请改用「恢复到新目录」。
+            {{ $t('原地恢复要求备份包含与当前实例匹配的世界维度目录；若仅含部分维度或旧版结构，请改用「恢复到新目录」。') }}
           </p>
           <fieldset class="min-w-0 border-0 p-0">
-            <legend class="mb-2 text-sm font-medium">停服方式</legend>
+            <legend class="mb-2 text-sm font-medium">{{ $t('停服方式') }}</legend>
             <t-radio-group v-model="stopMode" :name="titleId" :disabled="submitting">
-              <t-radio value="manual">手动停服</t-radio>
-              <t-radio value="auto">自动停服</t-radio>
+              <t-radio value="manual">{{ $t('手动停服') }}</t-radio>
+              <t-radio value="auto">{{ $t('自动停服') }}</t-radio>
             </t-radio-group>
           </fieldset>
-          <t-checkbox v-model="keepCurrent" :disabled="submitting">保留恢复前的存档</t-checkbox>
-          <p v-if="!keepCurrent" class="m-0 text-sm text-[var(--td-error-color)]">恢复成功后，旧存档目录将被删除。</p>
+          <t-checkbox v-model="keepCurrent" :disabled="submitting">{{ $t('保留恢复前的存档') }}</t-checkbox>
+          <p v-if="!keepCurrent" class="m-0 text-sm text-[var(--td-error-color)]">{{ $t('恢复成功后，旧存档目录将被删除。') }}</p>
         </template>
       </div>
       <template #footer>
@@ -166,26 +167,26 @@ async function submit(action: BackupOperation['action']) {
             variant="outline"
             :disabled="submitting"
             @click="submit('verify')"
-          >校验备份</t-button>
+          >{{ $t('校验备份') }}</t-button>
           <t-button
             v-if="!confirmingRestore"
             variant="outline"
             :disabled="submitting"
             @click="submit('extract')"
-          >恢复到新目录</t-button>
+          >{{ $t('恢复到新目录') }}</t-button>
           <t-button
             v-if="!confirmingRestore"
             theme="danger"
             variant="outline"
             :disabled="submitting"
             @click="confirmRestore"
-          >恢复原实例</t-button>
+          >{{ $t('恢复原实例') }}</t-button>
           <t-button
             v-if="confirmingRestore"
             theme="danger"
             :loading="submitting"
             @click="submit('restore')"
-          >确认恢复</t-button>
+          >{{ $t('确认恢复') }}</t-button>
           <t-button
             autofocus
             data-backup-cancel
@@ -193,7 +194,7 @@ async function submit(action: BackupOperation['action']) {
             variant="text"
             :disabled="submitting"
             @click="visible = false"
-          >取消</t-button>
+          >{{ $t('取消') }}</t-button>
         </div>
       </template>
     </t-dialog>

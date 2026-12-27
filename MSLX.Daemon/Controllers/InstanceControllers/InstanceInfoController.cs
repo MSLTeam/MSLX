@@ -27,7 +27,7 @@ public class InstanceInfoController : ControllerBase
         var currentUser = IConfigBase.UserList.GetUserById(userId);
         
         if (currentUser == null) 
-            return Unauthorized(new ApiResponse<object> { Code = 401, Message = "用户不存在或登录已过期" });
+            return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("用户不存在或登录已过期") });
 
         bool isAdmin = currentUser.Role == "admin";
         
@@ -116,7 +116,7 @@ public class InstanceInfoController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = resultList
         });
     }
@@ -129,14 +129,14 @@ public class InstanceInfoController : ControllerBase
         try
         {
             McServerInfo.ServerInfo server =
-                IConfigBase.ServerList.GetServer(id) ?? throw new Exception("找不到指定的服务器");
+                IConfigBase.ServerList.GetServer(id) ?? throw new Exception(T("找不到指定的服务器"));
             var (serverStatus, serverStatusText) = _lifecycleService.GetServerStatus(id);
             var mcConfig = BuildMcConfig(server);
 
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = new
                 {
                     id = server.ID,
@@ -179,42 +179,42 @@ public class InstanceInfoController : ControllerBase
         try
         {
             dynamic config = ServerPropertiesLoader.Load(serverPropertiesPath, FileUtils.GetFileEncodingByString(server.FileEncoding));
-            string difficulty = "未知";
+            string difficulty = T("未知");
             switch (config.difficulty)
             {
                 case "easy":
-                    difficulty = "简单";
+                    difficulty = T("简单");
                     break;
                 case "normal":
-                    difficulty = "普通";
+                    difficulty = T("普通");
                     break;
                 case "hard":
-                    difficulty = "困难";
+                    difficulty = T("困难");
                     break;
                 case "peaceful":
-                    difficulty = "和平";
+                    difficulty = T("和平");
                     break;
                 default:
-                    difficulty = "未知";
+                    difficulty = T("未知");
                     break;
             }
-            string gamemode = "未知";
+            string gamemode = T("未知");
             switch (config.gamemode)
             {
                 case "survival":
-                    gamemode = "生存";
+                    gamemode = T("生存");
                     break;
                 case "creative":
-                    gamemode = "创造";
+                    gamemode = T("创造");
                     break;
                 case "adventure":
-                    gamemode = "冒险";
+                    gamemode = T("冒险");
                     break;
                 case "spectator":
-                    gamemode = "旁观";
+                    gamemode = T("旁观");
                     break;
                 default:
-                    gamemode = "未知";
+                    gamemode = T("未知");
                     break;
             }
 
@@ -222,9 +222,9 @@ public class InstanceInfoController : ControllerBase
             {
                 difficulty,
                 gamemode,
-                levelName = config.level_name,
-                serverPort = config.server_port,
-                onlineMode = config.online_mode,
+                levelName = config.level_name ?? T("未知"),
+                serverPort = config.server_port ?? T("未知"),
+                onlineMode = config.online_mode ?? T("未知"),
                 serverPropertiesPath = serverPropertiesRelativePath,
                 serverPropertiesExists = true,
             };
@@ -240,11 +240,11 @@ public class InstanceInfoController : ControllerBase
     {
         return new
         {
-            difficulty = "未知",
-            gamemode = "未知",
-            levelName = "未知",
-            serverPort = "未知",
-            onlineMode = "未知",
+            difficulty = T("未知"),
+            gamemode = T("未知"),
+            levelName = T("未知"),
+            serverPort = T("未知"),
+            onlineMode = T("未知"),
             serverPropertiesPath,
             serverPropertiesExists = exists,
         };
@@ -258,14 +258,14 @@ public class InstanceInfoController : ControllerBase
         try
         {
             McServerInfo.ServerInfo server =
-                IConfigBase.ServerList.GetServer(id) ?? throw new Exception("找不到指定的服务器");
+                IConfigBase.ServerList.GetServer(id) ?? throw new Exception(T("找不到指定的服务器"));
             string? iconPath = ResolveServerIconPath(server);
             if (iconPath == null)
             {
                 return NotFound(new ApiResponse<object>()
                 {
                     Code = 404,
-                    Message = "该服务器没有图标"
+                    Message = T("该服务器没有图标")
                 });
             }
             Response.Headers.Append("Cache-Control", "public, max-age=3600");

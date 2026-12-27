@@ -20,9 +20,9 @@ internal partial class DownloadProgressWindow : SukiWindow, IDownloadProgress
         InitializeComponent();
         Icon = icon;
         DownloadTitleText.Text = downloadTitle;
-        ActionButtonText.Text = "取消下载";
+        ActionButtonText.Text = T("取消下载");
         _actionButtonTitleAfterDownload = actionButtonTitleAfterDownload;
-        DownloadStatusText.Text = "准备下载...";
+        DownloadStatusText.Text = T("准备下载...");
         DownloadPercentageText.Text = "0%";
         Closed += OnWindowClosed;
     }
@@ -79,12 +79,12 @@ internal partial class DownloadProgressWindow : SukiWindow, IDownloadProgress
             _downloadFinished = isDownloadedFileValid;
             DownloadProgressBar.Value = isDownloadedFileValid ? 100 : 0;
             DownloadPercentageText.Text = isDownloadedFileValid ? "100%" : string.Empty;
-            DownloadStatusText.Text = isDownloadedFileValid ? "下载完成，文件验证通过" : "下载失败或文件验证未通过";
-            ActionButtonText.Text = isDownloadedFileValid ? _actionButtonTitleAfterDownload : "关闭";
+            DownloadStatusText.Text = isDownloadedFileValid ? T("下载完成，文件验证通过") : T("下载失败或文件验证未通过");
+            ActionButtonText.Text = isDownloadedFileValid ? _actionButtonTitleAfterDownload : T("关闭");
             ErrorBorder.IsVisible = !isDownloadedFileValid;
             if (!isDownloadedFileValid)
             {
-                ErrorText.Text = "更新文件无法通过验证，请稍后重试。";
+                ErrorText.Text = T("更新文件无法通过验证，请稍后重试。");
             }
         });
     }
@@ -127,10 +127,10 @@ internal partial class DownloadProgressWindow : SukiWindow, IDownloadProgress
     {
         if (totalBytes <= 0)
         {
-            return $"已下载 {FormatBytes(bytesReceived)}";
+            return T("已下载 {0}", FormatBytes(bytesReceived));
         }
 
-        return $"已下载 {FormatBytes(bytesReceived)} / {FormatBytes(totalBytes)}";
+        return T("已下载 {0} / {1}", FormatBytes(bytesReceived), FormatBytes(totalBytes));
     }
 
     private static string FormatBytes(long bytes)

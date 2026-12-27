@@ -53,6 +53,7 @@ public class ServerCreationService : BackgroundService
             {
                 // 获取任务
                 var task = await _taskQueue.DequeueTaskAsync(stoppingToken);
+                using var language = SDK.Localization.MessageCatalog.UseLanguage(task.Language);
 
                 // 为该任务创建独立的 CancellationTokenSource
                 using var taskCts = _taskTracker.Register(task.ServerId);
@@ -66,7 +67,7 @@ public class ServerCreationService : BackgroundService
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "处理任务失败: {ServerId}", task?.ServerId);
-                    await UpdateStatusAsync(task.ServerId, $"创建流程异常中断: {ex.Message}", -1, true, ex, task.BackgroundTaskId);
+                    await UpdateStatusAsync(task.ServerId, T("创建流程异常中断: {0}", ex.Message), -1, true, ex, task.BackgroundTaskId);
                 }
                 finally
                 {
@@ -95,7 +96,7 @@ public class ServerCreationService : BackgroundService
         if ((!string.IsNullOrWhiteSpace(request.coreFileKey) && !_uploadSessions.IsOwned(request.coreFileKey, task.UserId)) ||
             (!string.IsNullOrWhiteSpace(request.packageFileKey) && !_uploadSessions.IsOwned(request.packageFileKey, task.UserId)))
         {
-            throw new UnauthorizedAccessException("上传会话不存在、已过期或无权访问");
+            throw new UnauthorizedAccessException(T("上传会话不存在、已过期或无权访问"));
         }
 
         _logger.LogInformation("开始处理任务: ServerId {ServerId}", serverId);
@@ -154,7 +155,7 @@ public class ServerCreationService : BackgroundService
         {
             _logger.LogWarning("实例 ID {ServerId} 已存在，创建已中止。", serverId);
             if (!string.IsNullOrEmpty(bgTaskId))
-                _taskManager.SetFailed(bgTaskId, $"实例 ID {serverId} 已存在，创建已中止。");
+                _taskManager.SetFailed(bgTaskId, T("实例 ID {0} 已存在，创建已中止。", serverId));
             return;
         }
 
@@ -201,7 +202,7 @@ public class ServerCreationService : BackgroundService
 
         try
         {
-            await progressReporter("创建任务已开始，正在初始化...", 0);
+            await progressReporter(T("创建任务已开始，正在初始化..."), 0);
             Directory.CreateDirectory(server.Base);
             _logger.LogInformation("服务器 {ServerId} 基础目录已配置。", serverId);
 
@@ -218,7 +219,7 @@ public class ServerCreationService : BackgroundService
                     realImageName = $"docker.mslmc.cn/xiaoyululu/mslx-runtime:java{tag}";
                 }
 
-                await progressReporter($"正在检测并下载镜像 [{realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")}]，请耐心等待...", 10);
+                await progressReporter(T("正在检测并下载镜像 [{0}]，请耐心等待...", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 10);
 
                 await _deploymentService.PullImageIfNeededAsync(serverIdStr, realImageName, progressReporter);
                 ct.ThrowIfCancellationRequested();
@@ -235,7 +236,7 @@ public class ServerCreationService : BackgroundService
                 await _deploymentService.DeployMcdrAsync(serverIdStr, server, request, progressReporter, ct);
                 if (!string.IsNullOrWhiteSpace(request.packageFileKey)) _uploadSessions.Remove(request.packageFileKey);
                 if (!string.IsNullOrWhiteSpace(request.coreFileKey)) _uploadSessions.Remove(request.coreFileKey);
-                await progressReporter("服务器创建成功！", 100);
+                await progressReporter(T("服务器创建成功！"), 100);
                 return;
             }
 
@@ -299,29 +300,29 @@ public class ServerCreationService : BackgroundService
                 _logger.LogInformation("已更新 Forge 启动参数: {Args}", newLaunchArgs);
             }
 
-            await progressReporter("服务器创建成功！", 100);
+            await progressReporter(T("服务器创建成功！"), 100);
         }
         catch (TaskCanceledException ex)
         {
             // TaskCanceledException 来自 Downloader 库的网络层（连接中断/超时），不是用户取消
             _logger.LogWarning(ex, "下载过程中连接中断: ServerId {ServerId}", serverId);
             CleanupFailedDeployment();
-            if (!string.IsNullOrEmpty(bgTaskId)) _taskManager.SetFailed(bgTaskId, "下载过程中连接中断");
+            if (!string.IsNullOrEmpty(bgTaskId)) _taskManager.SetFailed(bgTaskId, T("下载过程中连接中断"));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // 仅当 ct 确实被触发时才是用户主动取消
             _logger.LogInformation("任务已取消，正在清理: ServerId {ServerId}", serverId);
             CleanupFailedDeployment();
-            await UpdateStatusAsync(serverIdStr, "部署任务已被用户取消。", -1, true, null, bgTaskId);
-            if (!string.IsNullOrEmpty(bgTaskId)) _taskManager.UpdateProgress(bgTaskId, 100, "部署任务已被用户取消。", TaskState.Canceled);
+            await UpdateStatusAsync(serverIdStr, T("部署任务已被用户取消。"), -1, true, null, bgTaskId);
+            if (!string.IsNullOrEmpty(bgTaskId)) _taskManager.UpdateProgress(bgTaskId, 100, T("部署任务已被用户取消。"), TaskState.Canceled);
         }
         catch (OperationCanceledException ex)
         {
             // ct 未被触发但出现了 OperationCanceledException → 网络层中断通过 report() 传播
             _logger.LogWarning(ex, "下载过程中连接中断: ServerId {ServerId}", serverId);
             CleanupFailedDeployment();
-            if (!string.IsNullOrEmpty(bgTaskId)) _taskManager.SetFailed(bgTaskId, "下载过程中连接中断");
+            if (!string.IsNullOrEmpty(bgTaskId)) _taskManager.SetFailed(bgTaskId, T("下载过程中连接中断"));
         }
         catch (Exception ex)
         {

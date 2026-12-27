@@ -32,7 +32,7 @@ onMounted(() => {
 
 <template>
   <div class="settings-page">
-    <t-alert v-if="targetNodeId !== 'local'" theme="warning" class="mb-4" message="正在编辑所选子节点。修改监听地址、端口或 SSL 后需重启，并确认主节点登记的节点地址仍然可用。" />
+    <t-alert v-if="targetNodeId !== 'local'" theme="warning" class="mb-4" :message="$t('正在编辑所选子节点。修改监听地址、端口或 SSL 后需重启，并确认主节点登记的节点地址仍然可用。')" />
     <t-space direction="vertical" size="large" style="width: 100%">
       <system-settings-card v-if="userStore.isAdmin" ref="sysCardRef" @refresh="initAllData" />
 

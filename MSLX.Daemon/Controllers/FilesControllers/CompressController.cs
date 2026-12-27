@@ -40,21 +40,21 @@ public class CompressController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
 
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         var userId = User?.FindFirst("UserId")?.Value ?? "";
-        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Compress, $"压缩: {request.TargetName}", request.TargetName);
+        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Compress, T("压缩: {0}", request.TargetName), request.TargetName);
         string taskId = task.Id;
 
         // 向下兼容旧接口
-        _cache.Set($"Task_Compress_{taskId}", new TaskStatusResponse { Status = "pending", Message = "准备开始..." }, TimeSpan.FromMinutes(30));
+        _cache.Set($"Task_Compress_{taskId}", new TaskStatusResponse { Status = "pending", Message = T("准备开始...") }, TimeSpan.FromMinutes(30));
 
         _ = Task.Run(() => PerformCompressionTask(id, request, taskId, ct), ct);
 
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "压缩任务已提交",
+            Message = T("压缩任务已提交"),
             Data = new { TaskId = taskId }
         });
     }
@@ -71,7 +71,7 @@ public class CompressController : ControllerBase
                 Data = status
             });
         }
-        return NotFound(new ApiResponse<object> { Code = 404, Message = "任务不存在或已过期" });
+        return NotFound(new ApiResponse<object> { Code = 404, Message = T("任务不存在或已过期") });
     }
 
     // 压缩逻辑
@@ -80,9 +80,9 @@ public class CompressController : ControllerBase
         try
         {
             var server = IConfigBase.ServerList.GetServer(instanceId);
-            if (server == null) throw new Exception("实例不存在");
+            if (server == null) throw new Exception(T("实例不存在"));
 
-            UpdateStatus2(taskId, $"Task_Compress_{taskId}", "processing", 0, "正在扫描文件...");
+            UpdateStatus2(taskId, $"Task_Compress_{taskId}", "processing", 0, T("正在扫描文件..."));
 
             // 确定目标压缩包路径
             string relativeDir = request.CurrentPath ?? "";
@@ -94,7 +94,7 @@ public class CompressController : ControllerBase
 
             // 安全检查目标路径
             var checkTarget = FileUtils.GetSafePath(server.Base, Path.Combine(relativeDir, targetName));
-            if (!checkTarget.IsSafe) throw new Exception("非法目标路径");
+            if (!checkTarget.IsSafe) throw new Exception(T("非法目标路径"));
 
             string targetFilePath = checkTarget.FullPath;
 
@@ -125,7 +125,7 @@ public class CompressController : ControllerBase
                 }
             }
 
-            if (filesToCompress.Count == 0) throw new Exception("没有找到有效的文件可压缩");
+            if (filesToCompress.Count == 0) throw new Exception(T("没有找到有效的文件可压缩"));
 
             // 委托给 ArchiveService 处理压缩
             await _archiveService.CompressAsync(
@@ -139,11 +139,11 @@ public class CompressController : ControllerBase
                 });
 
             // 完成
-            UpdateStatus2(taskId, $"Task_Compress_{taskId}", "success", 100, "压缩完成");
+            UpdateStatus2(taskId, $"Task_Compress_{taskId}", "success", 100, T("压缩完成"));
         }
         catch (Exception ex)
         {
-            UpdateStatus2(taskId, $"Task_Compress_{taskId}", "error", 0, $"压缩失败: {ex.Message}");
+            UpdateStatus2(taskId, $"Task_Compress_{taskId}", "error", 0, T("压缩失败: {0}", ex.Message));
         }
     }
 
@@ -159,21 +159,21 @@ public class CompressController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
 
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         var userId = User?.FindFirst("UserId")?.Value ?? "";
-        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Decompress, $"解压: {request.FileName}", request.FileName);
+        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Decompress, T("解压: {0}", request.FileName), request.FileName);
         string taskId = task.Id;
 
         // 向下兼容
-        _cache.Set($"Task_Decompress_{taskId}", new TaskStatusResponse { Status = "pending", Message = "正在准备解压..." }, TimeSpan.FromMinutes(30));
+        _cache.Set($"Task_Decompress_{taskId}", new TaskStatusResponse { Status = "pending", Message = T("正在准备解压...") }, TimeSpan.FromMinutes(30));
 
         _ = Task.Run(() => PerformDecompressionTask(id, request, taskId, ct), ct);
 
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "解压任务已提交",
+            Message = T("解压任务已提交"),
             Data = new { TaskId = taskId }
         });
     }
@@ -190,7 +190,7 @@ public class CompressController : ControllerBase
                 Data = status
             });
         }
-        return NotFound(new ApiResponse<object> { Code = 404, Message = "任务不存在或已过期" });
+        return NotFound(new ApiResponse<object> { Code = 404, Message = T("任务不存在或已过期") });
     }
 
     // 核心解压逻辑
@@ -199,9 +199,9 @@ public class CompressController : ControllerBase
         try
         {
             var server = IConfigBase.ServerList.GetServer(instanceId);
-            if (server == null) throw new Exception("实例不存在");
+            if (server == null) throw new Exception(T("实例不存在"));
 
-            UpdateStatus2(taskId, $"Task_Decompress_{taskId}", "processing", 0, "正在分析文件...");
+            UpdateStatus2(taskId, $"Task_Decompress_{taskId}", "processing", 0, T("正在分析文件..."));
 
             // 绝对路径
             string relativeDir = request.CurrentPath ?? "";
@@ -209,7 +209,7 @@ public class CompressController : ControllerBase
 
             var checkZip = FileUtils.GetSafePath(server.Base, zipRelativePath);
             if (!checkZip.IsSafe || !System.IO.File.Exists(checkZip.FullPath))
-                throw new Exception("压缩包文件不存在或路径非法");
+                throw new Exception(T("压缩包文件不存在或路径非法"));
 
             string zipFullPath = checkZip.FullPath;
 
@@ -224,7 +224,7 @@ public class CompressController : ControllerBase
 
                 // 再次安全检查
                 if (!FileUtils.GetSafePath(server.Base, Path.GetRelativePath(server.Base, extractRootPath)).IsSafe)
-                    throw new Exception("生成的子目录路径非法");
+                    throw new Exception(T("生成的子目录路径非法"));
 
                 if (!Directory.Exists(extractRootPath))
                 {
@@ -247,11 +247,11 @@ public class CompressController : ControllerBase
                 isPathSafe: dest => FileUtils.GetSafePath(server.Base, Path.GetRelativePath(server.Base, dest)).IsSafe
             );
 
-            UpdateStatus2(taskId, $"Task_Decompress_{taskId}", "success", 100, "解压完成");
+            UpdateStatus2(taskId, $"Task_Decompress_{taskId}", "success", 100, T("解压完成"));
         }
         catch (Exception ex)
         {
-            string errorMsg = ex.Message.StartsWith("解压失败") ? ex.Message : $"解压失败: {ex.Message}";
+            string errorMsg = ex.Message.StartsWith(T("解压失败")) ? ex.Message : T("解压失败: {0}", ex.Message);
             UpdateStatus2(taskId, $"Task_Decompress_{taskId}", "error", 0, errorMsg);
         }
     }

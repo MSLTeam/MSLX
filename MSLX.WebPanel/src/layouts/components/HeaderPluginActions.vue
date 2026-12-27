@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, inject, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -33,7 +34,7 @@ function menuItem(entry: RegisteredHeaderAction): HeaderMenuItem {
         if (isInternalHeaderPath(href)) return { ...item, href, select(event) {
           if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
           event.preventDefault();
-          if (leaves.value.has(entry)) void router.push(target).catch(() => MessagePlugin.error(`无法打开「${entry.label}」`));
+          if (leaves.value.has(entry)) void router.push(target).catch(() => MessagePlugin.error(t('无法打开「{0}」', [entry.label])));
         } };
       }
     } catch {
@@ -76,6 +77,6 @@ const moreItems = computed(() => [
     </t-button>
   </div>
   <div v-if="moreItems.length" class="shrink-0" data-header-plugin-more>
-    <header-action-menu ref="moreMenu" label="更多操作" icon="more" :items="moreItems" />
+    <header-action-menu ref="moreMenu" :label="$t('更多操作')" icon="more" :items="moreItems" />
   </div>
 </template>

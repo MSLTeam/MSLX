@@ -25,10 +25,10 @@ const handleNodeChange = () => {};
       <div class="flex items-center gap-3">
         <div class="flex flex-col">
           <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none tracking-tight">
-            创建穿透隧道
+            {{ $t('创建穿透隧道') }}
           </h2>
           <span class="text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium"
-            >选择适合您的内网穿透服务，快速将本地服务器暴露至公网以进行联机···</span
+            >{{ $t('选择适合您的内网穿透服务，快速将本地服务器暴露至公网以进行联机···') }}</span
           >
         </div>
       </div>
@@ -37,7 +37,7 @@ const handleNodeChange = () => {};
         <node-switcher @change="handleNodeChange" />
         <t-radio-group v-model="value" variant="default-filled">
           <t-radio-button :value="1">MSLFrp</t-radio-button>
-          <t-radio-button :value="2">MSL 联机</t-radio-button>
+          <t-radio-button :value="2">{{ $t('MSL 联机') }}</t-radio-button>
           <t-radio-button :value="3">ME Frp</t-radio-button>
           <t-radio-button :value="4">ChmlFrp</t-radio-button>
           <t-radio-button :value="5">Sakura Frp</t-radio-button>
@@ -46,9 +46,9 @@ const handleNodeChange = () => {};
             :key="'plugin-frp-tab-' + index"
             :value="'plugin-' + index"
           >
-            {{ ext.label || '扩展穿透' }}
+            {{ ext.label || $t('扩展穿透') }}
           </t-radio-button>
-          <t-radio-button :value="888">自定义配置</t-radio-button>
+          <t-radio-button :value="888">{{ $t('自定义配置') }}</t-radio-button>
         </t-radio-group>
       </div>
     </div>

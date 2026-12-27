@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { computed, nextTick, onBeforeUnmount, shallowReactive, shallowRef, watch } from 'vue';
 import type { InjectionKey } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -70,7 +71,7 @@ export function useHeaderPluginActions() {
     } catch (error) {
       if (leaves.value.has(entry) && pending.get(entry) === context) {
         console.error(`[MSLX Plugin] 顶部操作失败 (${entry.pluginId}/${entry.id})`, error);
-        MessagePlugin.error(`执行「${entry.label}」失败`);
+        MessagePlugin.error(t('执行「{0}」失败', [entry.label]));
       }
     } finally {
       if (pending.get(entry) === context) {

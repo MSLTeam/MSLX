@@ -15,12 +15,12 @@ public static class UrlSecurityGuard
 
         if (!Uri.TryCreate(urlStr, UriKind.Absolute, out Uri? uri))
         {
-            return "无效的 URL 格式";
+            return T("无效的 URL 格式");
         }
 
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
         {
-            return "只允许 http 和 https 协议";
+            return T("只允许 http 和 https 协议");
         }
 
         try
@@ -34,7 +34,7 @@ public static class UrlSecurityGuard
         }
         catch (Exception)
         {
-            return "无法解析域名或地址无效";
+            return T("无法解析域名或地址无效");
         }
 
         return null;
@@ -42,7 +42,7 @@ public static class UrlSecurityGuard
 
     private static string? CheckIpStatus(IPAddress ip)
     {
-        if (IPAddress.IsLoopback(ip)) return "非法下载地址，禁止请求内部网络或云服务元数据接口";
+        if (IPAddress.IsLoopback(ip)) return T("非法下载地址，禁止请求内部网络或云服务元数据接口");
 
         byte[] bytes = ip.GetAddressBytes();
 
@@ -56,23 +56,23 @@ public static class UrlSecurityGuard
                (bytes[0] == 169 && bytes[1] == 254) || 
                (bytes[0] == 100 && (bytes[1] & 0b11000000) == 64))
             {
-                return "非法下载地址，禁止请求内部网络或云服务元数据接口";
+                return T("非法下载地址，禁止请求内部网络或云服务元数据接口");
             }
             
             // Fake-IP: 198.18.0.0/15
             if (bytes[0] == 198 && (bytes[1] & 0xfe) == 18)
             {
-                return "触发 SSRF 安全拦截，疑似处于代理环境。如必须使用代理下载，请在主控设置中酌情关闭“离线下载 SSRF 保护”。";
+                return T("触发 SSRF 安全拦截，疑似处于代理环境。如必须使用代理下载，请在主控设置中酌情关闭“离线下载 SSRF 保护”。");
             }
         }
         else if (ip.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal) return "非法下载地址，禁止请求内部网络或云服务元数据接口";
+            if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal) return T("非法下载地址，禁止请求内部网络或云服务元数据接口");
             
             // ULA (fc00::/7) Often used by Fake-IP IPv6
             if (bytes.Length >= 1 && (bytes[0] & 0xfe) == 0xfc)
             {
-                return "触发 SSRF 安全拦截，疑似处于代理环境。如必须使用代理下载，请在主控设置中酌情关闭“离线下载 SSRF 保护”。";
+                return T("触发 SSRF 安全拦截，疑似处于代理环境。如必须使用代理下载，请在主控设置中酌情关闭“离线下载 SSRF 保护”。");
             }
         }
 

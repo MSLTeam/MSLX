@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { ref, watch, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
@@ -43,7 +44,7 @@ async function fetchTunnelInfo() {
     await tunnelsStore.getTunnels();
   } catch (error) {
     console.error('获取隧道信息失败', error);
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 获取隧道信息失败: ${error}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 获取隧道信息失败: {0}\u001b[0m', [error]));
   }
 }
 
@@ -51,17 +52,17 @@ async function fetchTunnelInfo() {
 const handleStart = async () => {
   loading.value = true;
   try {
-    terminalRef.value?.writeln('\x1b[1;32m[System] 正在发送启动指令...\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 正在发送启动指令...\u001b[0m'));
     await postFrpAction('start', frpId.value);
     isRunning.value = true;
-    MessagePlugin.success('启动指令已发送');
+    MessagePlugin.success(t('启动指令已发送'));
     // 延迟刷新以等待服务端状态变更
     setTimeout(fetchTunnelInfo, 1500);
     terminalRef.value?.writeln(
-      '\x1b[1;35m\x1b[1m[TIPS] 注意：日志可能包含您的在线服务商的Token信息，若需要截图，请将关键信息打码处理！\x1b[0m',
+      t('\u001b[1;35m\u001b[1m[TIPS] 注意：日志可能包含您的在线服务商的Token信息，若需要截图，请将关键信息打码处理！\u001b[0m'),
     );
   } catch (e: any) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] Frpc启动失败: ${e.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] Frpc启动失败: {0}\u001b[0m', [e.message]));
   } finally {
     loading.value = false;
   }
@@ -70,13 +71,13 @@ const handleStart = async () => {
 const handleStop = async () => {
   loading.value = true;
   try {
-    terminalRef.value?.writeln('\x1b[1;32m[System] 正在发送停止指令...\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 正在发送停止指令...\u001b[0m'));
     await postFrpAction('stop', frpId.value);
     isRunning.value = false;
-    MessagePlugin.warning('停止指令已发送');
+    MessagePlugin.warning(t('停止指令已发送'));
     setTimeout(fetchTunnelInfo, 1000);
   } catch (e: any) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] Frpc停止失败: ${e.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] Frpc停止失败: {0}\u001b[0m', [e.message]));
   } finally {
     loading.value = false;
   }
@@ -88,8 +89,8 @@ const handleClearLog = () => {
 
 const handleEditConfig = () => {
   const confirmDialog = confirmNodeAction({
-    header: '警告',
-    body: '直接编辑配置文件可能会导致服务无法启动或异常。正常情况在线服务商提供的配置文件也不能修改。请确保您了解配置文件的格式和内容。\n\n是否继续？',
+    header: t('警告'),
+    body: t('直接编辑配置文件可能会导致服务无法启动或异常。正常情况在线服务商提供的配置文件也不能修改。请确保您了解配置文件的格式和内容。\n\n是否继续？'),
     theme: 'warning',
     onConfirm: async () => {
       confirmDialog.hide();
@@ -99,7 +100,7 @@ const handleEditConfig = () => {
 };
 
 const openConfigFile = async () => {
-  const msg = MessagePlugin.loading('正在读取配置文件...');
+  const msg = MessagePlugin.loading(t('正在读取配置文件...'));
   try {
     let ext = 'toml';
     const currentFrp = tunnelsStore.frpList.find((item) => item.id === frpId.value);
@@ -119,8 +120,8 @@ const openConfigFile = async () => {
     MessagePlugin.close(msg);
   } catch (err: any) {
     MessagePlugin.close(msg);
-    MessagePlugin.error(err.message || '读取配置文件失败');
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 读取配置文件失败: ${err.message}\x1b[0m`);
+    MessagePlugin.error(err.message || t('读取配置文件失败'));
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 读取配置文件失败: {0}\u001b[0m', [err.message]));
   }
 };
 
@@ -131,13 +132,13 @@ const handleSaveConfig = async (newContent: string) => {
     // Instance ID 固定为 0
     await saveFileContent(0, fullPath, newContent);
 
-    MessagePlugin.success('配置文件保存成功');
+    MessagePlugin.success(t('配置文件保存成功'));
     showEditor.value = false;
 
-    terminalRef.value?.writeln('\x1b[1;32m[System] 配置文件已更新，请重启服务以生效。\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 配置文件已更新，请重启服务以生效。\u001b[0m'));
   } catch (err: any) {
-    MessagePlugin.error(err.message || '保存失败');
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 保存失败: ${err.message}\x1b[0m`);
+    MessagePlugin.error(err.message || t('保存失败'));
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 保存失败: {0}\u001b[0m', [err.message]));
   } finally {
     isSaving.value = false;
   }

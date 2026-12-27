@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { getUserTasks, cancelUserTask, deleteUserTask, clearFinishedUserTasks } from '@/api/files';
@@ -34,9 +35,9 @@ export const useTaskStore = defineStore('backgroundTask', () => {
           const oldTask = oldTasks.find(t => t.id === newTask.id);
           if (oldTask && (oldTask.state === 0 || oldTask.state === 1)) {
             if (newTask.state === 2) { // Success
-              MessagePlugin.success(`任务 [${newTask.title}] 已完成`);
+              MessagePlugin.success(t('任务 [{0}] 已完成', [newTask.title]));
             } else if (newTask.state === 3) { // Failed
-              MessagePlugin.error(`任务 [${newTask.title}] 失败: ${newTask.message}`);
+              MessagePlugin.error(t('任务 [{0}] 失败: {1}', [newTask.title, newTask.message]));
             }
           }
         });

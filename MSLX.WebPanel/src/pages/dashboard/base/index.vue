@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, onMounted, ref } from 'vue';
 import { usePluginUIStore, useUserStore } from '@/store';
 
@@ -51,20 +52,20 @@ const browserWarning = computed(() => {
   // 旧浏览器，且身处 Win7/8 系统
   if (isOldWindows.value) {
     return {
-      title: '系统版本过旧 (Windows 7/8)',
+      title: t('系统版本过旧 (Windows 7/8)'),
       message:
-        '受限于操作系统，您的 Chrome/Edge 浏览器已被官方永远停更在 109 版本，无法渲染本控制面板的现代 UI。请升级至 Windows 10/11，或改用受支持的 Firefox 浏览器！',
-      btnText: '获取 Firefox',
+        t('受限于操作系统，您的 Chrome/Edge 浏览器已被官方永远停更在 109 版本，无法渲染本控制面板的现代 UI。请升级至 Windows 10/11，或改用受支持的 Firefox 浏览器！'),
+      btnText: t('获取 Firefox'),
       url: 'https://www.mozilla.org/zh-CN/firefox/new/',
     };
   }
 
   // 如果是旧浏览器，但在现代系统上
   return {
-    title: '浏览器内核版本过低',
+    title: t('浏览器内核版本过低'),
     message:
-      '检测到您当前的浏览器不支持部分现代 Web 技术。为了保证 MSLX 面板的正常显示与完整功能，强烈建议您升级浏览器。',
-    btnText: '获取新版 Chrome',
+      t('检测到您当前的浏览器不支持部分现代 Web 技术。为了保证 MSLX 面板的正常显示与完整功能，强烈建议您升级浏览器。'),
+    btnText: t('获取新版 Chrome'),
     url: 'https://www.google.cn/chrome/',
   };
 });
@@ -116,8 +117,8 @@ const getDelay = (baseIndex: number) => {
     <t-alert
       v-if="isDefaultUser"
       theme="warning"
-      title="安全风险提示"
-      message="检测到您当前正在使用默认账号 (mslx)。为了保障系统安全，请务必尽快修改用户名和密码！"
+      :title="$t('安全风险提示')"
+      :message="$t('检测到您当前正在使用默认账号 (mslx)。为了保障系统安全，请务必尽快修改用户名和密码！')"
       class="list-item-anim w-full shadow-sm"
       :style="{ animationDelay: browserWarning ? '0.05s' : '0s' }"
     >
@@ -126,7 +127,7 @@ const getDelay = (baseIndex: number) => {
           class="cursor-pointer font-bold flex items-center gap-1 hover:opacity-80 transition-opacity"
           @click="changeUrl('/settings/profile')"
         >
-          去修改 <i class="fa-solid fa-arrow-right text-sm"></i>
+          {{ $t('去修改') }} <i class="fa-solid fa-arrow-right text-sm"></i>
         </span>
       </template>
     </t-alert>
@@ -134,8 +135,8 @@ const getDelay = (baseIndex: number) => {
     <t-alert
       v-if="isNotSecure && userStore.isAdmin"
       theme="error"
-      title="连接未加密 (存在安全风险)"
-      message="检测到当前正通过明文 HTTP 协议在公网环境下访问面板。为了防止你的密码和数据在传输中被窃听，强烈建议配置本地 SSL，或者自行通过反向代理启用 HTTPS！"
+      :title="$t('连接未加密 (存在安全风险)')"
+      :message="$t('检测到当前正通过明文 HTTP 协议在公网环境下访问面板。为了防止你的密码和数据在传输中被窃听，强烈建议配置本地 SSL，或者自行通过反向代理启用 HTTPS！')"
       class="list-item-anim w-full shadow-sm"
       :style="{ animationDelay: browserWarning ? '0.05s' : '0s' }"
     >
@@ -144,7 +145,7 @@ const getDelay = (baseIndex: number) => {
           class="cursor-pointer font-bold flex items-center gap-1 hover:opacity-80 transition-opacity"
           @click="changeUrl('/settings/daemon')"
         >
-          配置 SSL <i class="fa-solid fa-arrow-right text-sm"></i>
+          {{ $t('配置 SSL') }} <i class="fa-solid fa-arrow-right text-sm"></i>
         </span>
       </template>
     </t-alert>

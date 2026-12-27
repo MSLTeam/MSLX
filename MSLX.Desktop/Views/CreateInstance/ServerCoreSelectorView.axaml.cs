@@ -60,14 +60,14 @@ public partial class ServerCoreSelectorView : UserControl
     private void InitializeCategories()
     {
         var config = new[] {
-            new { Key = "pluginsCore", Name = "插件服务端", Icon = "PuzzleOutline", Desc = "Bukkit/Spigot/Paper" },
-            new { Key = "pluginsAndModsCore_Forge", Name = "混合服务端 (Forge)", Icon = "Layers", Desc = "Forge模组 + 插件" },
-            new { Key = "pluginsAndModsCore_Fabric", Name = "混合服务端 (Fabric)", Icon = "Chip", Desc = "Fabric模组 + 插件" },
-            new { Key = "modsCore_Forge", Name = "模组服务端 (Forge)", Icon = "Wrench", Desc = "纯 NeoForge/Forge" },
-            new { Key = "modsCore_Fabric", Name = "模组服务端 (Fabric)", Icon = "Robot", Desc = "纯 Fabric" },
-            new { Key = "vanillaCore", Name = "原版服务端", Icon = "CubeOutline", Desc = "Minecraft 官方原版" },
-            new { Key = "bedrockCore", Name = "基岩版服务端", Icon = "GiftOutline", Desc = "Bedrock 第三方端" },
-            new { Key = "proxyCore", Name = "代理服务端", Icon = "ShareVariant", Desc = "BungeeCord / Velocity" },
+            new { Key = "pluginsCore", Name = T("插件服务端"), Icon = "PuzzleOutline", Desc = "Bukkit/Spigot/Paper" },
+            new { Key = "pluginsAndModsCore_Forge", Name = T("混合服务端 (Forge)"), Icon = "Layers", Desc = T("Forge模组 + 插件") },
+            new { Key = "pluginsAndModsCore_Fabric", Name = T("混合服务端 (Fabric)"), Icon = "Chip", Desc = T("Fabric模组 + 插件") },
+            new { Key = "modsCore_Forge", Name = T("模组服务端 (Forge)"), Icon = "Wrench", Desc = T("纯 NeoForge/Forge") },
+            new { Key = "modsCore_Fabric", Name = T("模组服务端 (Fabric)"), Icon = "Robot", Desc = T("纯 Fabric") },
+            new { Key = "vanillaCore", Name = T("原版服务端"), Icon = "CubeOutline", Desc = T("Minecraft 官方原版") },
+            new { Key = "bedrockCore", Name = T("基岩版服务端"), Icon = "GiftOutline", Desc = T("Bedrock 第三方端") },
+            new { Key = "proxyCore", Name = T("代理服务端"), Icon = "ShareVariant", Desc = "BungeeCord / Velocity" },
         };
 
         foreach (var c in config)
@@ -136,7 +136,7 @@ public partial class ServerCoreSelectorView : UserControl
         ItemsCores.ItemsSource = list;
 
         ItemsVersions.ItemsSource = null;
-        TxtSelectedCoreTitle.Text = "可用版本";
+        TxtSelectedCoreTitle.Text = T("可用版本");
         TxtVersionTip.IsVisible = true;
         _currentSelectedCore = "";
     }
@@ -146,7 +146,7 @@ public partial class ServerCoreSelectorView : UserControl
         if (sender is Button btn && btn.DataContext is string coreName)
         {
             _currentSelectedCore = coreName;
-            TxtSelectedCoreTitle.Text = $"{coreName} 版本列表";
+            TxtSelectedCoreTitle.Text = T("{0} 版本列表", coreName);
             TxtVersionTip.IsVisible = false;
             ItemsVersions.ItemsSource = null;
             _ = FetchVersions(coreName);

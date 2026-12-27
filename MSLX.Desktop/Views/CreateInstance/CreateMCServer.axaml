@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
 			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:loc="using:MSLX.Desktop.Localization"
 			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 			 xmlns:local="using:MSLX.Desktop.Views.CreateInstance"
 			 xmlns:models="clr-namespace:MSLX.Desktop.Models;assembly=MSLX-Desktop"
@@ -12,7 +13,7 @@
 			 x:Class="MSLX.Desktop.Views.CreateInstance.CreateMCServer">
 	<suki:GlassCard Margin="10">
 		<Grid RowDefinitions="auto,*,auto">
-			<TextBlock Text="创建服务器实例" Classes="h3"/>
+			<TextBlock Text="{loc:Translate '创建服务器实例'}" Classes="h3"/>
 			<!-- 步骤内容 -->
 			<ScrollViewer Grid.Row="1">
 				<StackPanel Spacing="10">
@@ -20,25 +21,25 @@
 					<!-- 步骤1: 基础配置 -->
 					<suki:GlassCard x:Name="Step1Panel">
 						<StackPanel Spacing="10">
-							<TextBlock Text="步骤 1: 基础配置" FontSize="18" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '步骤 1: 基础配置'}" FontSize="18" FontWeight="SemiBold"/>
 
 							<!-- 服务器名称 -->
 							<StackPanel Spacing="5">
-								<TextBlock Text="服务器名称 *" />
+								<TextBlock Text="{loc:Translate '服务器名称 *'}" />
 								<TextBox x:Name="TxtServerName"
-										 PlaceholderText="输入服务器名称"
+										 PlaceholderText="{loc:Translate '输入服务器名称'}"
 										 MaxLength="50"/>
 							</StackPanel>
 
 							<!-- 存储路径 -->
 							<StackPanel Spacing="5">
-								<TextBlock Text="存储路径" />
+								<TextBlock Text="{loc:Translate '存储路径'}" />
 								<Grid ColumnDefinitions="*,Auto">
 									<TextBox x:Name="TxtStoragePath"
-											 PlaceholderText="留空将使用默认路径"
+											 PlaceholderText="{loc:Translate '留空将使用默认路径'}"
 											 Grid.Column="0"/>
 									<Button x:Name="BtnBrowsePath"
-											Content="浏览"
+											Content="{loc:Translate '浏览'}"
 											Grid.Column="1"
 											Margin="5,0,0,0"
 											Click="BtnBrowsePath_Click"/>
@@ -47,7 +48,7 @@
 
 							<!-- Java路径 -->
 							<StackPanel Spacing="5">
-								<TextBlock Text="Java 环境配置 *" FontWeight="SemiBold"/>
+								<TextBlock Text="{loc:Translate 'Java 环境配置 *'}" FontWeight="SemiBold"/>
 
 								<TabControl x:Name="TabJavaSelection" SelectionChanged="TabJavaSelection_SelectionChanged">
 									<TabControl.Styles>
@@ -58,19 +59,19 @@
 										</Style>
 									</TabControl.Styles>
 
-									<TabItem Header="在线安装 (推荐)">
+									<TabItem Header="{loc:Translate '在线安装 (推荐)'}">
 										<StackPanel Spacing="10" Margin="5,10,5,5">
-											<TextBlock Text="选择要使用的 Java 版本 (将自动下载):" Opacity="0.8" FontSize="12"/>
-											<ComboBox x:Name="ComboOnlineJava" HorizontalAlignment="Stretch" PlaceholderText="正在获取版本列表..."/>
-											<TextBlock Text="💡 此选项将由 MSLX守护进程端 自动管理 Java 环境，最稳定。" FontSize="11" Opacity="0.6"/>
+											<TextBlock Text="{loc:Translate '选择要使用的 Java 版本 (将自动下载):'}" Opacity="0.8" FontSize="12"/>
+											<ComboBox x:Name="ComboOnlineJava" HorizontalAlignment="Stretch" PlaceholderText="{loc:Translate '正在获取版本列表...'}"/>
+											<TextBlock Text="{loc:Translate '💡 此选项将由 MSLX守护进程端 自动管理 Java 环境，最稳定。'}" FontSize="11" Opacity="0.6"/>
 										</StackPanel>
 									</TabItem>
 
-									<TabItem Header="本地版本">
+									<TabItem Header="{loc:Translate '本地版本'}">
 										<StackPanel Spacing="10" Margin="5,10,5,5">
-											<TextBlock Text="检测到的本地 Java 环境:" Opacity="0.8" FontSize="12"/>
+											<TextBlock Text="{loc:Translate '检测到的本地 Java 环境:'}" Opacity="0.8" FontSize="12"/>
 											<Grid ColumnDefinitions="*,Auto">
-												<ComboBox x:Name="ComboLocalJava" HorizontalAlignment="Stretch" PlaceholderText="正在扫描本地环境..." Grid.Column="0">
+												<ComboBox x:Name="ComboLocalJava" HorizontalAlignment="Stretch" PlaceholderText="{loc:Translate '正在扫描本地环境...'}" Grid.Column="0">
 													<ComboBox.ItemTemplate>
 														<DataTemplate DataType="{x:Type sdkInstance:JavaInfo}">
 															<StackPanel Orientation="Horizontal" Spacing="10">
@@ -81,26 +82,26 @@
 														</DataTemplate>
 													</ComboBox.ItemTemplate>
 												</ComboBox>
-												<Button Content="刷新" Click="BtnRefreshLocalJava_Click" Classes="Flat" Grid.Column="1" Margin="5,0,0,0"/>
+												<Button Content="{loc:Translate '刷新'}" Click="BtnRefreshLocalJava_Click" Classes="Flat" Grid.Column="1" Margin="5,0,0,0"/>
 											</Grid>
 										</StackPanel>
 									</TabItem>
 
-									<TabItem Header="环境变量">
+									<TabItem Header="{loc:Translate '环境变量'}">
 										<StackPanel Spacing="10" Margin="5,10,5,5">
 											<micon:MaterialIcon Kind="Console" Width="32" Height="32" Opacity="0.6" HorizontalAlignment="Center"/>
-											<TextBlock Text="将直接使用命令 'java' 启动服务器" HorizontalAlignment="Center" FontWeight="SemiBold"/>
-											<TextBlock Text="请确保服务器端的环境变量中已正确配置 Java 运行时。"
+											<TextBlock Text="{loc:Translate '将直接使用命令 ‘java’ 启动服务器'}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+											<TextBlock Text="{loc:Translate '请确保服务器端的环境变量中已正确配置 Java 运行时。'}"
 													   FontSize="12" Opacity="0.6" TextWrapping="Wrap" HorizontalAlignment="Center"/>
 										</StackPanel>
 									</TabItem>
 
-									<TabItem Header="自定义路径">
+									<TabItem Header="{loc:Translate '自定义路径'}">
 										<StackPanel Spacing="10" Margin="5,10,5,5">
-											<TextBlock Text="Java可执行文件绝对路径:" Opacity="0.8" FontSize="12"/>
+											<TextBlock Text="{loc:Translate 'Java可执行文件绝对路径:'}" Opacity="0.8" FontSize="12"/>
 											<Grid ColumnDefinitions="*,Auto">
-												<TextBox x:Name="TxtJavaPath" PlaceholderText="例如: C:\Program Files\Java\jdk-21\bin\java.exe" Grid.Column="0"/>
-												<Button x:Name="BtnBrowseJava" Content="浏览" Grid.Column="1" Margin="5,0,0,0" Click="BtnBrowseJava_Click"/>
+												<TextBox x:Name="TxtJavaPath" PlaceholderText="{loc:Translate '例如: C:\\Program Files\\Java\\jdk-21\\bin\\java.exe'}" Grid.Column="0"/>
+												<Button x:Name="BtnBrowseJava" Content="{loc:Translate '浏览'}" Grid.Column="1" Margin="5,0,0,0" Click="BtnBrowseJava_Click"/>
 											</Grid>
 										</StackPanel>
 									</TabItem>
@@ -114,11 +115,11 @@
 									<StackPanel Spacing="5">
 										<StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,3">
 											<micon:MaterialIcon Kind="InformationOutline" Width="14" Foreground="{DynamicResource SukiPrimaryColor}"/>
-											<TextBlock Text="Minecraft 版本与 Java 对应建议" FontSize="12" FontWeight="SemiBold"/>
+											<TextBlock Text="{loc:Translate 'Minecraft 版本与 Java 对应建议'}" FontSize="12" FontWeight="SemiBold"/>
 										</StackPanel>
 
 										<Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-											<TextBlock Grid.Row="0" Grid.Column="0" Text="MC 26.1 - 最新版本" FontSize="11" Opacity="0.7"/>
+											<TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Translate 'MC 26.1 - 最新版本'}" FontSize="11" Opacity="0.7"/>
 											<TextBlock Grid.Row="0" Grid.Column="1" Text="Java 25" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SukiPrimaryColor}"/>
 
 											<TextBlock Grid.Row="1" Grid.Column="0" Text="MC 1.20.5 - 1.21.x" FontSize="11" Opacity="0.7"/>
@@ -130,7 +131,7 @@
 											<TextBlock Grid.Row="3" Grid.Column="0" Text="MC 1.17 / 1.17.1" FontSize="11" Opacity="0.7"/>
 											<TextBlock Grid.Row="3" Grid.Column="1" Text="Java 16" FontSize="11" FontWeight="Bold"/>
 
-											<TextBlock Grid.Row="4" Grid.Column="0" Text="MC 1.13 - 更低版本" FontSize="11" Opacity="0.7"/>
+											<TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Translate 'MC 1.13 - 更低版本'}" FontSize="11" Opacity="0.7"/>
 											<TextBlock Grid.Row="4" Grid.Column="1" Text="Java 8" FontSize="11" FontWeight="Bold"/>
 										</Grid>
 									</StackPanel>
@@ -143,22 +144,22 @@
 					<!-- 步骤2: 核心文件 -->
 					<suki:GlassCard x:Name="Step2Panel" IsVisible="False">
 						<StackPanel Spacing="10">
-							<TextBlock Text="步骤 2: 核心文件配置" FontSize="18" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '步骤 2: 核心文件配置'}" FontSize="18" FontWeight="SemiBold"/>
 
 							<!-- 核心来源选择 -->
 							<StackPanel Spacing="8">
-								<TextBlock Text="核心来源" FontWeight="SemiBold"/>
+								<TextBlock Text="{loc:Translate '核心来源'}" FontWeight="SemiBold"/>
 								<RadioButton x:Name="RbLocalUpload"
-											 Content="从本地上传核心文件"
+											 Content="{loc:Translate '从本地上传核心文件'}"
 											 IsChecked="True"
 											 GroupName="CoreSource"
 											 IsCheckedChanged="CoreSourceChanged"/>
 								<RadioButton x:Name="RbDownloadCore"
-											 Content="从URL下载核心文件"
+											 Content="{loc:Translate '从URL下载核心文件'}"
 											 GroupName="CoreSource"
 											 IsCheckedChanged="CoreSourceChanged"/>
 								<RadioButton x:Name="RbCustomCore"
-											 Content="手动设置文件名"
+											 Content="{loc:Translate '手动设置文件名'}"
 											 GroupName="CoreSource"
 											 IsCheckedChanged="CoreSourceChanged"/>
 							</StackPanel>
@@ -172,9 +173,9 @@
 									<StackPanel Spacing="10">
 										<Grid ColumnDefinitions="*,Auto">
 											<StackPanel Grid.Column="0" Spacing="5">
-												<TextBlock Text="选择核心文件" FontWeight="SemiBold"/>
+												<TextBlock Text="{loc:Translate '选择核心文件'}" FontWeight="SemiBold"/>
 												<TextBlock x:Name="TxtSelectedFile"
-														   Text="未选择文件"
+														   Text="{loc:Translate '未选择文件'}"
 														   Opacity="0.7"
 														   TextWrapping="Wrap"/>
 												<TextBlock x:Name="TxtFileSize"
@@ -183,7 +184,7 @@
 														   Opacity="0.6"/>
 											</StackPanel>
 											<Button x:Name="BtnSelectFile"
-													Content="选择文件"
+													Content="{loc:Translate '选择文件'}"
 													Grid.Column="1"
 													VerticalAlignment="Center"
 													Click="BtnSelectFile_Click"/>
@@ -195,7 +196,7 @@
 													IsVisible="False">
 											<Grid ColumnDefinitions="*,Auto">
 												<TextBlock x:Name="TxtUploadStatus"
-														   Text="准备上传..."
+														   Text="{loc:Translate '准备上传...'}"
 														   Grid.Column="0"/>
 												<TextBlock x:Name="TxtUploadPercent"
 														   Text="0%"
@@ -210,7 +211,7 @@
 
 										<!-- 上传按钮 -->
 										<Button x:Name="BtnUpload"
-												Content="开始上传"
+												Content="{loc:Translate '开始上传'}"
 												HorizontalAlignment="Right"
 												IsEnabled="False"
 												Click="BtnUpload_Click"/>
@@ -219,7 +220,7 @@
 										<StackPanel x:Name="PanelUploadSuccess"
 													Spacing="5"
 													IsVisible="False">
-											<TextBlock Text="✓ 上传完成"
+											<TextBlock Text="{loc:Translate '✓ 上传完成'}"
 													   Foreground="Green"
 													   FontWeight="SemiBold"/>
 											<TextBlock x:Name="TxtUploadId"
@@ -233,17 +234,17 @@
 
 							<StackPanel x:Name="PanelDownloadCore" Spacing="10" IsVisible="False">
 								<StackPanel IsVisible="False">
-									<TextBlock Text="核心下载URL" />
-									<TextBox x:Name="TxtCoreUrl" PlaceholderText="通过在线选择自动填充"/>
-									<TextBlock Text="SHA256校验值" />
-									<TextBox x:Name="TxtCoreSha256" PlaceholderText="通过在线选择自动填充"/>
+									<TextBlock Text="{loc:Translate '核心下载URL'}" />
+									<TextBox x:Name="TxtCoreUrl" PlaceholderText="{loc:Translate '通过在线选择自动填充'}"/>
+									<TextBlock Text="{loc:Translate 'SHA256校验值'}" />
+									<TextBox x:Name="TxtCoreSha256" PlaceholderText="{loc:Translate '通过在线选择自动填充'}"/>
 								</StackPanel>
 
 								<Border x:Name="CoreSelectorBorder" CornerRadius="8" Padding="15" BorderBrush="{DynamicResource SukiBorderBrush}" BorderThickness="1" Background="{DynamicResource SukiBackground}">
 									<StackPanel x:Name="PanelCoreSelectPrompt" Spacing="10" HorizontalAlignment="Center">
 										<micon:MaterialIcon Kind="CloudDownloadOutline" Width="48" Height="48" Opacity="0.5"/>
-										<TextBlock Text="使用在线核心库" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-										<TextBlock Text="从MSL镜像源里挑一个你喜欢的开服核心。" FontSize="12" Opacity="0.6" TextAlignment="Center"/>
+										<TextBlock Text="{loc:Translate '使用在线核心库'}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+										<TextBlock Text="{loc:Translate '从MSL镜像源里挑一个你喜欢的开服核心。'}" FontSize="12" Opacity="0.6" TextAlignment="Center"/>
 										<Button x:Name="BtnSelectCoreOnline"
 												Margin="0,10,0,0"
 												Classes="Primary"
@@ -251,7 +252,7 @@
 												Click="BtnSelectCoreOnline_Click">
 											<StackPanel Orientation="Horizontal" Spacing="5">
 												<micon:MaterialIcon Kind="CloudSearch" Width="18" Height="18"/>
-												<TextBlock Text="立即在线选择核心" VerticalAlignment="Center"/>
+												<TextBlock Text="{loc:Translate '立即在线选择核心'}" VerticalAlignment="Center"/>
 											</StackPanel>
 										</Button>
 									</StackPanel>
@@ -259,12 +260,12 @@
 							</StackPanel>
 
 							<StackPanel Spacing="5" Margin="0,10,0,0">
-								<TextBlock Text="核心文件名称 *" FontWeight="SemiBold"/>
+								<TextBlock Text="{loc:Translate '核心文件名称 *'}" FontWeight="SemiBold"/>
 								<TextBox x:Name="TxtCoreName"
 										 IsEnabled="False"
-										 PlaceholderText="选择在线核心后自动生成..."
+										 PlaceholderText="{loc:Translate '选择在线核心后自动生成...'}"
 										 MaxLength="100"/>
-								<TextBlock Text="💡 实例启动时将自动检测并下载此核心文件" FontSize="12" Opacity="0.7"/>
+								<TextBlock Text="{loc:Translate '💡 实例启动时将自动检测并下载此核心文件'}" FontSize="12" Opacity="0.7"/>
 							</StackPanel>
 
 
@@ -274,12 +275,12 @@
 					<!-- 步骤3: 内存配置 -->
 					<suki:GlassCard x:Name="Step3Panel" IsVisible="False">
 						<StackPanel Spacing="10">
-							<TextBlock Text="步骤 3: 内存配置" FontSize="18" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '步骤 3: 内存配置'}" FontSize="18" FontWeight="SemiBold"/>
 
 							<Grid ColumnDefinitions="*,*" ColumnSpacing="15">
 								<!-- 最小内存 -->
 								<StackPanel Grid.Column="0" Spacing="5">
-									<TextBlock Text="最小内存 (MB) *" />
+									<TextBlock Text="{loc:Translate '最小内存 (MB) *'}" />
 									<NumericUpDown x:Name="NumMinMemory"
 												   Minimum="128"
 												   Maximum="65536"
@@ -291,7 +292,7 @@
 
 								<!-- 最大内存 -->
 								<StackPanel Grid.Column="1" Spacing="5">
-									<TextBlock Text="最大内存 (MB) *" />
+									<TextBlock Text="{loc:Translate '最大内存 (MB) *'}" />
 									<NumericUpDown x:Name="NumMaxMemory"
 												   Minimum="128"
 												   Maximum="65536"
@@ -302,15 +303,15 @@
 								</StackPanel>
 							</Grid>
 
-							<TextBlock Text="💡 建议最大内存至少是最小内存的2倍"
+							<TextBlock Text="{loc:Translate '💡 建议最大内存至少是最小内存的2倍'}"
 									   FontSize="12"
 									   Opacity="0.7"/>
 
 							<!-- 额外参数 -->
 							<StackPanel Spacing="5" Margin="0,10,0,0">
-								<TextBlock Text="额外JVM参数 (可选)" />
+								<TextBlock Text="{loc:Translate '额外JVM参数 (可选)'}" />
 								<TextBox x:Name="TxtExtraArgs"
-										 PlaceholderText="例如: -XX:+UseG1GC -XX:+ParallelRefProcEnabled"
+										 PlaceholderText="{loc:Translate '例如: -XX:+UseG1GC -XX:+ParallelRefProcEnabled'}"
 										 AcceptsReturn="True"
 										 TextWrapping="Wrap"
 										 Height="60"/>
@@ -321,40 +322,40 @@
 					<!-- 步骤4: 确认创建 -->
 					<suki:GlassCard x:Name="Step4Panel" IsVisible="False">
 						<StackPanel Spacing="10">
-							<TextBlock Text="步骤 4: 确认配置" FontSize="18" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '步骤 4: 确认配置'}" FontSize="18" FontWeight="SemiBold"/>
 
-							<TextBlock Text="请确认以下配置信息:" Opacity="0.8"/>
+							<TextBlock Text="{loc:Translate '请确认以下配置信息:'}" Opacity="0.8"/>
 
 							<Border CornerRadius="8"
 									Padding="15">
 								<StackPanel Spacing="8">
 									<Grid ColumnDefinitions="120,*">
-										<TextBlock Text="服务器名称:" Grid.Column="0" Opacity="0.7"/>
+										<TextBlock Text="{loc:Translate '服务器名称:'}" Grid.Column="0" Opacity="0.7"/>
 										<TextBlock x:Name="TxtConfirmServerName" Grid.Column="1" FontWeight="SemiBold"/>
 									</Grid>
 
 									<Grid ColumnDefinitions="120,*">
-										<TextBlock Text="核心名称:" Grid.Column="0" Opacity="0.7"/>
+										<TextBlock Text="{loc:Translate '核心名称:'}" Grid.Column="0" Opacity="0.7"/>
 										<TextBlock x:Name="TxtConfirmCoreName" Grid.Column="1" FontWeight="SemiBold"/>
 									</Grid>
 
 									<Grid ColumnDefinitions="120,*">
-										<TextBlock Text="核心来源:" Grid.Column="0" Opacity="0.7"/>
+										<TextBlock Text="{loc:Translate '核心来源:'}" Grid.Column="0" Opacity="0.7"/>
 										<TextBlock x:Name="TxtConfirmCoreSource" Grid.Column="1"/>
 									</Grid>
 
 									<Grid ColumnDefinitions="120,*">
-										<TextBlock Text="内存配置:" Grid.Column="0" Opacity="0.7"/>
+										<TextBlock Text="{loc:Translate '内存配置:'}" Grid.Column="0" Opacity="0.7"/>
 										<TextBlock x:Name="TxtConfirmMemory" Grid.Column="1"/>
 									</Grid>
 
 									<Grid ColumnDefinitions="120,*">
-										<TextBlock Text="存储路径:" Grid.Column="0" Opacity="0.7"/>
+										<TextBlock Text="{loc:Translate '存储路径:'}" Grid.Column="0" Opacity="0.7"/>
 										<TextBlock x:Name="TxtConfirmPath" Grid.Column="1" TextWrapping="Wrap"/>
 									</Grid>
 
 									<Grid ColumnDefinitions="120,*">
-										<TextBlock Text="Java路径:" Grid.Column="0" Opacity="0.7"/>
+										<TextBlock Text="{loc:Translate 'Java路径:'}" Grid.Column="0" Opacity="0.7"/>
 										<TextBlock x:Name="TxtConfirmJava" Grid.Column="1" TextWrapping="Wrap"/>
 									</Grid>
 								</StackPanel>
@@ -367,7 +368,7 @@
 									IsVisible="False">
 								<StackPanel Spacing="8">
 									<TextBlock x:Name="TxtStatus"
-											   Text="正在创建服务器..."
+											   Text="{loc:Translate '正在创建服务器...'}"
 											   TextWrapping="Wrap"/>
 									<ProgressBar x:Name="ProgressBar"
 												 IsIndeterminate="True"
@@ -379,11 +380,11 @@
 
 					<suki:GlassCard x:Name="Step5Panel" IsVisible="False">
 						<StackPanel Spacing="15">
-							<TextBlock x:Name="TxtTitleCreating" Text="步骤 5: 正在部署" FontSize="18" FontWeight="SemiBold"/>
-							<TextBlock x:Name="TxtTitleSuccess" Text="步骤 5: 创建完成" FontSize="18" FontWeight="SemiBold" IsVisible="False"/>
+							<TextBlock x:Name="TxtTitleCreating" Text="{loc:Translate '步骤 5: 正在部署'}" FontSize="18" FontWeight="SemiBold"/>
+							<TextBlock x:Name="TxtTitleSuccess" Text="{loc:Translate '步骤 5: 创建完成'}" FontSize="18" FontWeight="SemiBold" IsVisible="False"/>
 
 							<StackPanel x:Name="PanelCreating" Spacing="10">
-								<TextBlock Text="正在请求服务器资源并部署实例，请勿关闭此页面..."
+								<TextBlock Text="{loc:Translate '正在请求服务器资源并部署实例，请勿关闭此页面...'}"
 										   Opacity="0.7" TextWrapping="Wrap"/>
 
 								<ProgressBar x:Name="ProgressCreation"
@@ -411,19 +412,19 @@
 								</Border>
 
 								<Button x:Name="BtnCancelCreation"
-										Content="取消部署"
+										Content="{loc:Translate '取消部署'}"
 										HorizontalAlignment="Center"
 										Click="BtnCancelCreation_Click"/>
 							</StackPanel>
 
 							<StackPanel x:Name="PanelSuccess" Spacing="15" IsVisible="False" HorizontalAlignment="Center" Margin="0,20">
 								<micon:MaterialIcon Kind="CheckCircle" Width="64" Height="64" Foreground="{DynamicResource SukiPrimaryColor}"/>
-								<TextBlock Text="服务器实例创建成功！" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+								<TextBlock Text="{loc:Translate '服务器实例创建成功！'}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
 								<TextBlock x:Name="TxtCreatedServerId" Text="Server ID: -" Opacity="0.6" HorizontalAlignment="Center"/>
-								<TextBlock Text="您现在可以前往控制台启动服务器了" Opacity="0.8" HorizontalAlignment="Center"/>
+								<TextBlock Text="{loc:Translate '您现在可以前往控制台启动服务器了'}" Opacity="0.8" HorizontalAlignment="Center"/>
 
 								<StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center" Margin="0,15,0,0">
-									<Button Content="返回列表" Click="BtnReturnList_Click" Classes="Flat"/>
+									<Button Content="{loc:Translate '返回列表'}" Click="BtnReturnList_Click" Classes="Flat"/>
 									<!--
 									<Button Content="前往控制台" Classes="Primary" Click="BtnGoConsole_Click"/>
 									-->
@@ -443,20 +444,20 @@
 					Padding="10">
 				<Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
 					<Button x:Name="BtnCancel"
-							Content="取消"
+							Content="{loc:Translate '取消'}"
 							Grid.Column="0"
 							MinWidth="100"
 							Click="BtnCancel_Click"/>
 
 					<Button x:Name="BtnPrevious"
-							Content="上一步"
+							Content="{loc:Translate '上一步'}"
 							Grid.Column="2"
 							MinWidth="100"
 							IsVisible="False"
 							Click="BtnPrevious_Click"/>
 
 					<Button x:Name="BtnNext"
-							Content="下一步"
+							Content="{loc:Translate '下一步'}"
 							Grid.Column="3"
 							MinWidth="100"
 							Classes="Flat"

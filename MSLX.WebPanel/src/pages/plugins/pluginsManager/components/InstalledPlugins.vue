@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { getPageNodeId } from '@/utils/nodeTarget';
 const targetNodeId = getPageNodeId();
 import { getDaemonStatusInfo } from '@/api/update';
@@ -19,7 +20,7 @@ import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next';
 
 import Result from '@/components/result/index.vue';
 import { useUserStore, useNodeStore } from '@/store';
-import { PluginMultiNodeSupport } from '@/api/model/plugins';
+import { PluginMultiNodeSupport, pluginStatusLabel } from '@/api/model/plugins';
 import type { PluginListModel } from '@/api/model/plugins';
 import {
   getPluginList,
@@ -62,7 +63,7 @@ async function getList() {
   } catch (error: any) {
     console.error(error);
     isError.value = true;
-    MessagePlugin.error('获取插件列表失败: ' + error.message);
+    MessagePlugin.error(t('获取插件列表失败: {0}', [error.message]));
   } finally {
     loading.value = false;
   }
@@ -77,17 +78,17 @@ async function handleAction(id: string, action: string) {
   try {
     actionLoading.value = true;
 
-    loadingInstance = await MessagePlugin.loading('正在处理...');
+    loadingInstance = await MessagePlugin.loading(t('正在处理...'));
 
     await postPluginAction(id, action, targetNodeId);
 
-    MessagePlugin.success('处理成功');
+    MessagePlugin.success(t('处理成功'));
     await getList();
     const { pluginStateChanged } = await import('@/utils/pluginManager');
     pluginStateChanged.value = true;
   } catch (error: any) {
     console.error(error);
-    MessagePlugin.error('操作失败: ' + (error.message || '未知错误'));
+    MessagePlugin.error(t('操作失败: {0}', [error.message || t('未知错误')]));
   } finally {
     if (loadingInstance) {
       loadingInstance.close();
@@ -170,7 +171,7 @@ const handleUpdate = async (pluginId: string, currentVersion: string) => {
     updateState.isUpdating = true;
     updateState.targetId = pluginId;
     updateState.progress = 0;
-    updateState.message = '正在请求下载...';
+    updateState.message = t('正在请求下载...');
 
     const formatFileName = (appId: string) => {
       return (
@@ -188,13 +189,13 @@ const handleUpdate = async (pluginId: string, currentVersion: string) => {
     } catch (error: any) {
       updateState.isUpdating = false;
       updateState.targetId = '';
-      MessagePlugin.error(`提交更新失败: ${error.message}`);
+      MessagePlugin.error(t('提交更新失败: {0}', [error.message]));
     }
   };
 
   // 检查minSdk
   if (requiresHigherSdk(updateInfo.minSdkVersion)) {
-    MessagePlugin.error('插件要求更高的节点版本，请先升级目标节点');
+    MessagePlugin.error(t('插件要求更高的节点版本，请先升级目标节点'));
     return;
   } else {
     // 版本兼容
@@ -217,8 +218,8 @@ const pollUpdateStatus = (taskId: string, pluginId: string) => {
         delete availableUpdates.value[pluginId]; // 移除已更新的标签
 
         NotificationPlugin.success({
-          title: '插件更新成功',
-          content: res.message || '新版本插件已就绪！',
+          title: t('插件更新成功'),
+          content: res.message || t('新版本插件已就绪！'),
           duration: 5000,
           closeBtn: true,
         });
@@ -231,13 +232,13 @@ const pollUpdateStatus = (taskId: string, pluginId: string) => {
         clearInterval(updateState.timer);
         updateState.isUpdating = false;
         updateState.targetId = '';
-        MessagePlugin.error(`更新失败: ${res.message}`);
+        MessagePlugin.error(t('更新失败: {0}', [res.message]));
       }
     } catch (error: any) {
       clearInterval(updateState.timer);
       updateState.isUpdating = false;
       updateState.targetId = '';
-      MessagePlugin.error(`查询更新进度异常: ${error.message}`);
+      MessagePlugin.error(t('查询更新进度异常: {0}', [error.message]));
     }
   }, 1000);
 };
@@ -269,7 +270,7 @@ const requiresHigherSdk = (minSdk?: string) => {
 };
 
 const formatChangelog = (changelog?: string) => {
-  if (!changelog) return '暂无更新日志说明。';
+  if (!changelog) return t('暂无更新日志说明。');
   return changelog.replace(/\\n/g, '\n').trim();
 };
 
@@ -286,15 +287,15 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
 <template>
   <div class="relative min-h-[400px]">
     <div v-if="loading && plugins.length === 0" class="flex flex-col items-center justify-center py-24">
-      <t-loading size="medium" text="正在扫描本地已安装插件..." />
+      <t-loading size="medium" :text="$t('正在扫描本地已安装插件...')" />
     </div>
 
     <div
       v-else-if="isError"
       class="flex flex-col items-center justify-center py-16 design-card bg-white/40 dark:bg-zinc-800/40 rounded-2xl border border-red-500/20"
     >
-      <result title="数据获取失败" tip="无法获取插件元数据，请检查服务状态" type="500">
-        <t-button theme="primary" @click="getList">重试</t-button>
+      <result :title="$t('数据获取失败')" :tip="$t('无法获取插件元数据，请检查服务状态')" type="500">
+        <t-button theme="primary" @click="getList">{{ $t('重试') }}</t-button>
       </result>
     </div>
 
@@ -302,15 +303,15 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
       v-else-if="plugins.length === 0"
       class="flex flex-col items-center justify-center py-24 design-card bg-white/40 dark:bg-zinc-800/40 rounded-2xl border-2 border-dashed border-[var(--td-component-border)]"
     >
-      <result title="暂无已安装的插件" tip="当前系统目录暂无扩展，前往插件市场或上传本地插件" type="404">
+      <result :title="$t('暂无已安装的插件')" :tip="$t('当前系统目录暂无扩展，前往插件市场或上传本地插件')" type="404">
         <div class="flex items-center gap-3 mt-2">
           <t-button theme="primary" size="large" class="!rounded-xl" @click="emit('go-market')">
             <template #icon><store-icon /></template>
-            前往插件市场
+            {{ $t('前往插件市场') }}
           </t-button>
           <t-button theme="default" variant="outline" size="large" class="!rounded-xl" @click="emit('upload-plugin')">
             <template #icon><upload-icon /></template>
-            上传本地插件
+            {{ $t('上传本地插件') }}
           </t-button>
         </div>
       </result>
@@ -350,11 +351,11 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
                 variant="light"
                 :theme="item.supportsMultiNode === PluginMultiNodeSupport.Supported ? 'success' : item.supportsMultiNode === PluginMultiNodeSupport.Unsupported ? 'warning' : 'default'"
               >
-                {{ item.supportsMultiNode === PluginMultiNodeSupport.Supported ? '已适配多节点' : item.supportsMultiNode === PluginMultiNodeSupport.Unsupported ? '仅主节点界面' : '多节点未验证' }}
+                {{ item.supportsMultiNode === PluginMultiNodeSupport.Supported ? $t('已适配多节点') : item.supportsMultiNode === PluginMultiNodeSupport.Unsupported ? $t('仅主节点界面') : $t('多节点未验证') }}
               </t-tag>
               <!-- 动态状态标签 -->
               <t-tag size="small" :theme="getStatusTheme(item.status)" variant="light" class="!px-2 !rounded-md">
-                {{ item.status || '未知状态' }}
+                {{ pluginStatusLabel(item.status) }}
               </t-tag>
 
               <t-tag size="small" variant="outline" theme="default" class="!px-2 !rounded-md">
@@ -375,9 +376,9 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
                   class="!px-2 !rounded-md cursor-pointer hover:opacity-80"
                 >
                   <template #icon><rocket-filled-icon /></template>
-                  新版本 v{{ availableUpdates[item.id].versionName }}
+                  {{ $t('新版本 v{0}', [availableUpdates[item.id].versionName]) }}
                   <span v-if="requiresHigherSdk(availableUpdates[item.id].minSdkVersion)" class="ml-1 opacity-80">
-                    (需 MSLX >= {{ availableUpdates[item.id].minSdkVersion }})
+                    {{ $t('(需 MSLX >= {0})', [availableUpdates[item.id].minSdkVersion]) }}
                   </span>
                 </t-tag>
               </t-tooltip>
@@ -386,7 +387,7 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
               >
             </div>
             <p class="text-sm text-[var(--td-text-color-secondary)] m-0 leading-relaxed line-clamp-2">
-              {{ item.description || '该插件暂无详细说明。' }}
+              {{ item.description || $t('该插件暂无详细说明。') }}
             </p>
           </div>
 
@@ -414,7 +415,7 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
 
             <!-- 外链工具栏 -->
             <div class="flex items-center gap-2">
-              <t-tooltip v-if="item.pluginUrl" content="插件主页">
+              <t-tooltip v-if="item.pluginUrl" :content="$t('插件主页')">
                 <t-button
                   shape="square"
                   variant="text"
@@ -426,7 +427,7 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
                   <template #icon><link-icon /></template>
                 </t-button>
               </t-tooltip>
-              <t-tooltip v-if="item.authorUrl" content="开发者主页">
+              <t-tooltip v-if="item.authorUrl" :content="$t('开发者主页')">
                 <t-button
                   shape="square"
                   variant="text"
@@ -466,17 +467,17 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
                   @click="handleUpdate(item.id, item.version)"
                 >
                   <template #icon><download-icon /></template>
-                  更新
+                  {{ $t('更新') }}
                 </t-button>
               </div>
 
               <!-- 公开页面开关（仅当插件声明了 hasPublicPages 时显示） -->
               <t-tooltip
                 v-if="item.hasPublicPages"
-                :content="item.isPublicAccessEnabled ? '已开启公开访问：未登录访客可访问此插件公开页面（点击关闭）' : '未开启公开访问：未登录访客无法访问（点击开启）'"
+                :content="item.isPublicAccessEnabled ? $t('已开启公开访问：未登录访客可访问此插件公开页面（点击关闭）') : $t('未开启公开访问：未登录访客无法访问（点击开启）')"
               >
                 <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-dashed border-zinc-200 dark:border-zinc-700/60 text-xs text-[var(--td-text-color-secondary)]">
-                  <span class="text-xs">公开页面</span>
+                  <span class="text-xs">{{ $t('公开页面') }}</span>
                   <t-switch
                     :value="item.isPublicAccessEnabled"
                     :disabled="actionLoading"
@@ -496,7 +497,7 @@ cleanupPluginPage(() => { if (updateState.timer) clearInterval(updateState.timer
 
               <!-- 删除按钮 (安全气泡确认) -->
               <t-popconfirm
-                content="确认要彻底删除该插件吗？"
+                :content="$t('确认要彻底删除该插件吗？')"
                 theme="danger"
                 placement="top-right"
                 @confirm="handleAction(item.id, 'delete')"

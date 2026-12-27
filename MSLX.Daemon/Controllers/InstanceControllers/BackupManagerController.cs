@@ -74,11 +74,11 @@ public class BackupManagerController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         try
         {
-            var server = IConfigBase.ServerList.GetServer(id) ?? throw new Exception("找不到指定的服务器实例");
+            var server = IConfigBase.ServerList.GetServer(id) ?? throw new Exception(T("找不到指定的服务器实例"));
             string backupDir = BackupArchive.GetDirectory(server);
             var backups = GetBackupListFromPath(backupDir);
 
-            return Ok(new ApiResponse<object> { Code = 200, Message = "获取成功", Data = backups });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("获取成功"), Data = backups });
         }
         catch (Exception ex)
         {
@@ -96,7 +96,7 @@ public class BackupManagerController : ControllerBase
             var currentUser = IConfigBase.UserList.GetUserById(userId);
             
             if (currentUser == null) 
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "用户不存在或登录已过期" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("用户不存在或登录已过期") });
 
             bool isAdmin = currentUser.Role == "admin";
             
@@ -127,11 +127,11 @@ public class BackupManagerController : ControllerBase
                     Backups = GetBackupListFromPath(BackupArchive.GetDirectory(server))
                 }).ToList();
 
-            return Ok(new ApiResponse<object> { Code = 200, Message = "获取成功", Data = result });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("获取成功"), Data = result });
         }
         catch (Exception ex)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = $"获取列表失败: {ex.Message}" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("获取列表失败: {0}", ex.Message) });
         }
     }
 
@@ -145,26 +145,26 @@ public class BackupManagerController : ControllerBase
 
         if (request.Action is not ("verify" or "extract" or "restore") ||
             (request.Action == "restore" && request.StopMode is not ("manual" or "auto")))
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "备份操作或停服方式无效" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("备份操作或停服方式无效") });
 
         try
         {
             string path = BackupArchive.GetPath(server, request.FileName);
             if (!System.IO.File.Exists(path))
-                return NotFound(new ApiResponse<object> { Code = 404, Message = "备份文件不存在或已被删除" });
+                return NotFound(new ApiResponse<object> { Code = 404, Message = T("备份文件不存在或已被删除") });
 
             string? taskId = _operations.Queue(server, path, request, userId);
             if (taskId == null)
                 return Conflict(new ApiResponse<object>
                 {
                     Code = 409,
-                    Message = _state.GetRestoreBlockReason(id) ?? "实例正在备份或重启，请稍后重试"
+                    Message = _state.GetRestoreBlockReason(id) ?? T("实例正在备份或重启，请稍后重试")
                 });
 
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "任务已提交",
+                Message = T("任务已提交"),
                 Data = new { TaskId = taskId }
             });
         }
@@ -182,13 +182,13 @@ public class BackupManagerController : ControllerBase
         try
         {
             McServerInfo.ServerInfo server =
-                IConfigBase.ServerList.GetServer(request.Id) ?? throw new Exception("找不到指定的服务器实例");
+                IConfigBase.ServerList.GetServer(request.Id) ?? throw new Exception(T("找不到指定的服务器实例"));
 
             string fullPath = BackupArchive.GetPath(server, request.FileName);
             lock (BackupArchive.CatalogLock)
             {
                 if (!System.IO.File.Exists(fullPath))
-                    return NotFound(new ApiResponse<object> { Code = 404, Message = "未找到指定的备份文件" });
+                    return NotFound(new ApiResponse<object> { Code = 404, Message = T("未找到指定的备份文件") });
 
                 System.IO.File.Delete(fullPath);
             }
@@ -205,7 +205,7 @@ public class BackupManagerController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "备份文件删除成功",
+                Message = T("备份文件删除成功"),
             });
         }
         catch (Exception ex)
@@ -213,7 +213,7 @@ public class BackupManagerController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = $"删除失败: {ex.Message}",
+                Message = T("删除失败: {0}", ex.Message),
                 Data = null
             });
         }
@@ -229,7 +229,7 @@ public class BackupManagerController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = "文件名不能为空",
+                Message = T("文件名不能为空"),
                 Data = null
             });
         }
@@ -237,7 +237,7 @@ public class BackupManagerController : ControllerBase
         try
         {
             McServerInfo.ServerInfo server =
-                IConfigBase.ServerList.GetServer(id) ?? throw new Exception("找不到指定的服务器实例");
+                IConfigBase.ServerList.GetServer(id) ?? throw new Exception(T("找不到指定的服务器实例"));
 
             string fullPath = BackupArchive.GetPath(server, fileName);
 
@@ -246,7 +246,7 @@ public class BackupManagerController : ControllerBase
                 return NotFound(new ApiResponse<object>
                 {
                     Code = 404,
-                    Message = "文件不存在或已被删除",
+                    Message = T("文件不存在或已被删除"),
                     Data = null
                 });
             }
@@ -260,7 +260,7 @@ public class BackupManagerController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = $"下载失败: {ex.Message}",
+                Message = T("下载失败: {0}", ex.Message),
                 Data = null
             });
         }

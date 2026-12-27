@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -43,7 +44,7 @@ async function fetchServerInfo() {
     serverInfo.value = res;
     loading.value = false;
   } catch (error) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 获取实例信息失败: ${error.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 获取实例信息失败: {0}\u001b[0m', [error.message]));
     loading.value = false;
   }
 }
@@ -52,13 +53,13 @@ async function fetchServerInfo() {
 const handleStart = async () => {
   loading.value = true;
   try {
-    terminalRef.value?.writeln('\x1b[1;32m[System] 正在发送启动指令...\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 正在发送启动指令...\u001b[0m'));
     await postInstanceAction(serverId.value, 'start');
     // isRunning.value = true; // 由状态更新处理
-    MessagePlugin.success('实例启动指令已发送');
+    MessagePlugin.success(t('实例启动指令已发送'));
     loading.value = false;
   } catch (e: any) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 启动失败: ${e.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 启动失败: {0}\u001b[0m', [e.message]));
     loading.value = false;
     status.value = 0;
   }
@@ -69,14 +70,14 @@ const handleStop = async () => {
   loading.value = true;
   status.value = 3;
   try {
-    terminalRef.value?.writeln('\x1b[1;32m[System] 正在发送停止指令...\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 正在发送停止指令...\u001b[0m'));
     await postInstanceAction(serverId.value, 'stop');
     // isRunning.value = false;
-    MessagePlugin.warning('实例停止指令已发送');
+    MessagePlugin.warning(t('实例停止指令已发送'));
     loading.value = false;
     instanceListStore.refreshInstanceList();
   } catch (e: any) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 停止失败: ${e.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 停止失败: {0}\u001b[0m', [e.message]));
     loading.value = false;
   }
 };
@@ -86,13 +87,13 @@ const handleForceExit = async () => {
   loading.value = true;
   status.value = 3;
   try {
-    terminalRef.value?.writeln('\x1b[1;32m[System] 正在发送强制退出指令...\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 正在发送强制退出指令...\u001b[0m'));
     await postInstanceAction(serverId.value, 'forceExit');
     // isRunning.value = false;
-    MessagePlugin.warning('强制退出指令已发送');
+    MessagePlugin.warning(t('强制退出指令已发送'));
     loading.value = false;
   } catch (e: any) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 强制退出失败: ${e.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 强制退出失败: {0}\u001b[0m', [e.message]));
     loading.value = false;
   }
 };
@@ -102,14 +103,14 @@ const handleRestart = async () => {
   loading.value = true;
   status.value = 4;
   try {
-    terminalRef.value?.writeln('\x1b[1;32m[System] 正在发送重启指令...\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 正在发送重启指令...\u001b[0m'));
     await postInstanceAction(serverId.value, 'restart');
     // isRunning.value = false;
-    MessagePlugin.warning('重启执行成功');
+    MessagePlugin.warning(t('重启执行成功'));
     loading.value = false;
     status.value = 2;
   } catch (e: any) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 重启失败: ${e.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 重启失败: {0}\u001b[0m', [e.message]));
     loading.value = false;
   }
 };
@@ -117,14 +118,14 @@ const handleRestart = async () => {
 // 备份
 const handleBackup = async () => {
   try {
-    terminalRef.value?.writeln('\x1b[1;32m[System] 正在发送备份任务...\x1b[0m');
+    terminalRef.value?.writeln(t('\u001b[1;32m[System] 正在发送备份任务...\u001b[0m'));
     await postInstanceAction(serverId.value, 'backup');
     useTaskStore().fetchTasks();
     // isRunning.value = true; // 由状态更新处理
-    MessagePlugin.success('备份任务启动中···');
+    MessagePlugin.success(t('备份任务启动中···'));
     loading.value = false;
   } catch (e: any) {
-    terminalRef.value?.writeln(`\x1b[1;31m[Error] 备份任务启动失败: ${e.message}\x1b[0m`);
+    terminalRef.value?.writeln(t('\u001b[1;31m[Error] 备份任务启动失败: {0}\u001b[0m', [e.message]));
   }
 };
 
@@ -153,9 +154,9 @@ const handleAgreeEula = async (agreed) => {
   try {
     eulaDialogVisible.value = false;
     await postInstanceAction(serverId.value, `agreeEula?${agreed}`);
-    MessagePlugin.success(agreed ? '已发送同意请求' : '已发送请求');
+    MessagePlugin.success(agreed ? t('已发送同意请求') : t('已发送请求'));
   } catch (e) {
-    MessagePlugin.error(e.message || '发送失败');
+    MessagePlugin.error(e.message || t('发送失败'));
   }
 };
 
@@ -207,28 +208,28 @@ onMounted(async () => {
 
     <t-dialog
       v-model:visible="eulaDialogVisible"
-      header="是否同意 EULA"
-      :confirm-btn="{ content: '同意', theme: 'primary' }"
-      :cancel-btn="{ content: '不同意', theme: 'default' }"
+      :header="$t('是否同意 EULA')"
+      :confirm-btn="{ content: $t('同意'), theme: 'primary' }"
+      :cancel-btn="{ content: $t('不同意'), theme: 'default' }"
       @confirm="handleAgreeEula(true)"
       @cancel="handleAgreeEula(false)"
     >
       <div class="leading-relaxed text-sm">
         <p class="mb-3">
-          开启 Minecraft 服务器需要您同意 <strong>EULA</strong> ！
+          {{ $t('开启 Minecraft 服务器需要您同意') }} <strong>EULA</strong> ！
           <t-link theme="primary" underline href="https://aka.ms/minecrafteula" target="_blank" class="font-mono">
             (https://aka.ms/minecrafteula)
           </t-link>
         </p>
         <p class="mb-3">
-          <strong class="text-red-500 dark:text-red-400">请您务必认真仔细阅读！</strong>
+          <strong class="text-red-500 dark:text-red-400">{{ $t('请您务必认真仔细阅读！') }}</strong>
         </p>
-        <p class="mb-3 text-zinc-700 dark:text-zinc-300"><strong>注意：</strong>不论您选择是或否，服务器都会在您操作后继续运行。</p>
+        <p class="mb-3 text-zinc-700 dark:text-zinc-300"><strong>{{ $t('注意：') }}</strong>{{ $t('不论您选择是或否，服务器都会在您操作后继续运行。') }}</p>
         <p class="mb-3 text-amber-500 dark:text-amber-400 font-medium">
-          ⚠️ 如果您<strong>未同意 EULA</strong>，服务器可能会在运行时自动关闭！
+          {{ $t('⚠️ 如果您') }}<strong>{{ $t('未同意 EULA') }}</strong>{{ $t('，服务器可能会在运行时自动关闭！') }}
         </p>
         <p class="mt-4 pt-4 border-t border-dashed border-zinc-200 dark:border-zinc-700 text-[var(--td-text-color-secondary)] text-xs">
-          💡 提示：如要在每次启动实例时忽略此提示，请在<strong>设置</strong>里进行配置。
+          {{ $t('💡 提示：如要在每次启动实例时忽略此提示，请在') }}<strong>{{ $t('设置') }}</strong>{{ $t('里进行配置。') }}
         </p>
       </div>
     </t-dialog>

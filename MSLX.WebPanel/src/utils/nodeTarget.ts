@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { request } from '@/utils/request';
 import { useNodeStore } from '@/store/modules/node';
 import { BASE_URL_NAME, TOKEN_NAME } from '@/config/global';
@@ -31,7 +32,7 @@ export function getNodeTarget(nodeId = getPageNodeId()) {
   if (nodeId === 'local') return { nodeId, baseUrl: localStorage.getItem(BASE_URL_NAME) || window.location.origin };
   const nodeStore = useNodeStore();
   const node = nodeStore.slaveNodes.find(n => n.nodeId === nodeId && !n.pendingRemoval);
-  if (!node) throw new Error(nodeStore.fetchError || '节点不存在、已解除链接或无访问权限');
+  if (!node) throw new Error(nodeStore.fetchError || t('节点不存在、已解除链接或无访问权限'));
   return { nodeId, baseUrl: node.nodeUrl as string };
 }
 
@@ -51,7 +52,7 @@ export async function getNodeToken(nodeId: string, scope = ''): Promise<string> 
     url: '/api/node/session', data: { nodeId, scope },
   }, { requestToSlaveNode: false }).then(res => {
     if (owner !== currentOwner || currentOwner !== `${localStorage.getItem(BASE_URL_NAME)}:${localStorage.getItem(TOKEN_NAME)}`)
-      throw new Error('登录状态已变化，请重新操作');
+      throw new Error(t('登录状态已变化，请重新操作'));
     tokens.set(key, res);
     return res.token;
   }).finally(() => { if (owner === currentOwner) pending.delete(key); });
@@ -67,7 +68,7 @@ export function getCachedNodeToken(nodeId: string, scope: string) {
 
 // 异步下载换了节点就boom了～
 export function nodeResourceUrl(path: string, token: string, parameter: 'media_token' | 'download_token') {
-  if (!token) throw new Error('资源访问凭据尚未就绪，请重试');
+  if (!token) throw new Error(t('资源访问凭据尚未就绪，请重试'));
   let payload: Record<string, unknown>;
   try {
     const parts = token.split('.');
@@ -80,7 +81,7 @@ export function nodeResourceUrl(path: string, token: string, parameter: 'media_t
         typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || payload.exp * 1000 <= Date.now()) throw new Error();
     if ('NodeId' in payload && (typeof payload.NodeId !== 'string' || !payload.NodeId || payload.NodeId === 'local')) throw new Error();
   } catch {
-    throw new Error('资源访问凭据格式无效，请重新获取');
+    throw new Error(t('资源访问凭据格式无效，请重新获取'));
   }
   const nodeId = (payload.NodeId as string | undefined) ?? 'local';
   const url = new URL(path, getNodeTarget(nodeId).baseUrl);

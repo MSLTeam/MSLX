@@ -30,26 +30,26 @@ public class OfflineDownloadController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
 
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         if (string.IsNullOrWhiteSpace(request.Url))
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "下载地址不能为空" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("下载地址不能为空") });
 
         // 离线下载开关验证
         var role = User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
         bool allowNormalUser = (bool?)IConfigBase.Config.ReadConfig()["allowNormalUserOfflineDownload"] ?? false;
         if (role != "admin" && !allowNormalUser)
         {
-            return StatusCode(403, new ApiResponse<object> { Code = 403, Message = "管理员已禁用普通用户的离线下载功能" });
+            return StatusCode(403, new ApiResponse<object> { Code = 403, Message = T("管理员已禁用普通用户的离线下载功能") });
         }
 
         var userId = User?.FindFirst("UserId")?.Value ?? "";
-        string dlFileName = request.FileName ?? "未命名文件";
-        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Download, $"下载: {dlFileName}", dlFileName);
+        string dlFileName = request.FileName ?? T("未命名文件");
+        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Download, T("下载: {0}", dlFileName), dlFileName);
         string taskId = task.Id;
 
         // 初始化状态
-        UpdateStatus($"Task_Download_{taskId}", "pending", 0, "任务已排队，准备开始下载...");
+        UpdateStatus($"Task_Download_{taskId}", "pending", 0, T("任务已排队，准备开始下载..."));
 
         // 下崽
         _ = Task.Run(() => PerformDownloadTask(id, request, taskId, ct), ct);
@@ -57,7 +57,7 @@ public class OfflineDownloadController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "离线下载任务已提交",
+            Message = T("离线下载任务已提交"),
             Data = new { TaskId = taskId }
         });
     }
@@ -75,7 +75,7 @@ public class OfflineDownloadController : ControllerBase
             });
         }
 
-        return NotFound(new ApiResponse<object> { Code = 404, Message = "任务不存在或已过期" });
+        return NotFound(new ApiResponse<object> { Code = 404, Message = T("任务不存在或已过期") });
     }
 
     // 下崽
@@ -84,9 +84,9 @@ public class OfflineDownloadController : ControllerBase
         try
         {
             var server = IConfigBase.ServerList.GetServer(instanceId);
-            if (server == null) throw new Exception("实例不存在");
+            if (server == null) throw new Exception(T("实例不存在"));
 
-            UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, "正在解析下载地址...");
+            UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, T("正在解析下载地址..."));
 
             string fileName = request.FileName;
             if (string.IsNullOrWhiteSpace(fileName))
@@ -110,7 +110,7 @@ public class OfflineDownloadController : ControllerBase
             string targetRelativePath = Path.Combine(relativeDir, fileName);
 
             var checkTarget = FileUtils.GetSafePath(server.Base, targetRelativePath);
-            if (!checkTarget.IsSafe) throw new Exception("非法的保存路径");
+            if (!checkTarget.IsSafe) throw new Exception(T("非法的保存路径"));
 
             string savePath = checkTarget.FullPath;
 
@@ -124,13 +124,13 @@ public class OfflineDownloadController : ControllerBase
 
             if (mirrorUrl != null)
             {
-                UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, $"正在使用镜像源加速下载...");
+                UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, T("正在使用镜像源加速下载..."));
                 (success, errorMessage) = await downloader.DownloadFileAsync(
                     url: mirrorUrl,
                     savePath: savePath,
                     onProgress: (progress, speed) =>
                     {
-                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, $"[镜像加速] 下载中... 速度: {speed}");
+                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, T("[镜像加速] 下载中... 速度: {0}", speed));
                     },
                     progressIntervalMs: 1000,
                     cancellationToken: ct,
@@ -139,7 +139,7 @@ public class OfflineDownloadController : ControllerBase
 
                 if (!success)
                 {
-                    UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, $"镜像源失败，回退官方源...");
+                    UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, T("镜像源失败，回退官方源..."));
                     if (System.IO.File.Exists(savePath))
                     {
                         try { System.IO.File.Delete(savePath); } catch { }
@@ -154,7 +154,7 @@ public class OfflineDownloadController : ControllerBase
                     savePath: savePath,
                     onProgress: (progress, speed) =>
                     {
-                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, $"下载中... 速度: {speed}");
+                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, T("下载中... 速度: {0}", speed));
                     },
                     progressIntervalMs: 1000,
                     cancellationToken: ct,
@@ -164,7 +164,7 @@ public class OfflineDownloadController : ControllerBase
 
             if (success)
             {
-                UpdateStatus2(taskId, $"Task_Download_{taskId}", "success", 100, "下载完成");
+                UpdateStatus2(taskId, $"Task_Download_{taskId}", "success", 100, T("下载完成"));
             }
             else
             {
@@ -179,12 +179,12 @@ public class OfflineDownloadController : ControllerBase
                     }
                 }
 
-                UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, $"下载失败: {errorMessage}");
+                UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, T("下载失败: {0}", errorMessage));
             }
         }
         catch (Exception ex)
         {
-            UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, $"任务执行异常: {ex.Message}");
+            UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, T("任务执行异常: {0}", ex.Message));
         }
     }
 

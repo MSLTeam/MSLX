@@ -30,7 +30,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
             Title = title,
             TargetName = targetName,
             State = TaskState.Pending,
-            Message = "任务已排队，准备开始...",
+            Message = T("任务已排队，准备开始..."),
             CreatedAt = DateTime.Now
         };
 
@@ -60,7 +60,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
         }
     }
 
-    public void SetSuccess(string taskId, string message = "已完成")
+    public void SetSuccess(string taskId, string? message = null)
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
@@ -68,7 +68,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
             {
                 if (task.State == TaskState.Canceled) return;
                 task.Progress = 100;
-                task.Message = message;
+                task.Message = message ?? T("已完成");
                 task.FinishedAt = DateTime.Now;
                 task.State = TaskState.Success;
                 if (_ctsMap.TryRemove(taskId, out var cts)) cts.Dispose();
@@ -93,7 +93,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
 
     internal void CommitIfNotCanceled(string taskId, Action publish)
     {
-        if (!_tasks.TryGetValue(taskId, out var task)) throw new InvalidOperationException("后台任务已不存在");
+        if (!_tasks.TryGetValue(taskId, out var task)) throw new InvalidOperationException(T("后台任务已不存在"));
         lock (task)
         {
             if (task.State == TaskState.Canceled) throw new OperationCanceledException();
@@ -117,7 +117,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
                     !_ctsMap.TryRemove(taskId, out cancellation))
                     return false;
 
-                task.Message = "任务已取消";
+                task.Message = T("任务已取消");
                 task.FinishedAt = DateTime.Now;
                 task.State = TaskState.Canceled;
             }

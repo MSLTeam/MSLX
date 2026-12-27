@@ -51,6 +51,7 @@
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
+		<EmbeddedResource Include="Localization/*.json" LogicalName="Localization/%(Filename)%(Extension)" WithCulture="false" />
 		<Content Include="Assets\icon.ico" />
 	</ItemGroup>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { request } from '@/utils/request';
@@ -49,9 +50,9 @@ const groupedNodes = computed(() => {
 
     if (!groupsMap.has(regionKey)) {
       let label = regionKey;
-      if (regionKey === 'oversea') label = '海外节点';
-      else if (regionKey === 'cn') label = '国内节点';
-      else label = '默认节点';
+      if (regionKey === 'oversea') label = t('海外节点');
+      else if (regionKey === 'cn') label = t('国内节点');
+      else label = t('默认节点');
 
       groupsMap.set(regionKey, { label, value: regionKey, children: [] });
     }
@@ -88,7 +89,7 @@ const fetchNodes = async () => {
       }
     }
   } catch (e: any) {
-    MessagePlugin.error('加载节点失败: ' + e.message);
+    MessagePlugin.error(t('加载节点失败: {0}', [e.message]));
   } finally {
     loading.value = false;
   }
@@ -110,7 +111,7 @@ watch(
 
 const handleConfirm = async () => {
   if (!form.nodeId) {
-    MessagePlugin.warning('请选择一个节点');
+    MessagePlugin.warning(t('请选择一个节点'));
     return;
   }
   submitting.value = true;
@@ -139,11 +140,11 @@ const handleConfirm = async () => {
       { withToken: false },
     );
 
-    MessagePlugin.success(`隧道 ${form.proxyName} 创建成功！`);
+    MessagePlugin.success(t('隧道 {0} 创建成功！', [form.proxyName]));
     emit('success');
     emit('update:visible', false);
   } catch (e: any) {
-    MessagePlugin.error('创建异常: ' + e.message);
+    MessagePlugin.error(t('创建异常: {0}', [e.message]));
   } finally {
     submitting.value = false;
   }
@@ -158,9 +159,9 @@ onMounted(() => {
   <t-dialog
     attach="body"
     :visible="visible"
-    header="新建 ME Frp 隧道"
+    :header="$t('新建 ME Frp 隧道')"
     width="580px"
-    :confirm-btn="{ content: '提交创建', loading: submitting }"
+    :confirm-btn="{ content: $t('提交创建'), loading: submitting }"
     @confirm="handleConfirm"
     @close="emit('update:visible', false)"
   >
@@ -171,16 +172,16 @@ onMounted(() => {
         :label-width="100"
         class="pt-2.5 overflow-x-hidden [&_.t-form__item]:!mb-[22px]"
       >
-        <t-form-item label="选择节点" name="nodeId">
-          <t-select v-model="form.nodeId" placeholder="请选择节点" @change="generateRandomData">
+        <t-form-item :label="$t('选择节点')" name="nodeId">
+          <t-select v-model="form.nodeId" :placeholder="$t('请选择节点')" @change="generateRandomData">
             <t-option-group v-for="group in groupedNodes" :key="group.value" :label="group.label">
               <t-option v-for="node in group.children" :key="node.nodeId" :value="node.nodeId" :label="node.name">
                 <div class="flex justify-between items-center w-full">
                   <span class="truncate">{{ node.name }}</span>
                   <div class="flex gap-1.5 shrink-0 ml-3">
-                    <t-tag size="small" variant="outline" theme="primary">{{ node.bandwidth || '未知带宽' }}</t-tag>
+                    <t-tag size="small" variant="outline" theme="primary">{{ node.bandwidth || $t('未知带宽') }}</t-tag>
                     <t-tag size="small" :theme="node.isOnline ? 'success' : 'danger'">
-                      {{ node.isOnline ? '在线' : '离线' }}
+                      {{ node.isOnline ? $t('在线') : $t('离线') }}
                     </t-tag>
                   </div>
                 </div>
@@ -189,15 +190,15 @@ onMounted(() => {
           </t-select>
         </t-form-item>
 
-        <t-form-item v-if="selectedNode" label="节点详情">
+        <t-form-item v-if="selectedNode" :label="$t('节点详情')">
           <div class="w-full flex flex-col gap-2.5">
             <div class="bg-[var(--td-bg-color-secondarycontainer)] rounded-[var(--td-radius-medium)] p-3 border border-dashed border-[var(--td-component-border)]">
-              <pre class="m-0 whitespace-pre-wrap break-all text-[13px] text-[var(--td-text-color-primary)] leading-[1.6]">{{ selectedNode.description || '此节点暂无备注' }}</pre>
+              <pre class="m-0 whitespace-pre-wrap break-all text-[13px] text-[var(--td-text-color-primary)] leading-[1.6]">{{ selectedNode.description || $t('此节点暂无备注') }}</pre>
             </div>
           </div>
         </t-form-item>
 
-        <t-form-item label="隧道类型">
+        <t-form-item :label="$t('隧道类型')">
           <t-select v-model="form.proxyType">
             <t-option v-if="selectedNode?.allowType.includes('tcp')" label="TCP" value="tcp" />
             <t-option v-if="selectedNode?.allowType.includes('udp')" label="UDP" value="udp" />
@@ -208,33 +209,33 @@ onMounted(() => {
 
         <t-row :gutter="[16, 20]">
           <t-col :xs="12" :sm="6">
-            <t-form-item label="隧道名称">
+            <t-form-item :label="$t('隧道名称')">
               <t-input v-model="form.proxyName" />
             </t-form-item>
           </t-col>
           <t-col :xs="12" :sm="6">
-            <t-form-item label="远程端口">
+            <t-form-item :label="$t('远程端口')">
               <t-input v-model="form.remotePort">
                 <template #suffix>
-                  <t-button variant="text" size="small" @click="generateRandomData">随机</t-button>
+                  <t-button variant="text" size="small" @click="generateRandomData">{{ $t('随机') }}</t-button>
                 </template>
               </t-input>
             </t-form-item>
           </t-col>
           <t-col :xs="12" :sm="6">
-            <t-form-item label="本地IP">
+            <t-form-item :label="$t('本地IP')">
               <t-input v-model="form.localIp" />
             </t-form-item>
           </t-col>
           <t-col :xs="12" :sm="6">
-            <t-form-item label="本地端口">
+            <t-form-item :label="$t('本地端口')">
               <t-input v-model="form.localPort" />
             </t-form-item>
           </t-col>
         </t-row>
 
-        <t-form-item v-if="form.proxyType.includes('http')" label="绑定域名" class="mt-1">
-          <t-input v-model="form.domain" placeholder="输入绑定的域名" />
+        <t-form-item v-if="form.proxyType.includes('http')" :label="$t('绑定域名')" class="mt-1">
+          <t-input v-model="form.domain" :placeholder="$t('输入绑定的域名')" />
         </t-form-item>
       </t-form>
     </t-loading>

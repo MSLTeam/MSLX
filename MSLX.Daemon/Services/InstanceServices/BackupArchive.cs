@@ -47,7 +47,7 @@ internal static class BackupArchive
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
             !name.StartsWith("mslx-backup_", StringComparison.OrdinalIgnoreCase) ||
             !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("备份文件名无效");
+            throw new ArgumentException(T("备份文件名无效"));
 
         var directory = GetDirectory(server);
         var path = Path.Combine(directory, name);
@@ -70,7 +70,7 @@ internal static class BackupArchive
         string relative = Path.GetRelativePath(root, path);
         if (Path.IsPathRooted(relative) || relative == ".." ||
             relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            throw new IOException("路径超出允许的目录");
+            throw new IOException(T("路径超出允许的目录"));
 
         Check(root);
         if (relative == ".") return;
@@ -85,7 +85,7 @@ internal static class BackupArchive
             try
             {
                 if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException($"备份或存档路径包含链接: {path}");
+                    throw new IOException(T("备份或存档路径包含链接: {0}", path));
             }
             catch (FileNotFoundException) { }
             catch (DirectoryNotFoundException) { }
@@ -115,7 +115,7 @@ internal static class BackupArchive
                 (entry.ExternalAttributes & ((int)FileAttributes.ReparsePoint)) != 0 ||
                 ((entry.ExternalAttributes >> 16) & 0xf000) == 0xa000 ||
                 entry.IsEncrypted || (directory && entry.Length != 0))
-                throw new InvalidDataException($"ZIP 包含不支持的条目: {entry.FullName}");
+                throw new InvalidDataException(T("ZIP 包含不支持的条目: {0}", entry.FullName));
 
             string key = "";
             for (int index = 0; index < segments.Length; index++)
@@ -126,7 +126,7 @@ internal static class BackupArchive
                 string normalizedKey = key.Normalize(NormalizationForm.FormC);
                 if (names.TryGetValue(normalizedKey, out var previous) &&
                     (previous.Name != key || !previous.Directory || !isDirectory || (isEntry && previous.Explicit)))
-                    throw new InvalidDataException($"ZIP 内存在重复或冲突的路径: {entry.FullName}");
+                    throw new InvalidDataException(T("ZIP 内存在重复或冲突的路径: {0}", entry.FullName));
                 if (isEntry || !names.ContainsKey(normalizedKey))
                     names[normalizedKey] = (key, isDirectory, isEntry);
             }
@@ -135,7 +135,7 @@ internal static class BackupArchive
         }
 
         if (!entries.Any(item => !item.Directory))
-            throw new InvalidDataException("ZIP 中没有存档文件");
+            throw new InvalidDataException(T("ZIP 中没有存档文件"));
 
         if (selectDestination != null)
         {
@@ -243,7 +243,7 @@ internal static class BackupArchive
         {
             string defaultWorld = isBedrock ? "worlds" : "world";
             string configuredWorldRel = ServerPropertiesPathUtils.NormalizeRelativePath(
-                server.WorldPath, defaultWorld, "地图目录路径无效");
+                server.WorldPath, defaultWorld, T("地图目录路径无效"));
             var check = FileUtils.GetSafePath(server.Base, configuredWorldRel);
             if (check.IsSafe) AddCandidate(check.FullPath);
         }
@@ -287,7 +287,7 @@ internal static class BackupArchive
         {
             dynamic config = ServerPropertiesLoader.Load(propertiesPath, FileUtils.GetFileEncodingByString(server.FileEncoding));
             string? levelName = config.level_name;
-            if (!string.IsNullOrWhiteSpace(levelName) && levelName != "未知") return levelName.Trim();
+            if (!string.IsNullOrWhiteSpace(levelName)) return levelName.Trim();
         }
         catch (Exception ex)
         {
@@ -297,7 +297,7 @@ internal static class BackupArchive
     }
 
     private static InvalidDataException InvalidEntry(string name) =>
-        new($"ZIP 条目的长度或 CRC32 校验失败: {name}");
+        new(T("ZIP 条目的长度或 CRC32 校验失败: {0}", name));
 
     private static bool IsDeviceName(string segment)
     {

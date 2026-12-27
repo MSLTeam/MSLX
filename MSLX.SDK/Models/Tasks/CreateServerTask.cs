@@ -6,6 +6,8 @@ namespace MSLX.SDK.Models.Tasks;
     /// </summary>
     public class CreateServerTask
     {
+        public string Language { get; init; } = "zh-CN";
+
         /// <summary>
         /// 唯一的任务ID，也将用作 ServerId 和 SignalR 组名
         /// </summary>

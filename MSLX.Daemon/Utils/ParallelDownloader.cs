@@ -164,14 +164,14 @@ namespace MSLX.Daemon.Utils
                     TaskCreationOptions.RunContinuationsAsynchronously);
                 downloader.DownloadFileCompleted += (s, e) =>
                 {
-                    if (e.Cancelled) tcs.TrySetResult((false, "下载被取消"));
+                    if (e.Cancelled) tcs.TrySetResult((false, T("下载被取消")));
                     else if (e.Error != null) tcs.TrySetResult((false, e.Error.Message));
                     else tcs.TrySetResult((true, string.Empty));
                 };
 
                 using var cancellationRegistration = cancellationToken.Register(() =>
                 {
-                    tcs.TrySetResult((false, "下载已取消"));
+                    tcs.TrySetResult((false, T("下载已取消")));
                 });
                 using var watchdogCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 Task watchdogTask = Task.CompletedTask;
@@ -190,7 +190,7 @@ namespace MSLX.Daemon.Utils
                                     _inactivityTimeout.Value) continue;
 
                                 tcs.TrySetResult((false,
-                                    $"下载超过 {_inactivityTimeout.Value.TotalSeconds:0} 秒无进度"));
+                                    T("下载超过 {0:0} 秒无进度", _inactivityTimeout.Value.TotalSeconds)));
                                 return;
                             }
                         }
@@ -224,7 +224,7 @@ namespace MSLX.Daemon.Utils
                             {
                                 break;
                             }
-                            if (i == 4) throw new Exception("重定向次数过多");
+                            if (i == 4) throw new Exception(T("重定向次数过多"));
                         }
                     }
 

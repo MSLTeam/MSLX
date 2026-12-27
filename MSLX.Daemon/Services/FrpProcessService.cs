@@ -82,10 +82,10 @@ public class FrpProcessService : IFrpProcessService
     /// </summary>
     public (bool success, string message) StartFrp(int id)
     {
-        if (IsFrpRunning(id)) return (false, "该隧道已经在运行中或正在启动中");
+        if (IsFrpRunning(id)) return (false, T("该隧道已经在运行中或正在启动中"));
         
         var frpConfig = IConfigBase.FrpList.GetFrpConfig(id);
-        if (frpConfig == null) return (false, "找不到指定的配置");
+        if (frpConfig == null) return (false, T("找不到指定的配置"));
 
         // 占位
         var context = new FrpContext { IsInitializing = true };
@@ -106,9 +106,9 @@ public class FrpProcessService : IFrpProcessService
 
         if (!hasExecutable)
         {
-            return (true, "核心文件缺失，正在后台自动下载并启动，请留意日志窗口...");
+            return (true, T("核心文件缺失，正在后台自动下载并启动，请留意日志窗口..."));
         }
-        return (true, "正在启动隧道...");
+        return (true, T("正在启动隧道..."));
     }
     
     // 下载启动Frpc
@@ -427,7 +427,7 @@ public class FrpProcessService : IFrpProcessService
 
             downloader.DownloadFileCompleted += (s, e) =>
             {
-                if (e.Cancelled) downloadError = "下载被取消";
+                if (e.Cancelled) downloadError = T("下载被取消");
                 else if (e.Error != null) downloadError = e.Error.Message;
                 else isDownloadSuccess = true;
             };

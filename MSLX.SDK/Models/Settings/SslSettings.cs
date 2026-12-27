@@ -27,16 +27,16 @@ public class UpdateSslSettingsRequest : IValidatableObject
     {
         if (UseSelfSignedCert && (!string.IsNullOrWhiteSpace(Certificate) || !string.IsNullOrWhiteSpace(PrivateKey)))
         {
-            yield return new ValidationResult("使用自签名证书时，不能同时提交自定义证书内容。", new[] { nameof(UseSelfSignedCert) });
+            yield return new ValidationResult(T("使用自签名证书时，不能同时提交自定义证书内容。"), new[] { nameof(UseSelfSignedCert) });
         }
 
         if (!UseSelfSignedCert)
         {
             if (!string.IsNullOrWhiteSpace(Certificate) && string.IsNullOrWhiteSpace(PrivateKey))
-                yield return new ValidationResult("提交了证书，必须提供对应的私钥。", new[] { nameof(PrivateKey) });
+                yield return new ValidationResult(T("提交了证书，必须提供对应的私钥。"), new[] { nameof(PrivateKey) });
 
             if (string.IsNullOrWhiteSpace(Certificate) && !string.IsNullOrWhiteSpace(PrivateKey))
-                yield return new ValidationResult("提交了私钥，必须提供对应的证书。", new[] { nameof(Certificate) });
+                yield return new ValidationResult(T("提交了私钥，必须提供对应的证书。"), new[] { nameof(Certificate) });
         }
 
         // 验证证书格式
@@ -64,7 +64,7 @@ public static class CertificateHelper
         }
         catch (Exception ex)
         {
-            errorMessage = $"证书格式无效: {ex.Message}";
+            errorMessage = T("证书格式无效: {0}", ex.Message);
             return false;
         }
     }
@@ -79,7 +79,7 @@ public static class CertificateHelper
             return true;
         }
 
-        errorMessage = "私钥格式无效，请提供 PEM 格式的 RSA 或 ECDSA 私钥。";
+        errorMessage = T("私钥格式无效，请提供 PEM 格式的 RSA 或 ECDSA 私钥。");
         return false;
     }
 

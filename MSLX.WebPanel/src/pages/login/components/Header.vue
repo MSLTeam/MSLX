@@ -2,7 +2,7 @@
   <header class="login-header">
     <span class="logo">
       <img src="@/assets/logo.png" :class="`${prefix}-side-nav-logo-img`" alt="logo" />
-      <span> MSLX 管理中心 </span>
+      <span> {{ $t('MSLX 管理中心') }} </span>
     </span>
     <div class="operations-container">
       <t-button theme="default" shape="square" variant="text" @click="navToGitHub">
@@ -11,14 +11,15 @@
       <t-button theme="default" shape="square" variant="text" @click="navToHelper">
         <t-icon name="help-circle" class="icon" />
       </t-button>
-      <t-button theme="default" shape="square" variant="text" @click="toggleSettingPanel">
-        <t-icon name="setting" class="icon" />
+      <t-button theme="default" shape="square" variant="text" :aria-label="$t('面板设置')" @click="toggleSettingPanel">
+        <setting-icon class="icon" />
       </t-button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+import { SettingIcon } from 'tdesign-icons-vue-next';
 import { useSettingStore } from '@/store';
 import { prefix } from '@/config/global';
 
@@ -50,6 +51,7 @@ const navToHelper = () => {
   .logo {
     display: flex;
     align-items: center;
+    min-width: 0;
 
     img {
       width: 32px;
@@ -60,6 +62,8 @@ const navToHelper = () => {
       font-size: 18px;
       font-weight: bold;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 

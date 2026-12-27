@@ -1,5 +1,6 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:micon="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
@@ -12,8 +13,8 @@
     <Grid RowDefinitions="Auto,*" Margin="5">
         <Grid Grid.Row="0" RowDefinitions="Auto,*">
             <StackPanel Grid.Row="0" Margin="10,0,0,15">
-                <TextBlock Text="服务端分类" Classes="h4" FontWeight="SemiBold"/>
-                <TextBlock Text="选择服务端类型" Opacity="0.6"/>
+                <TextBlock Text="{loc:Translate '服务端分类'}" Classes="h4" FontWeight="SemiBold"/>
+                <TextBlock Text="{loc:Translate '选择服务端类型'}" Opacity="0.6"/>
                 <ProgressBar Grid.Row="1" IsIndeterminate="True" x:Name="LoadingBar" IsVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center"/>
             </StackPanel>
 
@@ -55,10 +56,10 @@
                 </Grid.RowDefinitions>
 
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                    <TextBlock Text="选择核心" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{loc:Translate '选择核心'}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <TextBox x:Name="TxtSearch" Grid.Column="1"
                              MinWidth="150" MaxWidth="250"
-                             PlaceholderText="搜索核心..." Classes="RevealPasswordButton" TextChanged="TxtSearch_TextChanged"/>
+                             PlaceholderText="{loc:Translate '搜索核心...'}" Classes="RevealPasswordButton" TextChanged="TxtSearch_TextChanged"/>
                 </Grid>
 
                 <Border Grid.Row="1"
@@ -91,7 +92,7 @@
                     <RowDefinition Height="1.5*"/>
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="0,10,0,10">
-                    <TextBlock x:Name="TxtSelectedCoreTitle" Text="可用版本"  FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtSelectedCoreTitle" Text="{loc:Translate '可用版本'}"  FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <ProgressBar x:Name="ProgressVersions" IsIndeterminate="True" Width="20" Height="20" IsVisible="False"/>
                 </StackPanel>
 
@@ -112,14 +113,14 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <TextBlock Grid.Row="1" x:Name="TxtVersionTip" Text="选择核心以加载可用版本列表" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.5"/>
+                <TextBlock Grid.Row="1" x:Name="TxtVersionTip" Text="{loc:Translate '选择核心以加载可用版本列表'}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.5"/>
             </Grid>
         </Grid>
 
         <Grid Grid.Row="1" Background="#80000000" IsVisible="False" x:Name="MaskLoading">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
                 <suki:Loading />
-                <TextBlock Text="正在获取核心信息..." Foreground="White" FontWeight="SemiBold"/>
+                <TextBlock Text="{loc:Translate '正在获取核心信息...'}" Foreground="White" FontWeight="SemiBold"/>
             </StackPanel>
         </Grid>
     </Grid>

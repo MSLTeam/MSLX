@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { defineStore } from 'pinia';
 import { getSlaveNodes, getPublicSlaveNode } from '@/api/node';
 import router from '@/router';
@@ -26,7 +27,7 @@ export const useNodeStore = defineStore('node', {
         this.lastFetchTime = Date.now();
         this.fetchError = '';
       } catch (error) {
-        this.fetchError = `节点列表加载失败：${error instanceof Error ? error.message : '请稍后重试'}`;
+        this.fetchError = t('节点列表加载失败：{0}', [error instanceof Error ? error.message : t('请稍后重试')]);
         console.error('Failed to fetch slave nodes:', error);
       } finally {
         this.loading = false;
@@ -46,7 +47,7 @@ export const useNodeStore = defineStore('node', {
     },
     async setActiveNode(nodeId: string) {
       if (nodeId !== 'local' && !this.slaveNodes.some(n => n.nodeId === nodeId && !n.pendingRemoval))
-        throw new Error('节点不存在或已解除链接');
+        throw new Error(t('节点不存在或已解除链接'));
       const route = router.currentRoute.value;
       const path = nodeId !== this.activeNodeId && /^\/instance\/(?:console|files)\//.test(route.path) ? '/instance/list'
         : nodeId !== this.activeNodeId && /^\/frp\/console\//.test(route.path) ? '/frp/list' : route.path;

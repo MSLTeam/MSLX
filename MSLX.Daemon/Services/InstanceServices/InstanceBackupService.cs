@@ -92,12 +92,12 @@ public class InstanceBackupService : IInstanceBackupService
                 userId,
                 instanceId,
                 TaskType.Backup,
-                $"备份存档: {server.Name}",
+                T("备份存档: {0}", server.Name),
                 backupFileName
             );
             bgTaskId = bgTask.Id;
             bgCt = token;
-            _taskManager.UpdateProgress(bgTaskId, 0, "正在准备备份...");
+            _taskManager.UpdateProgress(bgTaskId, 0, T("正在准备备份..."));
 
             var backupStartingArgs = new BackupStartingEventArgs
             {
@@ -113,7 +113,7 @@ public class InstanceBackupService : IInstanceBackupService
                 _logger.LogInformation($"实例 [{instanceId}] 备份已被插件取消: {backupStartingArgs.CancelReason ?? "无"}");
                 if (!string.IsNullOrEmpty(bgTaskId))
                 {
-                    _taskManager.UpdateProgress(bgTaskId, 100, $"备份已被插件取消: {backupStartingArgs.CancelReason ?? "无"}", TaskState.Canceled);
+                    _taskManager.UpdateProgress(bgTaskId, 100, T("备份已被插件取消: {0}", backupStartingArgs.CancelReason ?? T("无")), TaskState.Canceled);
                 }
                 return;
             }
@@ -131,7 +131,7 @@ public class InstanceBackupService : IInstanceBackupService
             {
                 if (!string.IsNullOrEmpty(bgTaskId))
                 {
-                    _taskManager.UpdateProgress(bgTaskId, 0, "正在通知服务端保存世界并等待同步...");
+                    _taskManager.UpdateProgress(bgTaskId, 0, T("正在通知服务端保存世界并等待同步..."));
                 }
 
                 if (isBedrock)
@@ -173,13 +173,13 @@ public class InstanceBackupService : IInstanceBackupService
                 _logger.LogWarning("未找到任何世界存档文件夹（包括主世界、下界、末地），备份失败！");
                 if (!string.IsNullOrEmpty(bgTaskId))
                 {
-                    _taskManager.SetFailed(bgTaskId, "未找到任何世界存档文件夹（包括主世界、下界、末地），备份失败！");
+                    _taskManager.SetFailed(bgTaskId, T("未找到任何世界存档文件夹（包括主世界、下界、末地），备份失败！"));
                 }
                 _events.PublishBackupFailed(new BackupFailedEventArgs
                 {
                     InstanceId = instanceId,
                     ServerInfo = server,
-                    ErrorMessage = "未找到任何世界存档文件夹（包括主世界、下界、末地），备份失败！",
+                    ErrorMessage = T("未找到任何世界存档文件夹（包括主世界、下界、末地），备份失败！"),
                     Timestamp = DateTime.Now
                 });
 
@@ -216,7 +216,7 @@ public class InstanceBackupService : IInstanceBackupService
             // 扫描并收集文件清单
             if (!string.IsNullOrEmpty(bgTaskId))
             {
-                _taskManager.UpdateProgress(bgTaskId, 10, "正在扫描世界存档文件...");
+                _taskManager.UpdateProgress(bgTaskId, 10, T("正在扫描世界存档文件..."));
             }
             var allFilesToBackup = new List<string>();
             void CollectBackupFiles(string currentDir)
@@ -224,7 +224,7 @@ public class InstanceBackupService : IInstanceBackupService
                 bgCt.ThrowIfCancellationRequested();
                 BackupArchive.EnsureNoLinks(server.Base, currentDir);
                 if (BackupArchive.IsWithin(currentDir, backupDir) && foldersToCompress.Contains(currentDir))
-                    throw new IOException("备份目录位于要备份的存档内");
+                    throw new IOException(T("备份目录位于要备份的存档内"));
 
                 foreach (var file in Directory.GetFiles(currentDir))
                 {
@@ -273,7 +273,7 @@ public class InstanceBackupService : IInstanceBackupService
                         }
                         catch (IOException ex)
                         {
-                            throw new IOException($"无法以共享只读模式打开文件 '{entryName}'。服务器施加了排他锁。错误: {ex.Message}", ex);
+                            throw new IOException(T("无法以共享只读模式打开文件 '{0}'。服务器施加了排他锁。错误: {1}", entryName, ex.Message), ex);
                         }
 
                         processedFiles++;
@@ -283,7 +283,7 @@ public class InstanceBackupService : IInstanceBackupService
                             int prog = 10 + (int)((processedFiles * 85.0) / Math.Max(1, totalFiles));
                             if (!string.IsNullOrEmpty(bgTaskId))
                             {
-                                _taskManager.UpdateProgress(bgTaskId, prog, $"正在压缩: {Path.GetFileName(file)} ({processedFiles}/{totalFiles})");
+                                _taskManager.UpdateProgress(bgTaskId, prog, T("正在压缩: {0} ({1}/{2})", Path.GetFileName(file), processedFiles, totalFiles));
                             }
                         }
                     }
@@ -293,7 +293,7 @@ public class InstanceBackupService : IInstanceBackupService
 
             if (!string.IsNullOrEmpty(bgTaskId))
             {
-                _taskManager.UpdateProgress(bgTaskId, 96, "正在校验备份...");
+                _taskManager.UpdateProgress(bgTaskId, 96, T("正在校验备份..."));
             }
             await BackupArchive.ProcessAsync(temporaryPath, null, bgCt);
             List<string> deleted;
@@ -444,7 +444,7 @@ public class InstanceBackupService : IInstanceBackupService
 
                 if (!string.IsNullOrEmpty(bgTaskId))
                 {
-                    _taskManager.SetSuccess(bgTaskId, $"备份完成！大小: {fmtSize}");
+                    _taskManager.SetSuccess(bgTaskId, T("备份完成！大小: {0}", fmtSize));
                 }
 
                 _events.PublishBackupCompleted(new BackupCompletedEventArgs
@@ -470,7 +470,7 @@ public class InstanceBackupService : IInstanceBackupService
             _console.RecordLog(instanceId, context, "[MSLX-Backup] 备份已被用户取消。");
             if (!string.IsNullOrEmpty(bgTaskId))
             {
-                _taskManager.UpdateProgress(bgTaskId, 100, "备份已被用户取消", TaskState.Canceled);
+                _taskManager.UpdateProgress(bgTaskId, 100, T("备份已被用户取消"), TaskState.Canceled);
             }
         }
         catch (Exception ex)
@@ -589,7 +589,7 @@ public class InstanceBackupService : IInstanceBackupService
             }
             catch (IOException ex)
             {
-                throw new IOException($"无法以共享只读模式打开文件 '{entryName}'。服务器施加了排他锁。错误: {ex.Message}", ex);
+                throw new IOException(T("无法以共享只读模式打开文件 '{0}'。服务器施加了排他锁。错误: {1}", entryName, ex.Message), ex);
             }
         }
 

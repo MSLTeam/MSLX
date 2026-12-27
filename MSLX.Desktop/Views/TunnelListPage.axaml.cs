@@ -72,10 +72,10 @@ public partial class TunnelListPage : UserControl
         await LoadTunnelList();
         DialogService.ToastManager.CreateToast()
                                 .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                                .WithTitle("刷新成功！")
-                                .WithContent($"隧道列表已成功刷新！")
+                                .WithTitle(T("刷新成功！"))
+                                .WithContent(T("隧道列表已成功刷新！"))
                                 .Dismiss().After(TimeSpan.FromSeconds(5))
-                                .WithActionButton("关闭", _ => { }, true)
+                                .WithActionButton(T("关闭"), _ => { }, true)
                                 .Queue();
     }
 
@@ -100,10 +100,10 @@ public partial class TunnelListPage : UserControl
                 {
                     DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                        .WithTitle("启动成功！")
-                        .WithContent("隧道启动成功！连接地址请在日志中查看。")
+                        .WithTitle(T("启动成功！"))
+                        .WithContent(T("隧道启动成功！连接地址请在日志中查看。"))
                         .Dismiss().After(TimeSpan.FromSeconds(5))
-                        .WithActionButton("关闭", _ => { }, true)
+                        .WithActionButton(T("关闭"), _ => { }, true)
                         .Queue();
                     await LoadTunnelList();
                 }
@@ -113,10 +113,10 @@ public partial class TunnelListPage : UserControl
                 Debug.WriteLine($"启动隧道失败: {ex.Message}");
                 DialogService.ToastManager.CreateToast()
                                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                                        .WithTitle("启动失败！")
-                                        .WithContent($"启动隧道时发生错误: {ex.Message}")
+                                        .WithTitle(T("启动失败！"))
+                                        .WithContent(T("启动隧道时发生错误: {0}", ex.Message))
                                         .Dismiss().After(TimeSpan.FromSeconds(5))
-                                        .WithActionButton("关闭", _ => { }, true)
+                                        .WithActionButton(T("关闭"), _ => { }, true)
                                         .Queue();
             }
         }
@@ -133,10 +133,10 @@ public partial class TunnelListPage : UserControl
                 {
                     DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                        .WithTitle("停止成功！")
-                        .WithContent("隧道停止成功！")
+                        .WithTitle(T("停止成功！"))
+                        .WithContent(T("隧道停止成功！"))
                         .Dismiss().After(TimeSpan.FromSeconds(5))
-                        .WithActionButton("关闭", _ => { }, true)
+                        .WithActionButton(T("关闭"), _ => { }, true)
                         .Queue();
                     await LoadTunnelList();
                 }
@@ -146,10 +146,10 @@ public partial class TunnelListPage : UserControl
                 Debug.WriteLine($"停止隧道失败: {ex.Message}");
                 DialogService.ToastManager.CreateToast()
                                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                                        .WithTitle("停止失败！")
-                                        .WithContent($"停止隧道时发生错误: {ex.Message}")
+                                        .WithTitle(T("停止失败！"))
+                                        .WithContent(T("停止隧道时发生错误: {0}", ex.Message))
                                         .Dismiss().After(TimeSpan.FromSeconds(5))
-                                        .WithActionButton("关闭", _ => { }, true)
+                                        .WithActionButton(T("关闭"), _ => { }, true)
                                         .Queue();
             }
         }
@@ -163,9 +163,9 @@ public partial class TunnelListPage : UserControl
         if (tunnel == null) return;
 
         var confirmed = await DialogService.DialogManager.CreateDialog()
-            .WithTitle("确认删除")
-            .WithContent($"确定要删除隧道 \"{tunnel.Name}\" 吗？\n此操作将同时停止隧道（如果正在运行）并删除配置文件，且不可撤销。")
-            .WithYesNoResult("删除", "取消")
+            .WithTitle(T("确认删除"))
+            .WithContent(T("确定要删除隧道 \"{0}\" 吗？\n此操作将同时停止隧道（如果正在运行）并删除配置文件，且不可撤销。", tunnel.Name))
+            .WithYesNoResult(T("删除"), T("取消"))
             .TryShowAsync();
 
         if (!confirmed) return;
@@ -180,10 +180,10 @@ public partial class TunnelListPage : UserControl
                 {
                     DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("停止失败！")
-                        .WithContent($"删除前停止隧道失败: {stopResponse.Content}")
+                        .WithTitle(T("停止失败！"))
+                        .WithContent(T("删除前停止隧道失败: {0}", stopResponse.Content))
                         .Dismiss().After(TimeSpan.FromSeconds(5))
-                        .WithActionButton("关闭", _ => { }, true)
+                        .WithActionButton(T("关闭"), _ => { }, true)
                         .Queue();
                     return;
                 }
@@ -195,10 +195,10 @@ public partial class TunnelListPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                     .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                    .WithTitle("删除成功！")
-                    .WithContent($"隧道 \"{tunnel.Name}\" 已成功删除。")
+                    .WithTitle(T("删除成功！"))
+                    .WithContent(T("隧道 \"{0}\" 已成功删除。", tunnel.Name))
                     .Dismiss().After(TimeSpan.FromSeconds(5))
-                    .WithActionButton("关闭", _ => { }, true)
+                    .WithActionButton(T("关闭"), _ => { }, true)
                     .Queue();
                 await LoadTunnelList();
             }
@@ -206,10 +206,10 @@ public partial class TunnelListPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                     .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                    .WithTitle("删除失败！")
-                    .WithContent($"删除隧道时发生错误: {response.Content}")
+                    .WithTitle(T("删除失败！"))
+                    .WithContent(T("删除隧道时发生错误: {0}", response.Content))
                     .Dismiss().After(TimeSpan.FromSeconds(5))
-                    .WithActionButton("关闭", _ => { }, true)
+                    .WithActionButton(T("关闭"), _ => { }, true)
                     .Queue();
             }
         }
@@ -218,10 +218,10 @@ public partial class TunnelListPage : UserControl
             Debug.WriteLine($"删除隧道失败: {ex.Message}");
             DialogService.ToastManager.CreateToast()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                .WithTitle("删除失败！")
-                .WithContent($"删除隧道时发生错误: {ex.Message}")
+                .WithTitle(T("删除失败！"))
+                .WithContent(T("删除隧道时发生错误: {0}", ex.Message))
                 .Dismiss().After(TimeSpan.FromSeconds(5))
-                .WithActionButton("关闭", _ => { }, true)
+                .WithActionButton(T("关闭"), _ => { }, true)
                 .Queue();
         }
     }
@@ -243,9 +243,9 @@ public partial class TunnelListPage : UserControl
         };
 
         DialogService.DialogManager.CreateDialog()
-            .WithTitle($"隧道日志 - {tunnel.Name}")
+            .WithTitle(T("隧道日志 - {0}", tunnel.Name))
             .WithContent(new ScrollViewer { Content = textBlock })
-            .WithActionButton("关闭", async _ =>
+            .WithActionButton(T("关闭"), async _ =>
             {
                 // 关闭弹窗时 LeaveGroup
                 await _signalR.LeaveGroupAsync(tunnelId);

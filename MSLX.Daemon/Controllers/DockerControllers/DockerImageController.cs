@@ -75,12 +75,12 @@ public class DockerImageController : ControllerBase
     public async Task<IActionResult> InspectImage([FromQuery] string reference)
     {
         if (string.IsNullOrWhiteSpace(reference))
-            return BadRequest(ApiResponseService.BadRequest("镜像引用不能为空"));
+            return BadRequest(ApiResponseService.BadRequest(T("镜像引用不能为空")));
 
         try
         {
             var detail = await _docker.InspectImageAsync(reference);
-            if (detail == null) return NotFound(ApiResponseService.NotFound("镜像不存在"));
+            if (detail == null) return NotFound(ApiResponseService.NotFound(T("镜像不存在")));
 
             return Ok(ApiResponseService.Success(detail));
         }
@@ -109,7 +109,7 @@ public class DockerImageController : ControllerBase
             _logger.LogInformation("[Docker-Image] 用户 {UserId} 提交拉取任务 {Image}",
                 User?.FindFirst("UserId")?.Value ?? "unknown", request.Image);
 
-            return Ok(ApiResponseService.Success<object>(new { TaskId = taskId }, "拉取任务已提交"));
+            return Ok(ApiResponseService.Success<object>(new { TaskId = taskId }, T("拉取任务已提交")));
         }
         catch (ArgumentException ex)
         {
@@ -124,7 +124,7 @@ public class DockerImageController : ControllerBase
     public IActionResult GetPullTask(string taskId)
     {
         var task = _docker.GetPullTask(taskId);
-        if (task == null) return NotFound(ApiResponseService.NotFound("任务不存在或已过期"));
+        if (task == null) return NotFound(ApiResponseService.NotFound(T("任务不存在或已过期")));
 
         return Ok(ApiResponseService.Success(task));
     }
@@ -139,7 +139,7 @@ public class DockerImageController : ControllerBase
         if (!status.Available) return StatusCode(503, BuildUnavailableResponse(status));
 
         if (string.IsNullOrWhiteSpace(request.Reference))
-            return BadRequest(ApiResponseService.BadRequest("镜像引用不能为空"));
+            return BadRequest(ApiResponseService.BadRequest(T("镜像引用不能为空")));
 
         try
         {
@@ -222,17 +222,17 @@ public class DockerImageController : ControllerBase
         var reasons = new List<string>();
         if (usedBy.Count > 0)
         {
-            reasons.Add($"被 {usedBy.Count} 个实例引用（{string.Join("、", usedBy.Select(u => $"#{u.InstanceId} {u.InstanceName}"))}）");
+            reasons.Add(T("被 {0} 个实例引用（{1}）", usedBy.Count, string.Join(T("、"), usedBy.Select(u => $"#{u.InstanceId} {u.InstanceName}"))));
         }
 
         if (containers.Count > 0)
         {
-            reasons.Add($"存在 {containers.Count} 个关联容器（{string.Join("、", containers)}）");
+            reasons.Add(T("存在 {0} 个关联容器（{1}）", containers.Count, string.Join(T("、"), containers)));
         }
 
         return ApiResponseService.CreateResponse<object>(409,
-            $"该镜像{string.Join("，且", reasons)}，如仍要删除请使用强制删除",
-            new { UsedBy = usedBy, Containers = containers });
+            T("该镜像{0}，如仍要删除请使用强制删除", string.Join(T("，且"), reasons)),
+            new { Reason = "image_in_use", UsedBy = usedBy, Containers = containers });
     }
 
     /// <summary>
@@ -260,11 +260,11 @@ public class DockerImageController : ControllerBase
     {
         var message = status.ErrorType switch
         {
-            "notInstalled" => "未检测到 docker 命令，请先在宿主机安装 Docker",
-            "sockNotMounted" => "MSLX 运行在容器内但未挂载 /var/run/docker.sock，请参考文档挂载后重启容器：https://mslx.mslmc.cn/docs/install/docker/",
-            "permissionDenied" => "当前用户无权访问 Docker 守护进程，请将运行用户加入 docker 组或以更高权限运行",
-            "daemonUnreachable" => "无法连接 Docker 守护进程，请确认 Docker 服务已启动",
-            _ => "Docker 环境不可用"
+            "notInstalled" => T("未检测到 docker 命令，请先在宿主机安装 Docker"),
+            "sockNotMounted" => T("MSLX 运行在容器内但未挂载 /var/run/docker.sock，请参考文档挂载后重启容器：https://mslx.mslmc.cn/docs/install/docker/"),
+            "permissionDenied" => T("当前用户无权访问 Docker 守护进程，请将运行用户加入 docker 组或以更高权限运行"),
+            "daemonUnreachable" => T("无法连接 Docker 守护进程，请确认 Docker 服务已启动"),
+            _ => T("Docker 环境不可用")
         };
 
         return ApiResponseService.CreateResponse(503, message, status);

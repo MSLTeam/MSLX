@@ -27,7 +27,7 @@ public class PythonController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = list
         });
     }
@@ -43,7 +43,7 @@ public class PythonController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = "python 参数不能为空",
+                Message = T("python 参数不能为空"),
             });
         }
 
@@ -53,14 +53,14 @@ public class PythonController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 404,
-                Message = $"无法运行 Python: {python}",
+                Message = T("无法运行 Python: {0}", python),
             });
         }
 
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "检测成功",
+            Message = T("检测成功"),
             Data = info
         });
     }

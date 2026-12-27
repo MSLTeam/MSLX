@@ -20,7 +20,7 @@ public interface IBackgroundTaskManager
     /// <summary>
     /// 将任务标记为成功
     /// </summary>
-    void SetSuccess(string taskId, string message = "已完成");
+    void SetSuccess(string taskId, string? message = null);
 
     /// <summary>
     /// 将任务标记为失败

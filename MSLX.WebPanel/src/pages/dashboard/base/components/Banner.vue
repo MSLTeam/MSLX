@@ -59,7 +59,7 @@ onMounted(() => {
 
         <img
           :src="userStore.userInfo.avatar"
-          alt="头像"
+          :alt="$t('头像')"
           class="w-20 h-20 rounded-full object-cover ring-2 ring-[var(--color-primary)]/30 shadow-md transition-all duration-300 relative z-10"
           :class="[isAvatarAnimating ? 'animate-jelly-pop' : 'group-hover:rotate-6 group-hover:scale-105']"
         />
@@ -71,10 +71,10 @@ onMounted(() => {
             class="text-l sm:text-xl font-bold text-[var(--td-text-color-primary)] m-0 flex items-center gap-2 tracking-tight"
           >
             <t-icon name="sunny" class="text-amber-500 animate-[spin_10s_linear_infinite]" />
-            你好，<span class="text-[var(--color-primary)]">{{ userStore.userInfo.name }}</span>
+            {{ $t('你好，') }}<span class="text-[var(--color-primary)]">{{ userStore.userInfo.name }}</span>
           </h3>
           <t-tag :theme="userStore.isAdmin ? 'success' : 'primary'" shape="round">
-            {{ userStore.isAdmin ? '管理员' : '普通用户' }}
+            {{ userStore.isAdmin ? $t('管理员') : $t('普通用户') }}
           </t-tag>
         </div>
 

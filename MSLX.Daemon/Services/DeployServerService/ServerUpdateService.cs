@@ -49,6 +49,7 @@ public class ServerUpdateService : BackgroundService
             {
                 // 获取任务
                 var task = await _taskQueue.DequeueTaskAsync(stoppingToken);
+                using var language = SDK.Localization.MessageCatalog.UseLanguage(task.Language);
 
                 // 执行业务逻辑
                 try
@@ -67,7 +68,7 @@ public class ServerUpdateService : BackgroundService
                         }
 
                         await _hubContext.Clients.Group(task.ServerId)
-                            .SendAsync("UpdateStatus", "系统内部错误", -1, true);
+                            .SendAsync("UpdateStatus", T("系统内部错误"), -1, true);
                     }
                 }
             }
@@ -90,7 +91,7 @@ public class ServerUpdateService : BackgroundService
 
         if (!string.IsNullOrWhiteSpace(req.CoreFileKey) && !_uploadSessions.IsOwned(req.CoreFileKey, task.UserId))
         {
-            throw new UnauthorizedAccessException("上传会话不存在、已过期或无权访问");
+            throw new UnauthorizedAccessException(T("上传会话不存在、已过期或无权访问"));
         }
 
         // 定义回调
@@ -119,12 +120,12 @@ public class ServerUpdateService : BackgroundService
         ServerDeploymentService.ReportProgress reportDeployment = (msg, progress, isErr, ex) =>
             report(msg, progress >= 100 ? 99 : progress, isErr, ex);
 
-        await report("正在准备更新...", 0);
+        await report(T("正在准备更新..."), 0);
 
         uint id = (uint)req.ID;
         if (!_stateStore.TryBeginWorldOperation(id, restoring: false))
         {
-            await report(_stateStore.GetRestoreBlockReason(id) ?? "实例正在处理存档，请稍后重试", -1, true);
+            await report(_stateStore.GetRestoreBlockReason(id) ?? T("实例正在处理存档，请稍后重试"), -1, true);
             return;
         }
 
@@ -133,7 +134,7 @@ public class ServerUpdateService : BackgroundService
             var server = IConfigBase.ServerList.GetServer((uint)req.ID);
             if (server == null) 
             {
-                await report("找不到服务器配置", -1, true);
+                await report(T("找不到服务器配置"), -1, true);
                 return;
             }
 
@@ -184,14 +185,14 @@ public class ServerUpdateService : BackgroundService
             try
             {
                 server.ServerPropertiesPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.ServerPropertiesPath);
-                server.PluginsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.PluginsPath, "plugins", "插件目录路径必须是实例目录内的相对路径");
-                server.ModsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.ModsPath, "mods", "模组目录路径必须是实例目录内的相对路径");
-                server.WorldPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.WorldPath, "world", "地图目录路径必须是实例目录内的相对路径");
-                server.RegionPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.RegionPath, "region", "Region 目录路径必须是地图目录内的相对路径");
+                server.PluginsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.PluginsPath, "plugins", T("插件目录路径必须是实例目录内的相对路径"));
+                server.ModsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.ModsPath, "mods", T("模组目录路径必须是实例目录内的相对路径"));
+                server.WorldPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.WorldPath, "world", T("地图目录路径必须是实例目录内的相对路径"));
+                server.RegionPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.RegionPath, "region", T("Region 目录路径必须是地图目录内的相对路径"));
             }
             catch (ArgumentException ex)
             {
-                await report($"路径配置无效: {ex.Message}", -1, true);
+                await report(T("路径配置无效: {0}", ex.Message), -1, true);
                 return;
             }
 
@@ -199,13 +200,13 @@ public class ServerUpdateService : BackgroundService
             {
                 if (BackupArchive.FindSharedBackupInstance(server, IConfigBase.ServerList.GetServerList()) is { } shared)
                 {
-                    await report($"备份目录与实例 \"{shared.Name}\" (#{shared.ID}) 冲突，请为每个实例指定独立的备份目录", -1, true);
+                    await report(T("备份目录与实例 \"{0}\" (#{1}) 冲突，请为每个实例指定独立的备份目录", shared.Name, shared.ID), -1, true);
                     return;
                 }
             }
             catch (ArgumentException ex)
             {
-                await report($"备份目录配置无效: {ex.Message}", -1, true);
+                await report(T("备份目录配置无效: {0}", ex.Message), -1, true);
                 return;
             }
 
@@ -237,11 +238,11 @@ public class ServerUpdateService : BackgroundService
             // 保存最终配置
             if (!IConfigBase.ServerList.UpdateServer(server, req.Tags))
             {
-                await report("找不到服务器配置", -1, true);
+                await report(T("找不到服务器配置"), -1, true);
                 return;
             }
             
-            await report("更新完成！", 100);
+            await report(T("更新完成！"), 100);
         }
         catch (Exception ex)
         {
