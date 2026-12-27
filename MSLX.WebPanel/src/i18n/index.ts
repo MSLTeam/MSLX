@@ -2,7 +2,7 @@ import { toDisplayString } from 'vue';
 import catalogs from './catalogs';
 
 const defaultLocale = 'zh-CN';
-const names: Record<string, string> = { 'zh-CN': '简体中文', 'en-US': 'English' };
+const names: Record<string, string> = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', 'en-US': 'English' };
 const packs = new Map<string, Readonly<Record<string, string>>>([[defaultLocale, {}]]);
 for (const [path, messages] of Object.entries(catalogs)) {
   const [tag] = Intl.getCanonicalLocales(path.replace(/^\.\/|\.json$/g, ''));
@@ -16,7 +16,11 @@ export const languages = Array.from(packs.keys(), value => ({
 
 const storageKey = 'mslx-locale';
 function resolveLocale(preference: string | null) {
-  return languages.find(({ value }) => value.toLowerCase() === preference?.toLowerCase())?.value ?? defaultLocale;
+  const tag = preference?.trim().replaceAll('_', '-').toLowerCase() ?? '';
+  const exact = languages.find(({ value }) => value.toLowerCase() === tag);
+  if (exact) return exact.value;
+  if (/^zh-(hant|tw|hk|mo)(-|$)/.test(tag) && packs.has('zh-TW')) return 'zh-TW';
+  return defaultLocale;
 }
 
 export const locale = resolveLocale(globalThis.localStorage?.getItem(storageKey));

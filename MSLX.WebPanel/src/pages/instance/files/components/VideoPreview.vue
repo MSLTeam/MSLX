@@ -2,6 +2,7 @@
 import { locale, t } from '@/i18n';
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import Artplayer from 'artplayer';
+import zhTW from 'artplayer/i18n/zh-tw';
 import { DownloadIcon } from 'tdesign-icons-vue-next';
 
 const props = defineProps<{
@@ -63,6 +64,7 @@ const initPlayer = () => {
     playsInline: true,
     theme: '#0052d9',
     lang: locale.startsWith('zh-') ? locale.toLowerCase() : locale.split('-')[0],
+    i18n: { 'zh-tw': zhTW },
     hotkey: true,
     fastForward: true,
     lock: true,

@@ -20,6 +20,7 @@ public static class DesktopI18n
     internal static string LanguageName(string tag) => tag switch
     {
         "zh-CN" => "简体中文",
+        "zh-TW" => "繁體中文",
         "en-US" => "English",
         _ => CultureInfo.GetCultureInfo(tag).NativeName
     };

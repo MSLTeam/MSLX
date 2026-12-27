@@ -152,6 +152,8 @@ public class BackgroundTaskLanguageTests
         });
         Assert.Equal("en-US", MessageCatalog.CurrentLanguage);
         Assert.Equal($"Create instance {FileName}", messages[TaskProgress.Group("42")]);
+        using (MessageCatalog.UseLanguage("zh-TW"))
+            Assert.Equal($"建立執行個體 {FileName}", messages[TaskProgress.Group("42")]);
         using var chinese = MessageCatalog.UseLanguage("zh-CN");
         Assert.Equal($"创建实例 {FileName}", messages[TaskProgress.Group("42")]);
     }

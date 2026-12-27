@@ -2,12 +2,13 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue';
 import enUS from 'tdesign-vue-next/es/locale/en_US';
 import zhCN from 'tdesign-vue-next/es/locale/zh_CN';
+import zhTW from 'tdesign-vue-next/es/locale/zh_TW';
 import { locale } from '@/i18n';
 import { useSettingStore, useUpdateStore, useNodeStore, useWebpanelStore } from '@/store';
 import UpdateModal from '@/components/UpdateModal.vue';
 
 const store = useSettingStore();
-const componentPacks = { 'zh-CN': zhCN, 'en-US': enUS };
+const componentPacks = { 'zh-CN': zhCN, 'zh-TW': zhTW, 'en-US': enUS };
 const pack = componentPacks[locale as keyof typeof componentPacks] ?? zhCN;
 const { months, weekdays, quarters } = pack.datePicker;
 const componentLocale = {

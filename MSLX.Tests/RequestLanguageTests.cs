@@ -19,6 +19,14 @@ public class RequestLanguageTests
 {
     [Theory]
     [InlineData(null, "en-US,en;q=0.9", "zh-CN", "成功")]
+    [InlineData(null, "zh-TW", "zh-CN", "成功")]
+    [InlineData("zh-TW", "en-US", "zh-TW", "成功")]
+    [InlineData("zh-Hant", "zh-CN", "zh-TW", "成功")]
+    [InlineData("zh-Hant-HK", null, "zh-TW", "成功")]
+    [InlineData("zh-HK", null, "zh-TW", "成功")]
+    [InlineData("zh-MO", null, "zh-TW", "成功")]
+    [InlineData("zh-Hans", "zh-TW", "zh-CN", "成功")]
+    [InlineData("zh", "zh-TW", "zh-CN", "成功")]
     [InlineData("zh-CN", "en-US", "zh-CN", "成功")]
     [InlineData("EN-us", "zh-CN", "en-US", "Success")]
     [InlineData("en-US", null, "en-US", "Success")]
@@ -64,6 +72,7 @@ public class RequestLanguageTests
 
     [Theory]
     [InlineData("?lang=en-US", "zh-CN", "en-US", "Command sent.")]
+    [InlineData("?lang=zh-Hant", "zh-CN", "zh-TW", "已傳送指令")]
     [InlineData("?lang=und", "en-US", "zh-CN", "命令已发送")]
     [InlineData("?lang=zh-CN&lang=en-US", "en-US", "zh-CN", "命令已发送")]
     [InlineData("", "en-US", "en-US", "Command sent.")]
@@ -101,9 +110,10 @@ public class RequestLanguageTests
             }).InvokeAsync(context);
         }
         var en = Invoke("en-US", "Create instance 中文{0}", "Username is required.");
+        var tw = Invoke("zh-TW", "建立執行個體 中文{0}", "使用者名稱不得為空");
         var zh = Invoke("zh-CN", "创建实例 中文{0}", "用户名不能为空");
         release.SetResult();
-        await Task.WhenAll(en, zh);
+        await Task.WhenAll(en, tw, zh);
         Assert.Equal(uiCulture, CultureInfo.CurrentUICulture);
         Assert.Equal("用户名不能为空", SdkMessages.T("用户名不能为空"));
     }
@@ -126,6 +136,7 @@ public class RequestLanguageTests
         Assert.Equal("ja-JP", catalog.NormalizeLanguage("ja"));
         Assert.Null(catalog.SupportedLanguage("de-DE"));
         Assert.Equal("zh-CN", catalog.NormalizeLanguage("de-DE"));
+        Assert.Equal("zh-CN", catalog.NormalizeLanguage("zh-Hant"));
         Assert.Equal(0, resources.Opened);
         using (MessageCatalog.UseLanguage("fr-CA"))
         {

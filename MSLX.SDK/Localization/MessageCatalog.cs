@@ -39,6 +39,15 @@ public sealed class MessageCatalog
     {
         if (string.IsNullOrWhiteSpace(language) || language.Length > 85) return null;
         var tag = language.Trim().Replace('_', '-');
+        // 繁体标签应先匹配繁体资源，不能按通用 zh 前缀选中简体。
+        if (tag.StartsWith("zh-", StringComparison.OrdinalIgnoreCase))
+        {
+            var exact = Languages.FirstOrDefault(item => item.Equals(tag, StringComparison.OrdinalIgnoreCase));
+            if (exact != null) return exact;
+            if (tag.Split('-')[1].ToLowerInvariant() is "hant" or "tw" or "hk" or "mo" &&
+                _resources.ContainsKey("zh-TW"))
+                return "zh-TW";
+        }
         // 先匹配完整标签，逐级去掉区域等子标签后再选择同语种资源。
         while (true)
         {

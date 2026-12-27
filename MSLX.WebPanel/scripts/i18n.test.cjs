@@ -19,6 +19,19 @@ test('unsupported preferences and missing translations fall back to the Chinese 
   assert.equal(empty.t('主节点'), '主节点');
 });
 
+test('Traditional Chinese uses the Taiwan catalog and sends its canonical tag', () => {
+  for (const preference of ['zh-TW', 'zh_Hant', 'zh-Hant-TW', 'zh-HK', 'zh-MO']) {
+    const { languages, locale, languageHeaders, t } = loadI18n(preference);
+    assert.equal(locale, 'zh-TW');
+    assert.equal(languageHeaders['X-MSLX-Language'], 'zh-TW');
+    assert.equal(languages.find(item => item.value === locale).label, '繁體中文');
+    assert.equal(t('节点 {0} · 实例 {1}', ['节点名', 0]), '節點 节点名 · 執行個體 0');
+    assert.equal(t('缺失词条：{0}', ['中文']), '缺失词条：中文');
+  }
+  assert.equal(loadI18n('zh-Hans').locale, 'zh-CN');
+  assert.equal(loadI18n('zh').locale, 'zh-CN');
+});
+
 test('an additional catalog is selectable and missing keys use the Chinese source, not English', () => {
   const { languages, locale, t } = loadI18n('fr-ca', catalogs);
   assert.ok(languages.some(item => item.value === 'fr-CA' && item.label));
@@ -48,7 +61,7 @@ function loadModule(path, mocks) {
   return exports;
 }
 
-for (const language of ['zh-CN', 'en-US', 'fr-CA']) {
+for (const language of ['zh-CN', 'zh-TW', 'en-US', 'fr-CA']) {
   test(language + ': login, node requests, SignalR negotiation and WebSocket use the same language', async () => {
     const baseUrl = 'https://primary.example';
     const secondary = 'https://secondary.example';

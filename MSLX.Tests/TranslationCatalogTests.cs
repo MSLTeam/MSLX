@@ -10,13 +10,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace MSLX.Tests;
 
-public class EnglishCatalogTests
+public class TranslationCatalogTests
 {
     [Theory]
     [InlineData("MSLX.Daemon")]
     [InlineData("MSLX.SDK")]
     [InlineData("MSLX.Desktop")]
-    public void EnglishKeysMatchSource(string module)
+    public void TranslationKeysMatchSource(string module)
     {
         var directory = Path.Combine(RepositoryRoot(), module);
         var references = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -31,7 +31,15 @@ public class EnglishCatalogTests
                 ReadMarkup(file, XDocument.Load(path, LoadOptions.SetLineInfo), references);
         }
 
-        const string catalog = "Localization/en-US.json";
+        Assert.NotEmpty(references);
+        foreach (var locale in new[] { "en-US", "zh-TW" })
+            CheckCatalog(directory, locale, references, errors);
+        Assert.True(errors.Count == 0, $"{module}:\n{string.Join('\n', errors)}");
+    }
+
+    private static void CheckCatalog(string directory, string locale, Dictionary<string, string> references, List<string> errors)
+    {
+        var catalog = $"Localization/{locale}.json";
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, catalog)));
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in document.RootElement.EnumerateObject())
@@ -41,17 +49,16 @@ public class EnglishCatalogTests
             var location = $"{catalog}: {key}";
             if (!seen.Add(key)) errors.Add($"{location} 重复定义");
             if (!references.ContainsKey(key)) errors.Add($"{location} 未被源码引用");
-            if (string.IsNullOrWhiteSpace(value) || value.Trim() == key.Trim() && Regex.IsMatch(key, @"\p{IsCJKUnifiedIdeographs}"))
-                errors.Add($"{location} 缺少英文翻译");
+            // 繁简同形的词条（如“成功”）可以与原文相同。
+            if (string.IsNullOrWhiteSpace(value) ||
+                (locale == "en-US" && value.Trim() == key.Trim() && Regex.IsMatch(key, @"\p{IsCJKUnifiedIdeographs}")))
+                errors.Add($"{location} 缺少翻译");
             else if (!Slots(key).SequenceEqual(Slots(value)))
                 errors.Add($"{location} 占位符与原文不一致");
         }
 
         foreach (var (key, file) in references)
-            if (!seen.Contains(key)) errors.Add($"{file}: en-US.json 缺少英文翻译「{key}」");
-
-        Assert.NotEmpty(references);
-        Assert.True(errors.Count == 0, $"{module}:\n{string.Join('\n', errors)}");
+            if (!seen.Contains(key)) errors.Add($"{file}: {catalog} 缺少翻译「{key}」");
     }
 
     private static string RepositoryRoot([CallerFilePath] string file = "") =>

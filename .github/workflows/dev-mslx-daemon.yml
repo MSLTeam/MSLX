@@ -8,15 +8,15 @@ on:
   workflow_dispatch:
 
 jobs:
-  check-english-catalogs:
-    name: 检查 Daemon、SDK 和桌面端英文词典
+  check-translation-catalogs:
+    name: 检查 Daemon、SDK 和桌面端翻译词典
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: dotnet test MSLX.Tests/MSLX.Tests.csproj --filter "FullyQualifiedName~EnglishCatalogTests|FullyQualifiedName~RequestLanguageTests|FullyQualifiedName~BackgroundTaskLanguageTests"
+      - run: dotnet test MSLX.Tests/MSLX.Tests.csproj --filter "FullyQualifiedName~TranslationCatalogTests|FullyQualifiedName~RequestLanguageTests|FullyQualifiedName~BackgroundTaskLanguageTests"
 
   build-frontend:
     name: 编译网页控制台
@@ -46,7 +46,7 @@ jobs:
       - name: 安装网页控制台依赖
         run: pnpm --filter ./MSLX.WebPanel install --no-frozen-lockfile
 
-      - name: 检查网页控制台英文词典
+      - name: 检查网页控制台翻译词典
         working-directory: MSLX.WebPanel
         run: node --test scripts/i18n*.test.cjs
 
@@ -61,7 +61,7 @@ jobs:
           retention-days: 1 
 
   build-backend:
-    needs: [build-frontend, check-english-catalogs]
+    needs: [build-frontend, check-translation-catalogs]
     runs-on: ${{ matrix.runner }}
     name: 构建发布
     strategy:

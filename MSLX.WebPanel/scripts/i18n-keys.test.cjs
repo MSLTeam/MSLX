@@ -59,29 +59,33 @@ function collectKeys(file, keys) {
   if (descriptor.template) template(descriptor.template.ast);
 }
 
-test('Web source keys and en-US translations stay in sync', () => {
-  const keys = new Map();
-  for (const file of fs.readdirSync(src, { recursive: true })) {
-    if (/\.(?:vue|[jt]sx?)$/.test(file) && !file.endsWith('.d.ts')) collectKeys(file, keys);
-  }
-
-  const source = fs.readFileSync(path.join(src, 'i18n/en-US.json'), 'utf8');
+function checkCatalog(locale, keys) {
+  const source = fs.readFileSync(path.join(src, 'i18n', locale + '.json'), 'utf8');
   const errors = [];
   // JSON.parse 会覆盖重复键，遍历语法树还能给出词条所在行。
   const seen = new Set();
   const object = babelParse(`(${source})`).program.body[0].expression;
   for (const { key: { value: key }, value, loc } of object.properties) {
-    const location = `src/i18n/en-US.json:${loc.start.line}: ${JSON.stringify(key)}`;
+    const location = `src/i18n/${locale}.json:${loc.start.line}: ${JSON.stringify(key)}`;
     if (seen.has(key)) errors.push(`${location} 重复定义`);
     if (!keys.has(key)) errors.push(`${location} 未被源码引用`);
     const translation = value.type === 'StringLiteral' && value.value.trim();
-    if (!translation || (/\p{Script=Han}/u.test(key) && translation === key.trim())) {
-      errors.push(`${location} 缺少英文翻译`);
+    if (!translation || (locale === 'en-US' && /\p{Script=Han}/u.test(key) && translation === key.trim())) {
+      errors.push(`${location} 缺少翻译`);
     }
     seen.add(key);
   }
   for (const [key, location] of keys) {
-    if (!seen.has(key)) errors.push(`${location}: en-US.json 缺少英文翻译 ${JSON.stringify(key)}`);
+    if (!seen.has(key)) errors.push(`${location}: ${locale}.json 缺少翻译 ${JSON.stringify(key)}`);
   }
+  return errors;
+}
+
+test('Web source keys and translations stay in sync', () => {
+  const keys = new Map();
+  for (const file of fs.readdirSync(src, { recursive: true })) {
+    if (/\.(?:vue|[jt]sx?)$/.test(file) && !file.endsWith('.d.ts')) collectKeys(file, keys);
+  }
+  const errors = ['en-US', 'zh-TW'].flatMap(locale => checkCatalog(locale, keys));
   if (errors.length) assert.fail(errors.join('\n'));
 });
