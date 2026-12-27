@@ -14,16 +14,20 @@ namespace MSLX.Desktop.Utils.API
 {
     internal class DaemonAPIService
     {
+        private const string LanguageHeader = "X-MSLX-Language";
+
         private static void ConfigureRequest(HttpRequestHeaders headers)
         {
             headers.TryAddWithoutValidation("x-api-key", ConfigStore.DaemonApiKey);
             headers.AcceptLanguage.ParseAdd(Localization.DesktopI18n.Language);
+            headers.Add(LanguageHeader, Localization.DesktopI18n.Language);
         }
 
         internal static void ConfigureHub(HttpConnectionOptions options)
         {
             options.Headers["x-api-key"] = ConfigStore.DaemonApiKey;
             options.Headers["Accept-Language"] = Localization.DesktopI18n.Language;
+            options.Headers[LanguageHeader] = Localization.DesktopI18n.Language;
         }
 
         #region Get

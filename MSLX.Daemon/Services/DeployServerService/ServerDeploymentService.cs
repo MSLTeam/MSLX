@@ -38,7 +38,7 @@ public class ServerDeploymentService
             inactivityTimeoutSeconds: 30); // 镜像站 4并发
 
     // 定义进度回调委托
-    public delegate Task ReportProgress(string message, double? progress, bool isError = false, Exception? ex = null);
+    public delegate Task ReportProgress(TaskText message, double? progress, bool isError = false, Exception? ex = null);
 
     public ServerDeploymentService(ILogger<ServerDeploymentService> logger, IServiceScopeFactory scopeFactory)
     {
@@ -63,7 +63,7 @@ public class ServerDeploymentService
             
             if (mirrorUrl != null)
             {
-                success = await DownloadAndValidateAsync(mirrorUrl, savePath, T("服务端压缩包 (镜像)"), packageFileSha256, report, ct);
+                success = await DownloadAndValidateAsync(mirrorUrl, savePath, Msg("服务端压缩包 (镜像)"), packageFileSha256, report, ct);
                 if (!success)
                 {
                     if (File.Exists(savePath))
@@ -75,16 +75,16 @@ public class ServerDeploymentService
 
             if (!success && !ct.IsCancellationRequested)
             {
-                success = await DownloadAndValidateAsync(packageFileUrl, savePath, T("服务端压缩包 (官方)"), packageFileSha256, report, ct);
+                success = await DownloadAndValidateAsync(packageFileUrl, savePath, Msg("服务端压缩包 (官方)"), packageFileSha256, report, ct);
             }
 
             ct.ThrowIfCancellationRequested();
-            if (!success) throw new Exception(T("服务端压缩文件下载失败！"));
+            if (!success) throw Msg("服务端压缩文件下载失败！").AsException();
             return packageFileKey;
         }
         catch (Exception ex)
         {
-            await report($"{ex.Message}", -1, true, ex);
+            await report(TaskText.FromException(ex), -1, true, ex);
             throw;
         }
     }
@@ -103,14 +103,14 @@ public class ServerDeploymentService
 
         if (!File.Exists(sourceFilePath))
         {
-            await report(T("压缩包文件不存在或已过期！"), -1, true);
+            await report(Msg("压缩包文件不存在或已过期！"), -1, true);
             return;
         }
 
         try
         {
             _logger.LogInformation("开始解压整合包: {Path}", sourceFilePath);
-            await report(T("准备解压服务端整合包..."), 1);
+            await report(Msg("准备解压服务端整合包..."), 1);
 
             // 判断是否mr包，分流处理
             using (var probeArchive = ZipFile.Open(sourceFilePath, ZipArchiveMode.Read, Encoding.UTF8))
@@ -152,7 +152,7 @@ public class ServerDeploymentService
                         if (failureReason == ExtractPathFailureReason.PathTraversal ||
                             failureReason == ExtractPathFailureReason.ForbiddenByPolicy)
                         {
-                            throw new IOException(T("检测到非法解压路径 (Zip Slip 攻击拦截): {0}", entry.FullName));
+                            throw Msg("检测到非法解压路径 (Zip Slip 攻击拦截): {0}", entry.FullName).AsException(text => new IOException(text));
                         }
                         continue;
                     }
@@ -182,17 +182,17 @@ public class ServerDeploymentService
                         if (currentProgress != lastReportedProgress && currentProgress <= maxExtractProgress)
                         {
                             lastReportedProgress = currentProgress;
-                            await report(T("正在解压文件 ({0}/{1})...", extractedCount, totalCount), currentProgress);
+                            await report(Msg("正在解压文件 ({0}/{1})...", extractedCount, totalCount), currentProgress);
                         }
                     }
                 }
             }
 
-            await report(T("整合包解压与部署完成。"), 99);
+            await report(Msg("整合包解压与部署完成。"), 99);
         }
         catch (Exception ex)
         {
-            await report(T("解压整合包失败: {0}", ex.Message), -1, true, ex);
+            await report(Msg("解压整合包失败: {0}", TaskText.FromException(ex)), -1, true, ex);
             throw;
         }
         finally
@@ -278,14 +278,14 @@ public class ServerDeploymentService
         {
             using var archive = ZipFile.Open(sourceFilePath, ZipArchiveMode.Read, Encoding.UTF8);
             var indexEntry = archive.GetEntry("modrinth.index.json")
-                              ?? throw new InvalidDataException(T("mrpack 缺少 modrinth.index.json"));
+                              ?? throw Msg("mrpack 缺少 modrinth.index.json").AsException(text => new InvalidDataException(text));
             JObject index;
             using (var reader = new StreamReader(indexEntry.Open(), Encoding.UTF8))
             {
                 index = JObject.Parse(reader.ReadToEnd());
             }
 
-            var files = (index["files"] as JArray) ?? throw new InvalidDataException(T("mrpack 索引缺少 files"));
+            var files = (index["files"] as JArray) ?? throw Msg("mrpack 索引缺少 files").AsException(text => new InvalidDataException(text));
             var downloadableFiles = files.Where(item =>
                     !string.Equals(item["env"]?["server"]?.ToString(), "unsupported",
                         StringComparison.OrdinalIgnoreCase))
@@ -305,7 +305,7 @@ public class ServerDeploymentService
             var downloadReportSemaphore = new SemaphoreSlim(1, 1);
             double lastReportedDownloadProgress = 0;
 
-            async Task ReportDownloadProgressAsync(string message, double progress, bool allowEqual = false)
+            async Task ReportDownloadProgressAsync(TaskText message, double progress, bool allowEqual = false)
             {
                 await downloadReportSemaphore.WaitAsync();
                 try
@@ -326,7 +326,7 @@ public class ServerDeploymentService
             }
 
             await report(
-                T("正在安装 mrpack 服务端文件（最多 10 轮镜像源/官方源交错下载，共 {0} 个，覆盖提取 {1} 个）...", downloadTotal, overrideEntries.Count),
+                Msg("正在安装 mrpack 服务端文件（最多 10 轮镜像源/官方源交错下载，共 {0} 个，覆盖提取 {1} 个）...", downloadTotal, overrideEntries.Count),
                 0);
 
             List<string> GetMrpackDownloadUrls(JToken file) =>
@@ -343,18 +343,18 @@ public class ServerDeploymentService
             }
 
             async Task<bool> DownloadMrpackFileAsync(JToken file, int fileIndex,
-                IReadOnlyList<string> urls, ParallelDownloader downloader, string sourceName,
+                IReadOnlyList<string> urls, ParallelDownloader downloader,
                 int sourceAttemptIndex, CancellationToken phaseCt)
             {
                 phaseCt.ThrowIfCancellationRequested();
                 string relativePath = file["path"]?.ToString() ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(relativePath))
-                    throw new InvalidDataException(T("mrpack 文件条目缺少 path"));
+                    throw Msg("mrpack 文件条目缺少 path").AsException(text => new InvalidDataException(text));
 
                 var (safe, destination, message) = FileUtils.GetSafePath(stagingDir, relativePath);
                 if (!safe) throw new IOException(message);
 
-                if (urls.Count == 0) throw new InvalidDataException(T("mrpack 文件无可用下载地址: {0}", relativePath));
+                if (urls.Count == 0) throw Msg("mrpack 文件无可用下载地址: {0}", relativePath).AsException(text => new InvalidDataException(text));
 
                 string? expectedHash = file["hashes"]?["sha512"]?.ToString();
                 HashAlgorithmName algorithm = HashAlgorithmName.SHA512;
@@ -365,7 +365,7 @@ public class ServerDeploymentService
                 }
 
                 if (string.IsNullOrWhiteSpace(expectedHash))
-                    throw new InvalidDataException(T("mrpack 文件缺少 sha512/sha1 校验值: {0}", relativePath));
+                    throw Msg("mrpack 文件缺少 sha512/sha1 校验值: {0}", relativePath).AsException(text => new InvalidDataException(text));
 
                 string? parent = Path.GetDirectoryName(destination);
                 if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
@@ -398,7 +398,7 @@ public class ServerDeploymentService
                         parallelDownloadOverride = true;
                     }
 
-                    var result = await downloader.DownloadFileAsync(
+                    var result = await downloader.DownloadTaskFileAsync(
                         url,
                         destination,
                         (percentage, speed) =>
@@ -414,7 +414,7 @@ public class ServerDeploymentService
                             double progress = GetMrpackDownloadProgress(aggregateProgress, downloadTotal);
                             int completedFiles = Volatile.Read(ref downloadCompleted);
                             
-                            string sizeStr = T("未知大小");
+                            TaskText sizeStr = Msg("未知大小");
                             long fs = file["fileSize"]?.Value<long>() ?? 0;
                             if (fs > 0)
                             {
@@ -433,7 +433,8 @@ public class ServerDeploymentService
                             }
 
                             _ = ReportDownloadProgressAsync(
-                                $"[{completedFiles}/{downloadTotal}] {relativePath} ({sizeStr}) {Math.Round(percentage, 2)}% ({speed})", progress);
+                                TaskText.Format("[{0}/{1}] {2} ({3}) {4}% ({5})", completedFiles, downloadTotal,
+                                    relativePath, sizeStr, Math.Round(percentage, 2), speed), progress);
                         },
                         cancellationToken: linkedCts.Token,
                         parallelCountOverride: parallelCountOverride,
@@ -441,7 +442,7 @@ public class ServerDeploymentService
                     if (!result.Success)
                     {
                         phaseCt.ThrowIfCancellationRequested();
-                        lastError = new IOException(result.ErrorMessage);
+                        lastError = result.ErrorMessage.AsException(text => new IOException(text));
                         try { File.Delete(destination); } catch { }
                     }
                     else
@@ -449,7 +450,7 @@ public class ServerDeploymentService
                         downloaded = await FileUtils.ValidateFileHashAsync(destination, expectedHash, algorithm);
                         if (!downloaded)
                         {
-                            lastError = new InvalidDataException(T("文件校验失败: {0}", relativePath));
+                            lastError = Msg("文件校验失败: {0}", relativePath).AsException(text => new InvalidDataException(text));
                             try { File.Delete(destination); } catch { }
                         }
                     }
@@ -480,7 +481,7 @@ public class ServerDeploymentService
                 }
 
                 int current = Interlocked.Increment(ref downloadCompleted);
-                await ReportDownloadProgressAsync(T("已下载 mrpack 文件（已完成文件 {0}/{1}）", current, downloadTotal),
+                await ReportDownloadProgressAsync(Msg("已下载 mrpack 文件（已完成文件 {0}/{1}）", current, downloadTotal),
                     GetMrpackDownloadProgress(current, downloadTotal), true);
                 return true;
             }
@@ -490,7 +491,7 @@ public class ServerDeploymentService
             {
                 ct.ThrowIfCancellationRequested();
                 bool useMirror = round % 2 == 1;
-                string sourceName = useMirror ? T("镜像源") : T("官方源");
+                var sourceName = useMirror ? Msg("镜像源") : Msg("官方源");
                 var roundCandidates = downloadableFiles
                     .Select((file, index) =>
                     {
@@ -510,7 +511,7 @@ public class ServerDeploymentService
                 if (remainingBeforeRound == 0) break;
 
                 await report(
-                    T("mrpack 下载第 {0}/{1} 轮：{2}，待补漏 {3} 个，本轮可尝试 {4} 个...", round, maxDownloadRounds, sourceName, remainingBeforeRound, roundCandidates.Count),
+                    Msg("mrpack 下载第 {0}/{1} 轮：{2}，待补漏 {3} 个，本轮可尝试 {4} 个...", round, maxDownloadRounds, sourceName, remainingBeforeRound, roundCandidates.Count),
                     null);
 
                 int sourceAttemptIndex = (round - 1) / 2;
@@ -519,16 +520,16 @@ public class ServerDeploymentService
                     : _mrpackDownloader;
                 await Task.WhenAll(roundCandidates.Select(item =>
                     DownloadMrpackFileAsync(item.file, item.index, item.urls,
-                        roundDownloader, sourceName, sourceAttemptIndex, ct)));
+                        roundDownloader, sourceAttemptIndex, ct)));
 
                 int remainingAfterRound = downloadTotal - Volatile.Read(ref downloadCompleted);
                 if (remainingAfterRound == 0) break;
 
                 if (round < maxDownloadRounds)
                 {
-                    string nextSource = useMirror ? T("官方源") : T("镜像源");
+                    var nextSource = useMirror ? Msg("官方源") : Msg("镜像源");
                     await report(
-                        T("mrpack 第 {0}/{1} 轮完成，剩余 {2} 个文件，等待 3 秒后切换到{3}...", round, maxDownloadRounds, remainingAfterRound, nextSource),
+                        Msg("mrpack 第 {0}/{1} 轮完成，剩余 {2} 个文件，等待 3 秒后切换到{3}...", round, maxDownloadRounds, remainingAfterRound, nextSource),
                         null);
                     await Task.Delay(TimeSpan.FromSeconds(3), ct);
                 }
@@ -541,13 +542,12 @@ public class ServerDeploymentService
             if (failedFiles.Count > 0)
             {
                 var firstFailed = failedFiles[0];
-                string relativePath = firstFailed.file["path"]?.ToString() ?? T("未知文件");
-                throw new InvalidDataException(
-                    T("mrpack 经过 {0} 轮镜像源/官方源交错下载后仍有 {1} 个文件失败，首个失败文件: {2}", maxDownloadRounds, failedFiles.Count, relativePath),
-                    downloadErrors[firstFailed.index]);
+                TaskText relativePath = firstFailed.file["path"]?.ToString() ?? Msg("未知文件");
+                throw Msg("mrpack 经过 {0} 轮镜像源/官方源交错下载后仍有 {1} 个文件失败，首个失败文件: {2}", maxDownloadRounds, failedFiles.Count, relativePath)
+                    .AsException(text => new InvalidDataException(text, downloadErrors[firstFailed.index]));
             }
 
-            await ReportDownloadProgressAsync(T("索引文件下载完成，开始提取覆盖文件 ({0} 个)...", overrideEntries.Count),
+            await ReportDownloadProgressAsync(Msg("索引文件下载完成，开始提取覆盖文件 ({0} 个)...", overrideEntries.Count),
                 85.0, true);
 
             int extracted = 0;
@@ -570,13 +570,13 @@ public class ServerDeploymentService
                 if ((DateTime.UtcNow - lastReportExtract).TotalMilliseconds >= 500 || extracted == overrideEntries.Count)
                 {
                     lastReportExtract = DateTime.UtcNow;
-                    await report(T("正在提取覆盖文件 [{0}/{1}]", extracted, overrideEntries.Count),
+                    await report(Msg("正在提取覆盖文件 [{0}/{1}]", extracted, overrideEntries.Count),
                         GetMrpackProcessingProgress(extracted, overrideEntries.Count, 85.0, 7.45));
                 }
             }
 
             string[] filesToMove = Directory.GetFiles(stagingDir, "*", SearchOption.AllDirectories);
-            await report(T("正在写入 mrpack 服务端文件 (0/{0})...", filesToMove.Length), 92.45);
+            await report(Msg("正在写入 mrpack 服务端文件 (0/{0})...", filesToMove.Length), 92.45);
             int moved = 0;
             DateTime lastReportMove = DateTime.MinValue;
             foreach (string file in filesToMove)
@@ -593,7 +593,7 @@ public class ServerDeploymentService
                 if ((DateTime.UtcNow - lastReportMove).TotalMilliseconds >= 500 || moved == filesToMove.Length)
                 {
                     lastReportMove = DateTime.UtcNow;
-                    await report(T("正在写入文件 [{0}/{1}]", moved, filesToMove.Length),
+                    await report(Msg("正在写入文件 [{0}/{1}]", moved, filesToMove.Length),
                         GetMrpackProcessingProgress(moved, filesToMove.Length, 92.45, 7.45));
                 }
             }
@@ -606,7 +606,7 @@ public class ServerDeploymentService
             {
                 try
                 {
-                    await report(T("检测到 missing_mods_checker.json，正在补全缺失的独占模组..."), 99.9);
+                    await report(Msg("检测到 missing_mods_checker.json，正在补全缺失的独占模组..."), 99.9);
                     var missingModsContent = await File.ReadAllTextAsync(missingModsConfig, ct);
                     var missingModsArray = JArray.Parse(missingModsContent);
                     int missingCount = missingModsArray.Count;
@@ -674,11 +674,11 @@ public class ServerDeploymentService
                                     
                                     if (!downloaded)
                                     {
-                                        throw new Exception(T("尝试 {0} 轮下载后仍然失败", maxRounds));
+                                        throw Msg("尝试 {0} 轮下载后仍然失败", maxRounds).AsException();
                                     }
                                     
                                     int completed = Interlocked.Increment(ref missingCompleted);
-                                    await report(T("补全模组 ({0}/{1}): {2}", completed, missingCount, pattern), 99.9);
+                                    await report(Msg("补全模组 ({0}/{1}): {2}", completed, missingCount, pattern), 99.9);
                                 }
                             }
                         }
@@ -696,7 +696,7 @@ public class ServerDeploymentService
                 }
             }
 
-            await report(T("mrpack 服务端包安装完成。"), 99.9);
+            await report(Msg("mrpack 服务端包安装完成。"), 99.9);
         }
         finally
         {
@@ -770,12 +770,12 @@ public class ServerDeploymentService
 
         if (File.Exists(javaPath))
         {
-            await report(T("Java {0} 已存在，无需下载。", javaVersion), 0);
+            await report(Msg("Java {0} 已存在，无需下载。", javaVersion), 0);
             return;
         }
 
         // 需要下载
-        await report(T("正在获取 Java {0} 下载信息...", javaVersion), 0);
+        await report(Msg("正在获取 Java {0} 下载信息...", javaVersion), 0);
 
         // 调用API获取下载地址
         var response = await MSLApi.GetAsync($"/download/jdk/{javaVersion}",
@@ -787,7 +787,7 @@ public class ServerDeploymentService
 
         if (!response.IsSuccessStatusCode)
         {
-            await report(T("获取 Java 信息失败: {0}", response.ResponseException), -1, true);
+            await report(Msg("获取 Java 信息失败: {0}", response.ResponseException), -1, true);
             throw new Exception("Java download info fetch failed");
         }
 
@@ -807,13 +807,13 @@ public class ServerDeploymentService
         // 解压
         try
         {
-            await report(T("正在配置 Java {0} 环境...", javaVersion), 99.99);
+            await report(Msg("正在配置 Java {0} 环境...", javaVersion), 99.99);
             await ExtractJavaSmartAsync(savePath, javaVersion, javaBaseDir);
-            await report(T("Java {0} 部署成功！", javaVersion), 99.9);
+            await report(Msg("Java {0} 部署成功！", javaVersion), 99.9);
         }
         catch (Exception ex)
         {
-            await report(T("Java 解压失败: {0}", ex.Message), -1, true, ex);
+            await report(Msg("Java 解压失败: {0}", TaskText.FromException(ex)), -1, true, ex);
             throw;
         }
     }
@@ -825,7 +825,7 @@ public class ServerDeploymentService
     {
         if (string.IsNullOrWhiteSpace(realImageName)) return;
 
-        await report(T("正在检测本地是否存在镜像 [{0}]...", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 0);
+        await report(Msg("正在检测本地是否存在镜像 [{0}]...", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 0);
 
         bool imageExists = false;
         try
@@ -839,17 +839,17 @@ public class ServerDeploymentService
         }
         catch (Exception)
         {
-            await report(T("未检测到本地 Docker 守护进程，请确保宿主机已正确安装并拉起 Docker 服务！"), -1, true);
+            await report(Msg("未检测到本地 Docker 守护进程，请确保宿主机已正确安装并拉起 Docker 服务！"), -1, true);
             throw new Exception("Docker daemon not running");
         }
 
         if (imageExists)
         {
-            await report(T("Docker 镜像 [{0}] 本地已存在，跳过拉取流。", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 0);
+            await report(Msg("Docker 镜像 [{0}] 本地已存在，跳过拉取流。", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 0);
             return;
         }
 
-        await report(T("本地未发现镜像，开始从 Registry 仓库拉取 [{0}]...", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 5);
+        await report(Msg("本地未发现镜像，开始从 Registry 仓库拉取 [{0}]...", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 5);
 
         try
         {
@@ -866,19 +866,19 @@ public class ServerDeploymentService
 
                     if (output.Contains("Pulling from"))
                     {
-                        await report(T("正在初始化镜像层级下载链..."), 15);
+                        await report(Msg("正在初始化镜像层级下载链..."), 15);
                     }
                     else if (output.Contains("Extracting"))
                     {
-                        await report(T("正在解压并校验镜像层... {0}", FormatDockerLine(output)), 70);
+                        await report(Msg("正在解压并校验镜像层... {0}", FormatDockerLine(output)), 70);
                     }
                     else if (output.Contains("Download complete"))
                     {
-                        await report(T("镜像分层数据下载完成..."), 85);
+                        await report(Msg("镜像分层数据下载完成..."), 85);
                     }
                     else if (output.Contains("Status: Downloaded newer image") || output.Contains("Image is up to date"))
                     {
-                        await report(T("全量镜像下载成功！"), 95);
+                        await report(Msg("全量镜像下载成功！"), 95);
                     }
                     else
                     {
@@ -895,22 +895,22 @@ public class ServerDeploymentService
                 }
             }
 
-            await report(T("Docker 镜像 [{0}] 部署成功！", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 99);
+            await report(Msg("Docker 镜像 [{0}] 部署成功！", realImageName.Replace("docker.mslmc.cn/xiaoyululu/", "")), 99);
         }
         catch (Exception ex)
         {
-            await report(T("Docker 镜像拉取失败：{0}。请检查代理网络或 Registry 仓库配置。", ex.Message), -1, true, ex);
+            await report(Msg("Docker 镜像拉取失败：{0}。请检查代理网络或 Registry 仓库配置。", TaskText.FromException(ex)), -1, true, ex);
             throw;
         }
     }
 
-    private static string FormatDockerLine(string line)
+    private static TaskText FormatDockerLine(string line)
     {
         try
         {
             return line.Length > 20 ? line.Substring(0, 20) : line;
         }
-        catch { return T("处理中..."); }
+        catch { return Msg("处理中..."); }
     }
 
     /// <summary>
@@ -932,18 +932,18 @@ public class ServerDeploymentService
                 try
                 {
                     File.Move(tempFilePath, destPath, true);
-                    await report(T("用户核心文件部署完成。"), 99.9);
+                    await report(Msg("用户核心文件部署完成。"), 99.9);
                     return;
                 }
                 catch (Exception ex)
                 {
-                    await report(T("部署用户文件失败: {0}", ex.Message), -1, true, ex);
+                    await report(Msg("部署用户文件失败: {0}", TaskText.FromException(ex)), -1, true, ex);
                     throw;
                 }
             }
             else
             {
-                await report(T("上传的核心文件已过期！"), -1, true);
+                await report(Msg("上传的核心文件已过期！"), -1, true);
                 throw new FileNotFoundException("User uploaded core not found");
             }
         }
@@ -951,10 +951,10 @@ public class ServerDeploymentService
         // 下载核心
         if (!string.IsNullOrEmpty(downloadUrl))
         {
-            bool success = await DownloadAndValidateAsync(downloadUrl, destPath, T("服务端核心"), sha256, report, ct);
+            bool success = await DownloadAndValidateAsync(downloadUrl, destPath, Msg("服务端核心"), sha256, report, ct);
             ct?.ThrowIfCancellationRequested();
             if (!success) throw new Exception("Core download failed");
-            await report(T("核心下载完成。"), 99.9);
+            await report(Msg("核心下载完成。"), 99.9);
         }
 
         // 自动处理原版服务端依赖
@@ -992,7 +992,7 @@ public class ServerDeploymentService
         }
         catch (Exception ex)
         {
-            await report(T("处理原版服务端依赖失败: {0}", ex.Message), 0);
+            await report(Msg("处理原版服务端依赖失败: {0}", TaskText.FromException(ex)), 0);
             // 不需要抛出异常 这不影响正常安装
         }
     }
@@ -1000,7 +1000,7 @@ public class ServerDeploymentService
     /// 处理原版服务端的安装方法
     private async Task DownloadVanilla(string path, string filename, string version, ReportProgress report, CancellationToken? ct)
     {
-        await report(T("正在下载原版服务端作为依赖···"), 0);
+        await report(Msg("正在下载原版服务端作为依赖···"), 0);
         HttpService.HttpResponse downResponse = await MSLApi.GetAsync("/download/server/vanilla/" + version, null);
         if (downResponse.IsSuccessStatusCode)
         {
@@ -1008,15 +1008,15 @@ public class ServerDeploymentService
             string downUrl = downContext["data"]?["url"]?.ToString() ?? string.Empty;
             string sha256Exp = downContext["data"]?["sha256"]?.ToString() ?? string.Empty;
 
-            bool success = await DownloadAndValidateAsync(downUrl, Path.Combine(path, filename), T("{0} 原版服务端", version),
+            bool success = await DownloadAndValidateAsync(downUrl, Path.Combine(path, filename), Msg("{0} 原版服务端", version),
                 sha256Exp, report, ct);
             ct?.ThrowIfCancellationRequested();
-            if (!success) throw new Exception(T("下载原版服务端依赖失败"));
-            await report(T("原版服务端依赖下载成功。"), 99.9);
+            if (!success) throw Msg("下载原版服务端依赖失败").AsException();
+            await report(Msg("原版服务端依赖下载成功。"), 99.9);
         }
         else
         {
-            throw new Exception(T("获取Vanilla端下载信息失败！"));
+            throw Msg("获取Vanilla端下载信息失败！").AsException();
         }
     }
 
@@ -1037,7 +1037,7 @@ public class ServerDeploymentService
             if (!IsForgeInstaller(baseDir, coreName)) return null;
 
             _logger.LogInformation("开始 NeoForge/Forge 安装流程...");
-            await report(T("准备运行 NeoForge/Forge 安装程序..."), 0);
+            await report(Msg("准备运行 NeoForge/Forge 安装程序..."), 0);
 
             using var scope = _scopeFactory.CreateScope();
             var installer = scope.ServiceProvider.GetRequiredService<NeoForgeInstallerService>();
@@ -1045,7 +1045,7 @@ public class ServerDeploymentService
             // 桥接日志
             EventHandler<NeoForgeInstallerService.InstallLogEventArgs> logHandler = async (s, e) =>
             {
-                await report(e.Message, e.Progress);
+                await report(e.MessageText, e.Progress);
             };
             installer.OnLog += logHandler;
 
@@ -1063,7 +1063,7 @@ public class ServerDeploymentService
 
             if (success)
             {
-                await report(T("NeoForge/Forge 安装程序执行完毕！"), 99);
+                await report(Msg("NeoForge/Forge 安装程序执行完毕！"), 99);
 
                 // 新版本Neoforge/Forge启动参数
                 string runScript = Path.Combine(baseDir, useWindowsArgs ? "run.bat" : "run.sh");
@@ -1081,16 +1081,16 @@ public class ServerDeploymentService
                     return legacyJar;
                 }
 
-                throw new Exception(T("安装成功，但无法找到启动参数文件(run.bat)或旧版启动核心(forge-xxx.jar)！"));
+                throw Msg("安装成功，但无法找到启动参数文件(run.bat)或旧版启动核心(forge-xxx.jar)！").AsException();
             }
             else
             {
-                throw new Exception(T("NeoForge 安装器返回失败状态。"));
+                throw Msg("NeoForge 安装器返回失败状态。").AsException();
             }
         }
         catch (Exception ex)
         {
-            await report(T("Forge 安装失败: {0}", ex.Message), -1, true, ex);
+            await report(Msg("Forge 安装失败: {0}", TaskText.FromException(ex)), -1, true, ex);
             throw;
         }
     }
@@ -1122,10 +1122,10 @@ public class ServerDeploymentService
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException)
         {
-            throw new InvalidDataException(T("Forge / NeoForge JAR 无效：{0}", core), ex);
+            throw Msg("Forge / NeoForge JAR 无效：{0}", core).AsException(text => new InvalidDataException(text, ex));
         }
 
-        throw new InvalidDataException(T("Forge / NeoForge 安装包缺少有效的 install_profile.json：{0}", core));
+        throw Msg("Forge / NeoForge 安装包缺少有效的 install_profile.json：{0}", core).AsException(text => new InvalidDataException(text));
 
         static bool HasVersion(JObject profile) =>
             profile["minecraft"] is JValue { Type: JTokenType.String, Value: string version } &&
@@ -1165,7 +1165,7 @@ public class ServerDeploymentService
 
         var path = $"{directory}/{fileName}";
         if (!File.Exists(Path.Combine(baseDir, path)))
-            throw new FileNotFoundException(T("找不到当前运行环境所需的 Forge / NeoForge 启动参数文件：{0}", path), path);
+            throw Msg("找不到当前运行环境所需的 Forge / NeoForge 启动参数文件：{0}", path).AsException(text => new FileNotFoundException(text, path));
 
         return "@" + path;
     }
@@ -1176,7 +1176,7 @@ public class ServerDeploymentService
     public async Task DeployMcdrAsync(string serverId, McServerInfo.ServerInfo server, CreateServerRequest request,
         ReportProgress report, CancellationToken ct)
     {
-        await report(T("正在部署 MCDReforged 实例..."), 5);
+        await report(Msg("正在部署 MCDReforged 实例..."), 5);
 
         string baseDir = server.Base;
         string serverDir = Path.Combine(baseDir, "server");
@@ -1187,7 +1187,7 @@ public class ServerDeploymentService
 
         if (isDocker)
         {
-            await report(T("检测到 Docker 部署模式，使用容器内置 Python 及 MCDR 环境。"), 10);
+            await report(Msg("检测到 Docker 部署模式，使用容器内置 Python 及 MCDR 环境。"), 10);
         }
         else
         {
@@ -1196,19 +1196,19 @@ public class ServerDeploymentService
             var (pyOk, pyVer) = await TryGetPythonVersionAsync(python);
             if (pyOk)
             {
-                await report(T("检测到 Python: {0}", pyVer), 10);
+                await report(Msg("检测到 Python: {0}", pyVer), 10);
             }
             else
             {
                 await report(
-                    T("⚠ 未能运行 Python ({0})，请确认已安装 Python 3.8+ 且可通过该命令调用。实例仍会创建，你可稍后修复后再启动。", python),
+                    Msg("⚠ 未能运行 Python ({0})，请确认已安装 Python 3.8+ 且可通过该命令调用。实例仍会创建，你可稍后修复后再启动。", python),
                     10);
             }
 
             // 安装/更新mcdr
             if (request.mcdrInstall && pyOk)
             {
-                await report(T("正在通过 pip 安装/更新 MCDReforged(耗时较长，请耐心等待)..."), 15);
+                await report(Msg("正在通过 pip 安装/更新 MCDReforged(耗时较长，请耐心等待)..."), 15);
                 string pipArgs = "-m pip install -U mcdreforged";
                 if (!string.IsNullOrWhiteSpace(request.mcdrPipMirror))
                 {
@@ -1220,7 +1220,7 @@ public class ServerDeploymentService
                 }
 
                 var (pipOk, _) = await RunCommandAsync(python, pipArgs, baseDir, report, "pip", 600000);
-                await report(pipOk ? T("MCDReforged 安装完成。") : T("⚠ MCDReforged 自动安装失败，请稍后手动执行 pip install mcdreforged。"), 30);
+                await report(pipOk ? Msg("MCDReforged 安装完成。") : Msg("⚠ MCDReforged 自动安装失败，请稍后手动执行 pip install mcdreforged。"), 30);
             }
         }
 
@@ -1288,7 +1288,7 @@ public class ServerDeploymentService
             await File.WriteAllTextAsync(permPath, McdrConfigGenerator.GenerateDefaultPermission());
         }
 
-        await report(T("MCDR 配置已生成 (handler: {0})。", handler), 95);
+        await report(Msg("MCDR 配置已生成 (handler: {0})。", handler), 95);
     }
 
     /// <summary>
@@ -1405,7 +1405,7 @@ public class ServerDeploymentService
     }
 
     // 辅助方法
-    public async Task<bool> DownloadAndValidateAsync(string? url, string savePath, string itemName, string? sha256,
+    public async Task<bool> DownloadAndValidateAsync(string? url, string savePath, TaskText itemName, string? sha256,
         ReportProgress report, CancellationToken? ct, HashAlgorithmName? hashAlgorithm = null)
     {
         if (string.IsNullOrEmpty(url)) return false;
@@ -1440,7 +1440,7 @@ public class ServerDeploymentService
             {
                 lastReport = DateTime.UtcNow;
                 await report(
-                    T("下载 {0} 中... {1}% ({2}/s)", itemName, Math.Round(e.ProgressPercentage, 2), ConvertBytesToReadable(e.AverageBytesPerSecondSpeed)),
+                    Msg("下载 {0} 中... {1}% ({2}/s)", itemName, Math.Round(e.ProgressPercentage, 2), ConvertBytesToReadable(e.AverageBytesPerSecondSpeed)),
                     e.ProgressPercentage == 100 ? 99.9 : e.ProgressPercentage);
             }
         };
@@ -1449,22 +1449,22 @@ public class ServerDeploymentService
         {
             if (e.Cancelled || e.Error != null)
             {
-                string errorMsg;
+                TaskText errorMsg;
                 switch(e.Error)
                 {
                     case null:
-                        errorMsg = T("{0} 下载失败: 未知错误", itemName);
+                        errorMsg = Msg("{0} 下载失败: 未知错误", itemName);
                         break;
                     case TaskCanceledException _:
                     case OperationCanceledException _:
-                        errorMsg = T("{0} 下载失败: 网络连接中断或超时，请检查网络后重试", itemName);
+                        errorMsg = Msg("{0} 下载失败: 网络连接中断或超时，请检查网络后重试", itemName);
                         if(ct?.IsCancellationRequested == true)
                         {
-                            errorMsg = T("{0} 下载已取消。", itemName);
+                            errorMsg = Msg("{0} 下载已取消。", itemName);
                         }
                         break;
                     default:
-                        errorMsg = T("{0} 下载失败: {1}", itemName, e.Error.Message);
+                        errorMsg = Msg("{0} 下载失败: {1}", itemName, e.Error.Message);
                         break;
                 }
                 await report(errorMsg, -1, true, e.Error);
@@ -1475,7 +1475,7 @@ public class ServerDeploymentService
                 if (!string.IsNullOrEmpty(sha256) &&
                     !await FileUtils.ValidateFileHashAsync(savePath, sha256, hashAlgorithm ?? HashAlgorithmName.SHA256))
                 {
-                    await report(T("{0} 校验失败！", itemName), -1, true);
+                    await report(Msg("{0} 校验失败！", itemName), -1, true);
                     try
                     {
                         File.Delete(savePath);
@@ -1573,7 +1573,7 @@ public class ServerDeploymentService
             }
             else
             {
-                throw new NotSupportedException(T("不支持的 Java 压缩包格式: {0}", Path.GetFileName(archivePath)));
+                throw Msg("不支持的 Java 压缩包格式: {0}", Path.GetFileName(archivePath)).AsException(text => new NotSupportedException(text));
             }
 
             // 寻找 JavaHome
@@ -1586,7 +1586,7 @@ public class ServerDeploymentService
                 .FirstOrDefault();
 
             if (string.IsNullOrEmpty(validJavaHome))
-                throw new DirectoryNotFoundException(T("无法在压缩包中定位到包含 {0} 的 bin 目录。", javaExec));
+                throw Msg("无法在压缩包中定位到包含 {0} 的 bin 目录。", javaExec).AsException(text => new DirectoryNotFoundException(text));
 
             if (Directory.Exists(finalDestDir))
             {

@@ -32,11 +32,14 @@ public class BackgroundTaskItem
     public string UserId { get; set; } = string.Empty;
     public uint InstanceId { get; set; }
     public TaskType Type { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string TargetName { get; set; } = string.Empty;
+    internal Localization.TaskText TitleText { get; set; } = string.Empty;
+    public string Title { get => TitleText.ToString(); set => TitleText = value; }
+    internal Localization.TaskText TargetNameText { get; set; } = string.Empty;
+    public string TargetName { get => TargetNameText.ToString(); set => TargetNameText = value; }
     public TaskState State { get; set; } = TaskState.Pending;
     public int Progress { get; set; } = 0;
-    public string Message { get; set; } = string.Empty;
+    internal Localization.TaskText MessageText { get; set; } = string.Empty;
+    public string Message { get => MessageText.ToString(); set => MessageText = value; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? FinishedAt { get; set; }
     public List<Models.Node.NodeSyncItemResult>? SyncResults { get; set; }

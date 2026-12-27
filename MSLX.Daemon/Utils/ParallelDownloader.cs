@@ -124,7 +124,22 @@ namespace MSLX.Daemon.Utils
         public async Task<(bool Success, string ErrorMessage)> DownloadFileAsync(
             string url,
             string savePath,
-            Action<double, string> onProgress = null,
+            Action<double, string>? onProgress = null,
+            int progressIntervalMs = 1000,
+            CancellationToken cancellationToken = default,
+            int? parallelCountOverride = null,
+            bool? parallelDownloadOverride = null,
+            bool strictSsrfCheck = false)
+        {
+            var result = await DownloadTaskFileAsync(url, savePath, onProgress, progressIntervalMs,
+                cancellationToken, parallelCountOverride, parallelDownloadOverride, strictSsrfCheck);
+            return (result.Success, result.ErrorMessage.ToString());
+        }
+
+        internal async Task<(bool Success, TaskText ErrorMessage)> DownloadTaskFileAsync(
+            string url,
+            string savePath,
+            Action<double, string>? onProgress = null,
             int progressIntervalMs = 1000,
             CancellationToken cancellationToken = default,
             int? parallelCountOverride = null,
@@ -160,18 +175,18 @@ namespace MSLX.Daemon.Utils
                     }
                 };
 
-                var tcs = new TaskCompletionSource<(bool, string)>(
+                var tcs = new TaskCompletionSource<(bool, TaskText)>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
                 downloader.DownloadFileCompleted += (s, e) =>
                 {
-                    if (e.Cancelled) tcs.TrySetResult((false, T("下载被取消")));
-                    else if (e.Error != null) tcs.TrySetResult((false, e.Error.Message));
+                    if (e.Cancelled) tcs.TrySetResult((false, Msg("下载被取消")));
+                    else if (e.Error != null) tcs.TrySetResult((false, TaskText.FromException(e.Error)));
                     else tcs.TrySetResult((true, string.Empty));
                 };
 
                 using var cancellationRegistration = cancellationToken.Register(() =>
                 {
-                    tcs.TrySetResult((false, T("下载已取消")));
+                    tcs.TrySetResult((false, Msg("下载已取消")));
                 });
                 using var watchdogCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 Task watchdogTask = Task.CompletedTask;
@@ -190,7 +205,7 @@ namespace MSLX.Daemon.Utils
                                     _inactivityTimeout.Value) continue;
 
                                 tcs.TrySetResult((false,
-                                    T("下载超过 {0:0} 秒无进度", _inactivityTimeout.Value.TotalSeconds)));
+                                    Msg("下载超过 {0:0} 秒无进度", _inactivityTimeout.Value.TotalSeconds)));
                                 return;
                             }
                         }
@@ -209,8 +224,8 @@ namespace MSLX.Daemon.Utils
                         using var client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false });
                         for (int i = 0; i < 5; i++)
                         {
-                            var errMsg = UrlSecurityGuard.CheckUrlSafety(url);
-                            if (errMsg != null) throw new Exception(errMsg);
+                            var errMsg = UrlSecurityGuard.CheckUrlSafetyText(url);
+                            if (errMsg != null) return (false, errMsg);
 
                             using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Get, url), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
                             int statusCode = (int)response.StatusCode;
@@ -224,7 +239,7 @@ namespace MSLX.Daemon.Utils
                             {
                                 break;
                             }
-                            if (i == 4) throw new Exception(T("重定向次数过多"));
+                            if (i == 4) return (false, Msg("重定向次数过多"));
                         }
                     }
 
@@ -255,7 +270,7 @@ namespace MSLX.Daemon.Utils
                 }
                 catch (Exception ex)
                 {
-                    return (false, ex.Message);
+                    return (false, TaskText.FromException(ex));
                 }
                 finally
                 {

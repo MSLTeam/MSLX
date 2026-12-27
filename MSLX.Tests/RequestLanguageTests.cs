@@ -18,16 +18,21 @@ namespace MSLX.Tests;
 public class RequestLanguageTests
 {
     [Theory]
-    [InlineData(null, "zh-CN", "成功")]
-    [InlineData("*", "zh-CN", "成功")]
-    [InlineData("en-US;q=0", "zh-CN", "成功")]
-    [InlineData("en-US;q=0.1, zh-CN;q=0.9", "zh-CN", "成功")]
-    [InlineData("EN-us;q=0.8, zh-CN;q=0.3", "en-US", "Success")]
-    public async Task Protocol_UsesPreferredSupportedLanguage(string? header, string expectedLanguage, string expectedMessage)
+    [InlineData(null, "en-US,en;q=0.9", "zh-CN", "成功")]
+    [InlineData("zh-CN", "en-US", "zh-CN", "成功")]
+    [InlineData("EN-us", "zh-CN", "en-US", "Success")]
+    [InlineData("en-US", null, "en-US", "Success")]
+    [InlineData("und", "en-US", "zh-CN", "成功")]
+    [InlineData("en--US", "en-US", "zh-CN", "成功")]
+    [InlineData("en-US, zh-CN", "en-US", "zh-CN", "成功")]
+    [InlineData("en-US;q=1", "en-US", "zh-CN", "成功")]
+    public async Task Protocol_OnlyUsesExplicitLanguage(string? header, string? browserLanguage, string expectedLanguage, string expectedMessage)
     {
         var context = new DefaultHttpContext();
-        if (header != null) context.Request.Headers.AcceptLanguage = header;
+        if (header != null) context.Request.Headers["X-MSLX-Language"] = header;
+        if (browserLanguage != null) context.Request.Headers.AcceptLanguage = browserLanguage;
         context.Request.QueryString = new QueryString("?lang=en-US");
+        context.Response.Headers.Vary = "Origin";
         var middleware = new RequestLanguageMiddleware(_ =>
         {
             var controller = new SlaveNodeController(NullLogger<SlaveNodeController>.Instance);
@@ -39,22 +44,41 @@ public class RequestLanguageTests
         });
         await middleware.InvokeAsync(context);
         Assert.Equal(expectedLanguage, context.Response.Headers.ContentLanguage.ToString());
-        Assert.Contains("Accept-Language", context.Response.Headers.Vary.ToString());
+        var vary = context.Response.Headers.GetCommaSeparatedValues("Vary");
+        Assert.Contains("Origin", vary);
+        Assert.Contains("X-MSLX-Language", vary);
     }
 
     [Fact]
-    public async Task SignalR_UsesExplicitWebSocketLanguage()
+    public async Task LegacyPanel_RecognizesImageConflictAndContainerUpdateErrors()
     {
         var context = new DefaultHttpContext();
-        context.Request.Headers.AcceptLanguage = "zh-CN";
-        context.Request.QueryString = new QueryString("?lang=en-US");
+        context.Request.Headers.AcceptLanguage = "en-US";
+        await new RequestLanguageMiddleware(_ =>
+        {
+            Assert.Contains("强制删除", DaemonMessages.T("该镜像{0}，如仍要删除请使用强制删除", "demo"));
+            Assert.Contains("容器", DaemonMessages.T("守护进程运行在虚拟容器内，无法通过此方式更新，请使用 Docker Pull 命令更新镜像！"));
+            return Task.CompletedTask;
+        }).InvokeAsync(context);
+    }
+
+    [Theory]
+    [InlineData("?lang=en-US", "zh-CN", "en-US", "Command sent.")]
+    [InlineData("?lang=und", "en-US", "zh-CN", "命令已发送")]
+    [InlineData("?lang=zh-CN&lang=en-US", "en-US", "zh-CN", "命令已发送")]
+    [InlineData("", "en-US", "en-US", "Command sent.")]
+    public async Task SignalR_UsesExplicitWebSocketLanguage(string query, string header, string expectedLanguage, string expectedMessage)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-MSLX-Language"] = header;
+        context.Request.QueryString = new QueryString(query);
         context.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new HubMetadata(typeof(InstanceConsoleHub))), null));
         await new RequestLanguageMiddleware(_ =>
         {
-            Assert.Equal("Command sent.", DaemonMessages.T("命令已发送"));
+            Assert.Equal(expectedMessage, DaemonMessages.T("命令已发送"));
             return Task.CompletedTask;
         }).InvokeAsync(context);
-        Assert.Equal("en-US", context.Response.Headers.ContentLanguage.ToString());
+        Assert.Equal(expectedLanguage, context.Response.Headers.ContentLanguage.ToString());
     }
 
     [Fact]
@@ -66,7 +90,7 @@ public class RequestLanguageTests
         async Task Invoke(string language, string expected, string validation)
         {
             var context = new DefaultHttpContext();
-            context.Request.Headers.AcceptLanguage = language;
+            context.Request.Headers["X-MSLX-Language"] = language;
             await new RequestLanguageMiddleware(async _ =>
             {
                 await release.Task;

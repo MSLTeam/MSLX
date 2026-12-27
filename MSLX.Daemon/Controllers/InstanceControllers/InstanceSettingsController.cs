@@ -135,7 +135,7 @@ public class InstanceSettingsController : ControllerBase
                 userId, 
                 id, 
                 MSLX.SDK.Models.Files.TaskType.UpdateServer, 
-                T("更新实例 {0}", server.Name),
+                Msg("更新实例 {0}", server.Name),
                 request.Core ?? server.Core
             );
 

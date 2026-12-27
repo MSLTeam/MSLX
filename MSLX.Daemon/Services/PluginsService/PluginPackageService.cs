@@ -32,14 +32,14 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
         if (string.IsNullOrWhiteSpace(sha256) || !await FileUtils.ValidateFileSha256Async(path, sha256))
         {
             File.Delete(path);
-            throw new InvalidDataException(T("插件 SHA-256 校验失败"));
+            throw Msg("插件 SHA-256 校验失败").AsException(text => new InvalidDataException(text));
         }
     }
 
     public static void ValidateId(string id)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(id ?? "", "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"))
-            throw new InvalidDataException(T("插件 ID 无效"));
+            throw Msg("插件 ID 无效").AsException(text => new InvalidDataException(text));
     }
     public static string ConfigPath(string id) { ValidateId(id); return Path.Combine(IConfigBase.GetAppDataPath(), "PluginsData", id, "Config.json"); }
     public static JObject? ReadConfig(string id) => File.Exists(ConfigPath(id)) ? IConfigBase.GetPluginConfigService(id).ReadConfig() : null;
@@ -59,7 +59,7 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
     {
         var path = Find(id);
         if (path == null) return null;
-        var metadata = manager.GetPluginMetadata(path, true) ?? throw new InvalidDataException(T("插件元数据无效"));
+        var metadata = manager.GetPluginMetadata(path, true) ?? throw Msg("插件元数据无效").AsException(text => new InvalidDataException(text));
         var disabled = File.Exists(path + ".disabled");
         return new PluginManifest
         {
@@ -73,22 +73,22 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
 
     public async Task<PluginManifest> InstallAsync(string tempPath, UploadPluginRequest request, CancellationToken cancellationToken)
     {
-        var metadata = manager.GetPluginMetadata(tempPath, true) ?? throw new InvalidDataException(T("上传的文件不是有效的 MSLX 插件"));
+        var metadata = manager.GetPluginMetadata(tempPath, true) ?? throw Msg("上传的文件不是有效的 MSLX 插件").AsException(text => new InvalidDataException(text));
         ValidateCompatibility(metadata);
         if (request.ExpectedPluginId != null && !metadata.Id.Equals(request.ExpectedPluginId, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException(T("上传的插件 ID 与预期不一致"));
+            throw Msg("上传的插件 ID 与预期不一致").AsException(text => new InvalidDataException(text));
         if (request.PackageHash != null && !FileHash(tempPath).Equals(request.PackageHash, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException(T("插件程序校验失败，请重新上传"));
+            throw Msg("插件程序校验失败，请重新上传").AsException(text => new InvalidDataException(text));
         var gate = manager.GetOperationLock(metadata.Id);
         await gate.WaitAsync(cancellationToken);
         try
         {
             var current = Describe(metadata.Id);
-            if (!request.Overwrite && current != null) throw new InvalidDataException(T("插件已存在，未允许覆盖"));
+            if (!request.Overwrite && current != null) throw Msg("插件已存在，未允许覆盖").AsException(text => new InvalidDataException(text));
             if (request.ExpectedRevision != null && request.ExpectedRevision != (current?.Revision ?? "missing"))
-                throw new SyncConflictException(T("目标插件已变化，请重新预览"));
+                throw Msg("目标插件已变化，请重新预览").AsException(text => new SyncConflictException(text));
             if (request.ExpectedRevision != null && current?.Pending == true)
-                throw new SyncConflictException(T("目标插件有待处理操作，请先完成安装或删除"));
+                throw Msg("目标插件有待处理操作，请先完成安装或删除").AsException(text => new SyncConflictException(text));
             cancellationToken.ThrowIfCancellationRequested();
             var root = Path.Combine(IConfigBase.GetAppDataPath(), "Plugins");
             Directory.CreateDirectory(root);
@@ -96,7 +96,7 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
             if (!name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) name = metadata.Id + ".dll";
             var path = current?.DllPath ?? Path.Combine(root, name);
             // 文件名相同的处理
-            if (current == null && File.Exists(path)) throw new InvalidDataException(T("插件文件名已被其他插件占用"));
+            if (current == null && File.Exists(path)) throw Msg("插件文件名已被其他插件占用").AsException(text => new InvalidDataException(text));
             var wasLoaded = manager.Plugins.Any(p => p.DllPath.Equals(path, StringComparison.OrdinalIgnoreCase));
             var wasDisabled = File.Exists(path + ".disabled");
             var configPath = ConfigPath(metadata.Id);
@@ -111,7 +111,7 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
             var keepBackup = false;
             try
             {
-                if (wasLoaded && !manager.UnloadPlugin(path)) throw new IOException(T("旧插件卸载失败，未替换插件文件"));
+                if (wasLoaded && !manager.UnloadPlugin(path)) throw Msg("旧插件卸载失败，未替换插件文件").AsException(text => new IOException(text));
                 oldConfig = ReadConfig(metadata.Id);
                 changed = true;
                 File.WriteAllText(path + ".disabled", "");
@@ -122,7 +122,7 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
                 if (enabled)
                 {
                     File.Delete(path + ".disabled");
-                    if (!manager.LoadPlugin(path)) throw new IOException(T("插件热加载失败，已尝试恢复原版本，请查看节点日志"));
+                    if (!manager.LoadPlugin(path)) throw Msg("插件热加载失败，已尝试恢复原版本，请查看节点日志").AsException(text => new IOException(text));
                 }
                 return Describe(metadata.Id)!;
             }
@@ -136,7 +136,7 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
                 try
                 {
                     if (manager.Plugins.Any(p => p.DllPath.Equals(path, StringComparison.OrdinalIgnoreCase)) && !manager.UnloadPlugin(path))
-                        throw new IOException(T("无法卸载失败的新插件"));
+                        throw Msg("无法卸载失败的新插件").AsException(text => new IOException(text));
                     var oldDll = Path.Combine(backup, "plugin.dll");
                     if (File.Exists(oldDll)) File.Copy(oldDll, path, true); else if (File.Exists(path)) File.Delete(path);
                     var oldPdb = Path.Combine(backup, "plugin.pdb");
@@ -147,13 +147,13 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
                         if (!hadConfig && File.Exists(configPath)) File.Delete(configPath);
                     }
                     if (wasDisabled) File.WriteAllText(path + ".disabled", ""); else File.Delete(path + ".disabled");
-                    if (wasLoaded && !manager.LoadPlugin(path)) throw new IOException(T("原插件重新加载失败"));
+                    if (wasLoaded && !manager.LoadPlugin(path)) throw Msg("原插件重新加载失败").AsException(text => new IOException(text));
                 }
                 catch (Exception rollback)
                 {
                     keepBackup = true;
                     logger.LogError(rollback, "插件回滚失败: {PluginId}，备份保留于 {Backup}", metadata.Id, backup);
-                    throw new IOException(T("{0}；恢复失败，插件备份已保留，请查看节点日志", original.Message), rollback);
+                    throw Msg("{0}；恢复失败，插件备份已保留，请查看节点日志", TaskText.FromException(original)).AsException(text => new IOException(text, rollback));
                 }
                 throw;
             }
@@ -174,9 +174,9 @@ public sealed class PluginPackageService(PluginManager manager, ILogger<PluginPa
     {
         PluginManager.ValidateMetadata(metadata);
         var host = typeof(PluginManager).Assembly.GetName().Version!;
-        if (!Version.TryParse(metadata.MinSDKVersion?.TrimStart('v', 'V'), out var minimum)) throw new InvalidDataException(T("插件最低节点版本声明无效"));
+        if (!Version.TryParse(metadata.MinSDKVersion?.TrimStart('v', 'V'), out var minimum)) throw Msg("插件最低节点版本声明无效").AsException(text => new InvalidDataException(text));
         if (minimum > host)
-            throw new InvalidDataException(T("插件要求最低节点版本 v{0}，当前 v{1}", minimum, host));
+            throw Msg("插件要求最低节点版本 v{0}，当前 v{1}", minimum, host).AsException(text => new InvalidDataException(text));
     }
 }
 

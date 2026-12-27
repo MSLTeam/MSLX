@@ -45,7 +45,7 @@ public class InstanceExportController : ControllerBase
         var exportPath = Path.Combine(mslxPacksDir, $"mslx-pack-{safeName}-{timestamp}-{Guid.NewGuid():N}.zip");
         
         var userId = User?.FindFirst("UserId")?.Value ?? "";
-        var (taskItem, cancellationToken) = _taskManager.CreateTask(userId, id, MSLX.SDK.Models.Files.TaskType.Export, T("打包服务端 {0}", server.Name), Path.GetFileName(exportPath));
+        var (taskItem, cancellationToken) = _taskManager.CreateTask(userId, id, MSLX.SDK.Models.Files.TaskType.Export, Msg("打包服务端 {0}", server.Name), Path.GetFileName(exportPath));
         var taskId = taskItem.Id;
 
         _ = Task.Run(async () =>
@@ -56,7 +56,7 @@ public class InstanceExportController : ControllerBase
                 await WritePackAsync(server, request, temporaryPath,
                     (progress, message) => _taskManager.UpdateProgress(taskId, progress, message), cancellationToken);
                 _taskManager.CommitIfNotCanceled(taskId, () => System.IO.File.Move(temporaryPath, exportPath));
-                _taskManager.SetSuccess(taskId, T("打包完成！"));
+                _taskManager.SetSuccess(taskId, Msg("打包完成！"));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested ||
                                                      taskItem.State == MSLX.SDK.Models.Files.TaskState.Canceled)
@@ -65,7 +65,7 @@ public class InstanceExportController : ControllerBase
             }
             catch (Exception ex)
             {
-                _taskManager.SetFailed(taskId, ex.Message);
+                _taskManager.SetFailed(taskId, TaskText.FromException(ex));
             }
             finally
             {
@@ -78,7 +78,7 @@ public class InstanceExportController : ControllerBase
     }
 
     internal async Task WritePackAsync(McServerInfo.ServerInfo server, ExportInstanceRequest request,
-        string exportPath, Action<int, string> report, CancellationToken cancellationToken)
+        string exportPath, Action<int, TaskText> report, CancellationToken cancellationToken)
     {
         var serverDirRel = ServerPropertiesPathUtils.ResolveServerDirectoryRelative(server);
         var excludes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -87,13 +87,13 @@ public class InstanceExportController : ControllerBase
             switch (exclude)
             {
                 case "mods":
-                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", T("模组目录路径无效")));
+                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", Msg("模组目录路径无效")));
                     break;
                 case "plugins":
-                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", T("插件目录路径无效")));
+                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", Msg("插件目录路径无效")));
                     break;
                 case "world":
-                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.WorldPath, "world", T("地图目录路径无效")));
+                    excludes.Add(ServerPropertiesPathUtils.NormalizeRelativePath(server.WorldPath, "world", Msg("地图目录路径无效")));
                     break;
                 case "logs":
                 case "config":
@@ -130,7 +130,7 @@ public class InstanceExportController : ControllerBase
                 continue;
 
             archive.CreateEntryFromFile(file, relativePath);
-            report((int)(processed * 99L / files.Length), T("正在打包 {0}", Path.GetFileName(file)));
+            report((int)(processed * 99L / files.Length), Msg("正在打包 {0}", Path.GetFileName(file)));
         }
 
         cancellationToken.ThrowIfCancellationRequested();

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using MSLX.Daemon.Controllers.InstanceControllers;
 using MSLX.Daemon.Services.DeployServerService;
 using MSLX.SDK.IServices;
+using MSLX.SDK.Localization;
 using MSLX.SDK.Models;
 using MSLX.SDK.Models.Instance;
 using Newtonsoft.Json.Linq;
@@ -199,7 +200,7 @@ public sealed class ServerPackTests : IDisposable
         writer.Write(content);
     }
 
-    private static Task Report(string message, double? progress, bool isError, Exception? error) => Task.CompletedTask;
+    private static Task Report(TaskText message, double? progress, bool isError, Exception? error) => Task.CompletedTask;
 
     private sealed class JavaScannerStub : IJavaScannerService
     {

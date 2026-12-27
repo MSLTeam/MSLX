@@ -15,6 +15,8 @@ test('unsupported preferences and missing translations fall back to the Chinese 
   assert.equal(t('节点 {0} · 实例 {1}', ['中文{1}', 0]), 'Node 中文{1} · Instance 0');
   assert.equal(t('缺失词条：{0}', ['a$&b']), '缺失词条：a$&b');
   assert.equal(t('toString'), 'toString');
+  const empty = loadI18n('en-US', { './en-US.json': { '主节点': '   ' } });
+  assert.equal(empty.t('主节点'), '主节点');
 });
 
 test('an additional catalog is selectable and missing keys use the Chinese source, not English', () => {
@@ -67,6 +69,7 @@ for (const language of ['zh-CN', 'en-US', 'fr-CA']) {
     assert.equal(params.get('x-node-id'), 'secondary');
     assert.equal(params.has('x-user-token'), false);
     assert.equal(getHubOptions(url).headers['Accept-Language'], language);
+    assert.equal(getHubOptions(url).headers['X-MSLX-Language'], language);
     assert.equal(await getHubOptions(url).accessTokenFactory(), 'secondary-token');
 
     const axios = loadModule('utils/request/Axios', {
@@ -82,9 +85,23 @@ for (const language of ['zh-CN', 'en-US', 'fr-CA']) {
     const adapter = async config => ({ config, status: 200, data: { headers: config.headers } });
     const login = await request.post({ url: '/api/auth/login', baseURL: 'https://other.example', adapter });
     assert.equal(login.headers.get('Accept-Language'), language);
+    assert.equal(login.headers.get('X-MSLX-Language'), language);
     assert.equal(login.headers.has('x-user-token'), false);
+    const ping = await request.get({ url: '/api/ping', baseURL: 'https://other.example', adapter });
+    assert.equal(ping.headers.get('X-MSLX-Language'), language);
+    const primary = await request.get({ url: '/api/docker/images', adapter });
+    assert.equal(primary.headers.get('X-MSLX-Language'), language);
     const node = await request.get({ url: '/api/instance/list', adapter }, { targetNodeId: 'secondary' });
     assert.equal(node.headers.get('Accept-Language'), language);
+    assert.equal(node.headers.get('X-MSLX-Language'), language);
     assert.equal(node.headers.get('x-user-token'), 'secondary-token');
+    for (const external of [
+      { url: 'https://external.example/api/plugins/list' },
+      { url: '/api/frp/userInfo', baseURL: 'https://external.example' },
+    ]) {
+      const result = await request.get({ ...external, adapter });
+      assert.equal(result.headers.has('X-MSLX-Language'), false);
+      assert.equal(result.headers.has('x-user-token'), false);
+    }
   });
 }

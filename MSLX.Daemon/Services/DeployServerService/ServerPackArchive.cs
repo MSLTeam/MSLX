@@ -119,7 +119,7 @@ internal static class ServerPackArchive
 
         try
         {
-            var path = ServerPropertiesPathUtils.NormalizeRelativePath(core, "", T("服务端包核心路径无效"));
+            var path = ServerPropertiesPathUtils.NormalizeRelativePath(core, "", Msg("服务端包核心路径无效"));
             if (path.StartsWith('@'))
             {
                 var directory = ServerDeploymentService.GetForgeArgsDirectory(path[1..]);

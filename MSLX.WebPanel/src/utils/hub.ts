@@ -1,5 +1,5 @@
 import { useUserStore } from '@/store';
-import { locale } from '@/i18n';
+import { languageHeaders, locale } from '@/i18n';
 import { getPageNodeId, getNodeTarget, getNodeToken } from './nodeTarget';
 
 export function getHubUrl(hubPath: string, targetNodeId?: string): string {
@@ -43,7 +43,7 @@ export function getHubOptions(hubUrl: string) {
   const nodeId = new URL(hubUrl).searchParams.get('x-node-id');
   return {
     withCredentials: false,
-    headers: { 'Accept-Language': locale },
+    headers: { ...languageHeaders },
     accessTokenFactory: nodeId ? () => getNodeToken(nodeId) : undefined,
   };
 }

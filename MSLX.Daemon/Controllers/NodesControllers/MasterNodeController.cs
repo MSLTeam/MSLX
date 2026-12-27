@@ -186,7 +186,11 @@ namespace MSLX.Daemon.Controllers.NodesControllers
                     return Conflict(new ApiResponse<object> { Code = 409, Message = T("运行模式已变化，请刷新后重试") });
                 if (IConfigBase.NodeList.GetAllNodes().Any(n => string.Equals(n.NodeUrl.TrimEnd('/'), request.NodeUrl, StringComparison.OrdinalIgnoreCase)))
                     return Conflict(new ApiResponse<object> { Code = 409, Message = T("此地址已登记，请编辑已有关系或完成解除链接") });
-                var languageHeaders = new Dictionary<string, string> { ["Accept-Language"] = CurrentLanguage };
+                var languageHeaders = new Dictionary<string, string>
+                {
+                    ["Accept-Language"] = CurrentLanguage,
+                    [LanguageHeader] = CurrentLanguage
+                };
                 var protocol = await GeneralApi.GetAsync($"{request.NodeUrl}/api/node/protocol", headers: languageHeaders);
                 var protocolError = ReadLinkResponse(protocol, T("读取子节点协议"), out var protocolBody);
                 if (protocolError != null)

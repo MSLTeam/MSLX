@@ -58,7 +58,7 @@ public class CreateInstanceController : ControllerBase
             userId, 
             serverId, 
             MSLX.SDK.Models.Files.TaskType.CreateServer, 
-            T("创建实例 {0}", request.name),
+            Msg("创建实例 {0}", request.name),
             request.core ?? request.name
         );
 

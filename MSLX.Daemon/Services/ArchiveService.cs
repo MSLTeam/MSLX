@@ -20,6 +20,9 @@ public class ArchiveService
         _logger = logger;
     }
 
+    private static Action<int, TaskText>? RenderProgress(Action<int, string>? callback) =>
+        callback == null ? null : (percent, message) => callback(percent, message.ToString());
+
     #region 解压 (Decompress)
 
     /// <summary>
@@ -35,7 +38,7 @@ public class ArchiveService
         Func<string, bool>? isPathSafe = null)
         => DecompressAsync(archiveFullPath, extractRootPath, encodingName, null, ct, onProgress, isPathSafe);
 
-    public async Task DecompressAsync(
+    public Task DecompressAsync(
         string archiveFullPath,
         string extractRootPath,
         string? encodingName,
@@ -43,9 +46,19 @@ public class ArchiveService
         CancellationToken ct = default,
         Action<int, string>? onProgress = null,
         Func<string, bool>? isPathSafe = null)
+        => DecompressTaskAsync(archiveFullPath, extractRootPath, encodingName, password, ct, RenderProgress(onProgress), isPathSafe);
+
+    internal async Task DecompressTaskAsync(
+        string archiveFullPath,
+        string extractRootPath,
+        string? encodingName,
+        string? password,
+        CancellationToken ct,
+        Action<int, TaskText>? onProgress,
+        Func<string, bool>? isPathSafe)
     {
         if (!File.Exists(archiveFullPath))
-            throw new FileNotFoundException(T("压缩文件不存在"), archiveFullPath);
+            throw Msg("压缩文件不存在").AsException(message => new FileNotFoundException(message, archiveFullPath));
 
         if (!Directory.Exists(extractRootPath))
             Directory.CreateDirectory(extractRootPath);
@@ -60,7 +73,7 @@ public class ArchiveService
         _logger.LogInformation("开始解压文件: {Archive} 到 {Destination}, 编码: {Encoding}, {PassPrompt}",
             archiveFullPath, extractRootPath, encoding.EncodingName, passPrompt);
 
-        onProgress?.Invoke(0, T("正在分析归档结构..."));
+        onProgress?.Invoke(0, Msg("正在分析归档结构..."));
 
         var readerOptions = new ReaderOptions
         {
@@ -105,7 +118,7 @@ public class ArchiveService
         }
         catch (Exception ex) when (IsPasswordRelatedException(ex, password))
         {
-            throw new InvalidOperationException(T("密码错误或当前文件已加密需要提供解压密码"), ex);
+            throw Msg("密码错误或当前文件已加密需要提供解压密码").AsException(message => new InvalidOperationException(message, ex));
         }
     }
 
@@ -164,7 +177,7 @@ public class ArchiveService
         string normalizedExtractRoot,
         ReaderOptions readerOptions,
         CancellationToken ct,
-        Action<int, string>? onProgress,
+        Action<int, TaskText>? onProgress,
         Func<string, bool>? isPathSafe)
     {
         using var archive = ArchiveFactory.OpenArchive(archiveFullPath, readerOptions);
@@ -174,7 +187,7 @@ public class ArchiveService
         bool hasEncrypted = entries.Any(e => !e.IsDirectory && e.IsEncrypted);
         if (hasEncrypted && string.IsNullOrWhiteSpace(readerOptions.Password))
         {
-            throw new InvalidOperationException(T("当前压缩包已加密，请提供解压密码"));
+            throw Msg("当前压缩包已加密，请提供解压密码").AsException(message => new InvalidOperationException(message));
         }
         int total = entries.Count;
         int current = 0;
@@ -191,7 +204,7 @@ public class ArchiveService
                 if (percent != lastReportedPercent)
                 {
                     lastReportedPercent = percent;
-                    onProgress?.Invoke(percent, T("正在解压: {0}", entry.Key));
+                    onProgress?.Invoke(percent, Msg("正在解压: {0}", entry.Key));
                 }
             }
 
@@ -230,7 +243,7 @@ public class ArchiveService
         string normalizedExtractRoot,
         ReaderOptions readerOptions,
         CancellationToken ct,
-        Action<int, string>? onProgress,
+        Action<int, TaskText>? onProgress,
         Func<string, bool>? isPathSafe)
     {
         await using var fs = File.OpenRead(archiveFullPath);
@@ -246,7 +259,7 @@ public class ArchiveService
             count++;
             if (count % 5 == 0)
             {
-                onProgress?.Invoke(-1, T("正在解压: {0}", entry.Key));
+                onProgress?.Invoke(-1, Msg("正在解压: {0}", entry.Key));
             }
 
             if (!FileUtils.TryResolveExtractPath(normalizedExtractRoot, entry.Key, isPathSafe, out string destinationPath, out var failureReason))
@@ -284,7 +297,7 @@ public class ArchiveService
         string normalizedExtractRoot,
         Encoding encoding,
         CancellationToken ct,
-        Action<int, string>? onProgress,
+        Action<int, TaskText>? onProgress,
         Func<string, bool>? isPathSafe)
     {
         await using var fs = File.OpenRead(archiveFullPath);
@@ -305,7 +318,7 @@ public class ArchiveService
                 if (percent != lastReportedPercent)
                 {
                     lastReportedPercent = percent;
-                    onProgress?.Invoke(percent, T("正在解压: {0}", entry.Name));
+                    onProgress?.Invoke(percent, Msg("正在解压: {0}", entry.Name));
                 }
             }
 
@@ -352,15 +365,23 @@ public class ArchiveService
         Action<int, string>? onProgress = null)
         => CompressAsync(filesToCompress, targetFilePath, null, ct, onProgress);
 
-    public async Task CompressAsync(
+    public Task CompressAsync(
         Dictionary<string, string> filesToCompress,
         string targetFilePath,
         string? password = null,
         CancellationToken ct = default,
         Action<int, string>? onProgress = null)
+        => CompressTaskAsync(filesToCompress, targetFilePath, password, ct, RenderProgress(onProgress));
+
+    internal async Task CompressTaskAsync(
+        Dictionary<string, string> filesToCompress,
+        string targetFilePath,
+        string? password,
+        CancellationToken ct,
+        Action<int, TaskText>? onProgress)
     {
         if (filesToCompress == null || filesToCompress.Count == 0)
-            throw new ArgumentException(T("没有可压缩的文件列表"), nameof(filesToCompress));
+            throw Msg("没有可压缩的文件列表").AsException(message => new ArgumentException(message, nameof(filesToCompress)));
 
         string? targetDir = Path.GetDirectoryName(targetFilePath);
         if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
@@ -378,7 +399,7 @@ public class ArchiveService
                             lowerTarget.EndsWith(".tar.xz") || lowerTarget.EndsWith(".txz") ||
                             lowerTarget.EndsWith(".tar")))
         {
-            throw new NotSupportedException(T("tar 类打包格式在标准中不支持原生密码保护，请选用 .zip 或 .7z 格式进行加密。"));
+            throw Msg("tar 类打包格式在标准中不支持原生密码保护，请选用 .zip 或 .7z 格式进行加密。").AsException(message => new NotSupportedException(message));
         }
 
         if (lowerTarget.EndsWith(".7z"))
@@ -422,7 +443,7 @@ public class ArchiveService
         Dictionary<string, string> filesToCompress,
         string targetFilePath,
         CancellationToken ct,
-        Action<int, string>? onProgress)
+        Action<int, TaskText>? onProgress)
     {
         int total = filesToCompress.Count;
         int current = 0;
@@ -440,7 +461,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, T("正在压缩: {0}", entryName));
+                onProgress?.Invoke(percent, Msg("正在压缩: {0}", entryName));
             }
 
             archive.CreateEntryFromFile(sourcePath, entryName, CompressionLevel.Optimal);
@@ -455,7 +476,7 @@ public class ArchiveService
         string targetFilePath,
         string password,
         CancellationToken ct,
-        Action<int, string>? onProgress)
+        Action<int, TaskText>? onProgress)
     {
         int total = filesToCompress.Count;
         int current = 0;
@@ -475,7 +496,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, T("正在加密压缩: {0}", entryName));
+                onProgress?.Invoke(percent, Msg("正在加密压缩: {0}", entryName));
             }
 
             var entry = new ZipEntry(entryName)
@@ -499,7 +520,7 @@ public class ArchiveService
         Dictionary<string, string> filesToCompress,
         string targetFilePath,
         CancellationToken ct,
-        Action<int, string>? onProgress)
+        Action<int, TaskText>? onProgress)
     {
         int total = filesToCompress.Count;
         int current = 0;
@@ -517,7 +538,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, T("正在打包: {0}", entryName));
+                onProgress?.Invoke(percent, Msg("正在打包: {0}", entryName));
             }
 
             await using var entrySource = File.OpenRead(sourcePath);
@@ -529,7 +550,7 @@ public class ArchiveService
         Dictionary<string, string> filesToCompress,
         string targetFilePath,
         CancellationToken ct,
-        Action<int, string>? onProgress)
+        Action<int, TaskText>? onProgress)
     {
         int total = filesToCompress.Count;
         int current = 0;
@@ -547,7 +568,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, T("正在压缩: {0}", entryName));
+                onProgress?.Invoke(percent, Msg("正在压缩: {0}", entryName));
             }
 
             await using var entrySource = File.OpenRead(sourcePath);
@@ -559,7 +580,7 @@ public class ArchiveService
         Dictionary<string, string> filesToCompress,
         string targetFilePath,
         CancellationToken ct,
-        Action<int, string>? onProgress)
+        Action<int, TaskText>? onProgress)
     {
         int total = filesToCompress.Count;
         int current = 0;
@@ -577,7 +598,7 @@ public class ArchiveService
             if (current % 5 == 0 || current == total)
             {
                 int percent = (int)((double)current / total * 100);
-                onProgress?.Invoke(percent, T("正在压缩: {0}", entryName));
+                onProgress?.Invoke(percent, Msg("正在压缩: {0}", entryName));
             }
 
             await using var entrySource = File.OpenRead(sourcePath);
@@ -590,16 +611,16 @@ public class ArchiveService
         string targetFilePath,
         string? password,
         CancellationToken ct,
-        Action<int, string>? onProgress)
+        Action<int, TaskText>? onProgress)
     {
         string? sevenZipExe = Find7zExecutable();
         if (string.IsNullOrEmpty(sevenZipExe))
         {
-            throw new NotSupportedException(
-                T("当前环境未安装 7z 命令行工具（7z/7za/7zz），无法创建 .7z 格式。推荐选择 .zip 或 .tar.gz 格式进行压缩。"));
+            throw Msg("当前环境未安装 7z 命令行工具（7z/7za/7zz），无法创建 .7z 格式。推荐选择 .zip 或 .tar.gz 格式进行压缩。")
+                .AsException(message => new NotSupportedException(message));
         }
 
-        onProgress?.Invoke(10, T("正在调用 7z 引擎压缩..."));
+        onProgress?.Invoke(10, Msg("正在调用 7z 引擎压缩..."));
 
         // 收集所有需要压缩的源文件路径，写入列表文件以防命令行参数溢出
         string listFile = Path.Combine(Path.GetTempPath(), $"7z_{Guid.NewGuid():N}.txt");
@@ -621,7 +642,7 @@ public class ArchiveService
             var result = await cmd.ExecuteAsync(ct);
             if (result.ExitCode != 0)
             {
-                throw new Exception(T("7z 压缩进程退出代码异常: {0}", result.ExitCode));
+                throw Msg("7z 压缩进程退出代码异常: {0}", result.ExitCode).AsException();
             }
         }
         finally

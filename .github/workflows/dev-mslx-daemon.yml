@@ -8,6 +8,16 @@ on:
   workflow_dispatch:
 
 jobs:
+  check-english-catalogs:
+    name: 检查 Daemon、SDK 和桌面端英文词典
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test MSLX.Tests/MSLX.Tests.csproj --filter "FullyQualifiedName~EnglishCatalogTests|FullyQualifiedName~RequestLanguageTests|FullyQualifiedName~BackgroundTaskLanguageTests"
+
   build-frontend:
     name: 编译网页控制台
     runs-on: ubuntu-latest
@@ -33,10 +43,15 @@ jobs:
         with:
           node-version: '24'
 
+      - name: 安装网页控制台依赖
+        run: pnpm --filter ./MSLX.WebPanel install --no-frozen-lockfile
+
+      - name: 检查网页控制台英文词典
+        working-directory: MSLX.WebPanel
+        run: node --test scripts/i18n*.test.cjs
+
       - name: 编译网页控制台Dev
-        run: |
-          pnpm --filter ./MSLX.WebPanel install --no-frozen-lockfile
-          pnpm --filter ./MSLX.WebPanel build
+        run: pnpm --filter ./MSLX.WebPanel build
 
       - name: 暂存前端产物
         uses: actions/upload-artifact@v4
@@ -46,7 +61,7 @@ jobs:
           retention-days: 1 
 
   build-backend:
-    needs: build-frontend
+    needs: [build-frontend, check-english-catalogs]
     runs-on: ${{ matrix.runner }}
     name: 构建发布
     strategy:
@@ -90,9 +105,9 @@ jobs:
         shell: bash
         run: |
           if [[ $GITHUB_REF_TYPE == 'tag' ]]; then
-            echo "VERSION_NAME=$GITHUB_REF_NAME" >> $GITHUB_ENV
+            echo "VERSION_NAME=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
           else
-            echo "VERSION_NAME=dev" >> $GITHUB_ENV
+            echo "VERSION_NAME=dev" >> "$GITHUB_ENV"
           fi
 
       - name: 导入 Developer ID Application 证书
@@ -178,16 +193,16 @@ jobs:
           
           if [[ "${{ matrix.os }}" == "windows" ]]; then
             cp "$PUBLISH_DIR/${{ matrix.bin }}" "$DIST_DIR/${{ matrix.bin }}"
-            echo "UPLOAD_PATH=$DIST_DIR/${{ matrix.bin }}" >> $GITHUB_ENV
+            echo "UPLOAD_PATH=$DIST_DIR/${{ matrix.bin }}" >> "$GITHUB_ENV"
           else
             cd "$PUBLISH_DIR"
             chmod +x "${{ matrix.bin }}"
             tar -czvf "../$DIST_DIR/$BASE_NAME.tar.gz" "${{ matrix.bin }}"
             cd ..
-            echo "UPLOAD_PATH=$DIST_DIR/$BASE_NAME.tar.gz" >> $GITHUB_ENV
+            echo "UPLOAD_PATH=$DIST_DIR/$BASE_NAME.tar.gz" >> "$GITHUB_ENV"
           fi
 
-          echo "ARTIFACT_NAME=$BASE_NAME" >> $GITHUB_ENV
+          echo "ARTIFACT_NAME=$BASE_NAME" >> "$GITHUB_ENV"
 
       - name: 清理 macOS 签名凭据
         if: always() && matrix.os == 'osx' && github.event_name != 'pull_request'

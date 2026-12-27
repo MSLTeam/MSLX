@@ -26,7 +26,10 @@ public static class DesktopI18n
 
     internal static IDisposable BeginSession()
     {
-        Language = Messages.NormalizeLanguage(ConfigService.Config.ReadConfigKey("Language")?.ToString());
+        var preference = ConfigService.Config.ReadConfigKey("Language")?.ToString();
+        Language = Messages.NormalizeLanguage(string.IsNullOrWhiteSpace(preference)
+            ? CultureInfo.CurrentUICulture.Name
+            : preference);
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo(Language);
         return MessageCatalog.UseLanguage(Language);
     }

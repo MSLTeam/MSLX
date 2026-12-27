@@ -14,7 +14,8 @@ public class NeoForgeInstallerService
 
     public class InstallLogEventArgs : EventArgs
     {
-        public string Message { get; set; } = string.Empty;
+        internal TaskText MessageText { get; set; } = string.Empty;
+        public string Message { get => MessageText.ToString(); set => MessageText = value; }
         public double? Progress { get; set; }
     }
 
@@ -25,6 +26,15 @@ public class NeoForgeInstallerService
     public uint InstallVersionType = 5;
     public string InstallMcVersion = "";
     public string InstallMirrorsName = "MSL Mirrors";
+
+    // 下载源名称还参与地址替换，只翻译展示给用户的文字。
+    private TaskText MirrorDisplayName => InstallMirrorsName switch
+    {
+        "MSL镜像源" => Msg("MSL镜像源"),
+        "MSL镜像源 - 备用" => Msg("MSL镜像源 - 备用"),
+        "官方源" => Msg("官方源"),
+        _ => InstallMirrorsName
+    };
 
     public NeoForgeInstallerService(ILogger<NeoForgeInstallerService> logger)
     {
@@ -49,7 +59,7 @@ public class NeoForgeInstallerService
             InstallerPath = Path.Combine(basePath, installerPath);
             // 输出一些信息
             if (!installerPath.Contains("neo")) InstallName = "Forge";
-            ReportLog(T("开始执行{0}安装进程，安装路径：{1}，安装器路径：{2}，Java环境路径：{3}。", InstallName, basePath, installerPath, javaEnvPath));
+            ReportLog(Msg("开始执行{0}安装进程，安装路径：{1}，安装器路径：{2}，Java环境路径：{3}。", InstallName, basePath, installerPath, javaEnvPath));
             InstallMirrorsName = IConfigBase.Config.ReadConfig()["neoForgeInstallerMirrors"]?.ToString() ??
                                  "MSL Mirrors";
             switch (InstallMirrorsName)
@@ -65,26 +75,26 @@ public class NeoForgeInstallerService
                     break;
             }
 
-            ReportLog(T("使用镜像源 {0} 进行安装。若需要切换镜像源，请在下一次安装前前往MSLX设置进行修改哦！", T(InstallMirrorsName)));
+            ReportLog(Msg("使用镜像源 {0} 进行安装。若需要切换镜像源，请在下一次安装前前往MSLX设置进行修改哦！", MirrorDisplayName));
             await Task.Delay(3000); // 给3秒用户阅读信息
 
             // ———— 正式安装流程 ————
             if (!Directory.Exists(Path.Combine(basePath, "temp")))
             {
                 Directory.CreateDirectory(Path.Combine(basePath, "temp"));
-                ReportLog(T("已创建临时文件夹。"));
+                ReportLog(Msg("已创建临时文件夹。"));
             }
 
             // 解压安装jar
-            ReportLog(T("正在解压 {0} 安装器文件...", InstallName));
+            ReportLog(Msg("正在解压 {0} 安装器文件...", InstallName));
             bool unzip = ExtractJar(Path.Combine(InstallBasePath, installerPath), Path.Combine(basePath, "temp"));
             if (!unzip)
             {
-                ReportLog(T("解压 {0} 安装器失败，安装失败！", InstallName));
+                ReportLog(Msg("解压 {0} 安装器失败，安装失败！", InstallName));
                 return (false,InstallMcVersion);
             }
 
-            ReportLog(T("{0} 安装器解压成功！", InstallName));
+            ReportLog(Msg("{0} 安装器解压成功！", InstallName));
 
             // 读取安装信息
             JObject installJobj = GetJsonObj(Path.Combine(basePath, "temp", "install_profile.json"));
@@ -126,7 +136,7 @@ public class NeoForgeInstallerService
                 InstallMcVersion = installJobj["install"]?["minecraft"]?.ToString() ?? "";
                 if (string.IsNullOrEmpty(InstallMcVersion))
                 {
-                    ReportLog(T("无法读取 {0} 安装器对应的MC版本号，安装失败！", InstallName));
+                    ReportLog(Msg("无法读取 {0} 安装器对应的MC版本号，安装失败！", InstallName));
                     return (false, InstallMcVersion);
                 }
             }
@@ -138,7 +148,7 @@ public class NeoForgeInstallerService
             // 查询过往的安装资源 进行清除
             if (Directory.Exists(Path.Combine(basePath, "libraries")))
             {
-                ReportLog(T("已删除 libraries 文件夹。"));
+                ReportLog(Msg("已删除 libraries 文件夹。"));
                 Directory.Delete(Path.Combine(basePath, "libraries"), true);
             }
 
@@ -149,7 +159,7 @@ public class NeoForgeInstallerService
                 if (file.Name != Path.GetFileName(installerPath) && file.Name.Contains("forge") &&
                     file.Name.Contains(".jar"))
                 {
-                    ReportLog(T("检测到{0}文件，尝试将其删除……", file.Name));
+                    ReportLog(Msg("检测到{0}文件，尝试将其删除……", file.Name));
                     try
                     {
                         file.Delete();
@@ -186,7 +196,7 @@ public class NeoForgeInstallerService
 
             if (string.IsNullOrEmpty(vanillaUrl))
             {
-                ReportLog(T("获取原版服务端失败，安装失败！"));
+                ReportLog(Msg("获取原版服务端失败，安装失败！"));
                 return (false, InstallMcVersion);
             }
 
@@ -196,7 +206,7 @@ public class NeoForgeInstallerService
                                        .Replace("file.mslmc.cn/mirrors/vanilla/", "piston-data.mojang.com/v1/objects/");
             }
 
-            ReportLog(T("开始下载 {0} 原版服务端核心···", InstallMcVersion));
+            ReportLog(Msg("开始下载 {0} 原版服务端核心···", InstallMcVersion));
             // 原版服务端下载器
             var serverDownloader = new ParallelDownloader();
             // 库文件下载器 不启用分块
@@ -205,24 +215,24 @@ public class NeoForgeInstallerService
                 // 进度回调
                 async (progress, speed) =>
                 {
-                    ReportLog(T("正在下载 {0} 原版服务端 进度: {1:0.00}% | 下载速度: {2}", InstallMcVersion, progress, speed));
+                    ReportLog(Msg("正在下载 {0} 原版服务端 进度: {1:0.00}% | 下载速度: {2}", InstallMcVersion, progress, speed));
                 }
             );
 
             if (success)
             {
-                ReportLog(T("{0} 原版服务端核心下载成功！", InstallMcVersion));
+                ReportLog(Msg("{0} 原版服务端核心下载成功！", InstallMcVersion));
             }
             else
             {
-                ReportLog(T("{0} 原版服务端核心下载失败！", InstallMcVersion));
+                ReportLog(Msg("{0} 原版服务端核心下载失败！", InstallMcVersion));
                 return (false, InstallMcVersion);
             }
 
             // 解压原版服务端核心
             if (InstallVersionType <= 2)
             {
-                ReportLog(T("正在解压原版核心资源···"));
+                ReportLog(Msg("正在解压原版核心资源···"));
                 bool result = ExtractJar(serverJarPath, Path.Combine(InstallBasePath, "temp", "vanilla"));
                 if (result)
                 {
@@ -240,7 +250,7 @@ public class NeoForgeInstallerService
                         string[] files = Directory.GetFiles(sourceDirectory);
 
                         // 复制所有文件到目标文件夹
-                        ReportLog(T("正在复制原版核心资源···"));
+                        ReportLog(Msg("正在复制原版核心资源···"));
                         foreach (string file in files)
                         {
                             string name = Path.GetFileName(file);
@@ -250,7 +260,7 @@ public class NeoForgeInstallerService
                     }
                     catch (Exception ex)
                     {
-                        ReportLog(T("原版服务端核心资源解压失败！{0}", ex.Message));
+                        ReportLog(Msg("原版服务端核心资源解压失败！{0}", TaskText.FromException(ex)));
                         await Task.Delay(1000);
                         return (false, InstallMcVersion);
                     }
@@ -258,7 +268,7 @@ public class NeoForgeInstallerService
             }
 
             // 处理库文件下载
-            ReportLog(T("正在下载 {0} 所需要的运行库文件···", InstallName));
+            ReportLog(Msg("正在下载 {0} 所需要的运行库文件···", InstallName));
 
             var tasks = new List<Task<(bool Success, string ErrorMessage)>>(); // 存储下载任务列表
             var fallbackDict = new Dictionary<string, string>(); // 相对路径/原始下载地址
@@ -282,8 +292,8 @@ public class NeoForgeInstallerService
 
                 if (libraries2 == null || libraries == null)
                 {
-                    ReportLog(T("[ {0} ]错误：无法获取运行库列表", InstallName));
-                    throw new Exception(T("Err: 无法获取运行库列表"));
+                    ReportLog(Msg("[ {0} ]错误：无法获取运行库列表", InstallName));
+                    throw Msg("Err: 无法获取运行库列表").AsException();
                 }
 
                 // 比较器存储 用于查重
@@ -313,13 +323,13 @@ public class NeoForgeInstallerService
                         continue;
 
                     string? _sha1 = artifactToken["sha1"]?.ToString();
-                    ReportLog(T("[ {0} 运行库]下载：{1}", InstallName, path));
+                    ReportLog(Msg("[ {0} 运行库]下载：{1}", InstallName, path));
 
                     // 添加下载项
                     var taskLib = libDownloader.DownloadFileAsync(
                         _dlurl,
                         Path.Combine(InstallBasePath, "libraries", path),
-                        async (progress, speed) => { ReportLog(T("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", path, progress, speed)); }
+                        async (progress, speed) => { ReportLog(Msg("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", path, progress, speed)); }
                     );
                     tasks.Add(taskLib);
                 }
@@ -349,13 +359,13 @@ public class NeoForgeInstallerService
                         continue;
 
                     string? _sha1 = artifactToken["sha1"]?.ToString();
-                    ReportLog(T("[ {0} 运行库]下载：{1}", InstallName, path));
+                    ReportLog(Msg("[ {0} 运行库]下载：{1}", InstallName, path));
 
                     // 添加下载项
                     var taskLib = libDownloader.DownloadFileAsync(
                         _dlurl,
                         Path.Combine(InstallBasePath, "libraries", path),
-                        async (progress, speed) => { ReportLog(T("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", path, progress, speed)); }
+                        async (progress, speed) => { ReportLog(Msg("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", path, progress, speed)); }
                     );
                     tasks.Add(taskLib);
                 }
@@ -365,8 +375,8 @@ public class NeoForgeInstallerService
                 // 这里是1.12-版本的处理逻辑
                 if (installJobj["versionInfo"]?["libraries"] is not JArray libraries2)
                 {
-                    ReportLog(T("[ {0} ]错误：无法获取运行库列表", InstallName));
-                    throw new Exception(T("Err: 无法获取运行库列表"));
+                    ReportLog(Msg("[ {0} ]错误：无法获取运行库列表", InstallName));
+                    throw Msg("Err: 无法获取运行库列表").AsException();
                 }
 
                 int libALLCount = libraries2.Count; //总数
@@ -391,7 +401,7 @@ public class NeoForgeInstallerService
                     string _dlurl = ReplaceStr(rawUrl);
                     if (string.IsNullOrEmpty(_dlurl)) continue;
 
-                    ReportLog(T("[ {0} 运行库]下载：{1}", InstallName, libPath));
+                    ReportLog(Msg("[ {0} 运行库]下载：{1}", InstallName, libPath));
 
                     // 添加下载项
                     var taskLib = libDownloader.DownloadFileAsync(
@@ -399,7 +409,7 @@ public class NeoForgeInstallerService
                         Path.Combine(InstallBasePath, "libraries", libPath),
                         async (progress, speed) =>
                         {
-                            ReportLog(T("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", libPath, progress, speed));
+                            ReportLog(Msg("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", libPath, progress, speed));
                         }
                     );
                     tasks.Add(taskLib);
@@ -407,7 +417,7 @@ public class NeoForgeInstallerService
             }
 
             // 所有文件成功添加到下载 等待下崽崽完成～
-            ReportLog(T("正在等待所有库文件下载完成···"));
+            ReportLog(Msg("正在等待所有库文件下载完成···"));
 
             await Task.WhenAll(tasks);
 
@@ -433,7 +443,7 @@ public class NeoForgeInstallerService
 
                 currentMirrorIndex = (currentMirrorIndex + 1) % 3; // 轮换下载源
                 InstallMirrorsName = mirrorOptions[currentMirrorIndex];
-                ReportLog(T("检测到 {0} 个文件缺失或损坏，正在切换至 {1} 尝试补漏...", missingFiles.Count, T(InstallMirrorsName)));
+                ReportLog(Msg("检测到 {0} 个文件缺失或损坏，正在切换至 {1} 尝试补漏...", missingFiles.Count, MirrorDisplayName));
 
                 var patchTasks = new List<Task<(bool Success, string ErrorMessage)>>();
                 foreach (var kv in missingFiles)
@@ -443,7 +453,7 @@ public class NeoForgeInstallerService
                         Path.Combine(InstallBasePath, "libraries", kv.Key),
                         async (progress, speed) =>
                         {
-                            ReportLog(T("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", kv.Key, progress, speed));
+                            ReportLog(Msg("正在下载 {0} 进度: {1:0.00}% | 下载速度: {2}", kv.Key, progress, speed));
                         }
                     ));
                 }
@@ -458,18 +468,18 @@ public class NeoForgeInstallerService
                     return !File.Exists(targetFile) || new FileInfo(targetFile).Length == 0;
                 }))
             {
-                ReportLog(T("部分运行库文件所有源均下载失败，安装终止！"));
+                ReportLog(Msg("部分运行库文件所有源均下载失败，安装终止！"));
                 return (false, InstallMcVersion);
             }
 
-            ReportLog(T("所有库文件下载且校验完成！"));
+            ReportLog(Msg("所有库文件下载且校验完成！"));
 
             // 复制一些文件
             if (InstallVersionType == 1 && !InstallerPath.Contains("neoforge"))
             {
                 try
                 {
-                    ReportLog(T("正在复制shim.jar···"));
+                    ReportLog(Msg("正在复制shim.jar···"));
                     string src = Path.Combine(InstallBasePath,
                         Path.GetFileName(Path.Combine(InstallBasePath, "libraries",
                             NameToPath(installJobj["path"]?.ToString() ?? ""))));
@@ -483,24 +493,24 @@ public class NeoForgeInstallerService
                 }
                 catch
                 {
-                    ReportLog(T("复制Shim.jar失败！"));
+                    ReportLog(Msg("复制Shim.jar失败！"));
                     return (false, InstallMcVersion);
                 }
             }
             else if (InstallVersionType == 4)
             {
-                ReportLog(T("正在合并一些库文件···"));
+                ReportLog(Msg("正在合并一些库文件···"));
                 MergeDirectories(Path.Combine(InstallBasePath, "temp", "maven/net"),
                     Path.Combine(InstallBasePath, "libraries", "net"));
                 CopyJarFiles(Path.Combine(InstallBasePath, "temp", "maven/net"), InstallBasePath);
             }
             else if (InstallVersionType == 5)
             {
-                ReportLog(T("正在合并一些库文件···"));
+                ReportLog(Msg("正在合并一些库文件···"));
                 CopyJarFiles(Path.Combine(InstallBasePath, "temp"), InstallBasePath, 2);
             }
 
-            ReportLog(T("正在处理 {0} 编译参数···", InstallName));
+            ReportLog(Msg("正在处理 {0} 编译参数···", InstallName));
             List<string> cmdLines = [];
 
             if (InstallVersionType != 5) // 低版本不需要运行编译构建
@@ -508,7 +518,7 @@ public class NeoForgeInstallerService
                 // 获取 processors 数组
                 if (installJobj["processors"] is not JArray processors)
                 {
-                    ReportLog(T("[ {0} ]错误：无法获取 processors 数组", InstallName));
+                    ReportLog(Msg("[ {0} ]错误：无法获取 processors 数组", InstallName));
                     return (false, InstallMcVersion);
                 }
 
@@ -524,7 +534,7 @@ public class NeoForgeInstallerService
                         string? jarName = processor["jar"]?.ToString();
                         if (string.IsNullOrEmpty(jarName))
                         {
-                            ReportLog(T("警告：processor 缺少 jar 属性，跳过此项"));
+                            ReportLog(Msg("警告：processor 缺少 jar 属性，跳过此项"));
                             continue;
                         }
 
@@ -536,22 +546,22 @@ public class NeoForgeInstallerService
                         // 获取 classpath 数组
                         if (processor["classpath"] is not JArray classpath)
                         {
-                            ReportLog(T("警告：processor 缺少 classpath 属性，跳过此项"));
+                            ReportLog(Msg("警告：processor 缺少 classpath 属性，跳过此项"));
                             continue;
                         }
 
                         string entryjar = Path.Combine(InstallBasePath, "libraries", jarPath);
-                        ReportLog(T("捕获到执行的入口文件：{0}", entryjar));
+                        ReportLog(Msg("捕获到执行的入口文件：{0}", entryjar));
 
                         // 获取主类
                         string? mainclass = GetJarMainClass(entryjar);
                         if (string.IsNullOrEmpty(mainclass))
                         {
-                            ReportLog(T("未能捕获到入口文件的主类，安装失败！"));
+                            ReportLog(Msg("未能捕获到入口文件的主类，安装失败！"));
                             return (false, InstallMcVersion);
                         }
 
-                        ReportLog(T("捕获到入口文件的主类：{0}", mainclass));
+                        ReportLog(Msg("捕获到入口文件的主类：{0}", mainclass));
 
                         // 处理 classpath 路径
                         foreach (string? path in classpath.Values<string>())
@@ -572,7 +582,7 @@ public class NeoForgeInstallerService
                         JArray? args = processor["args"] as JArray;
                         if (args == null)
                         {
-                            ReportLog(T("警告：processor 缺少 args 属性，跳过此项"));
+                            ReportLog(Msg("警告：processor 缺少 args 属性，跳过此项"));
                             continue;
                         }
 
@@ -597,11 +607,11 @@ public class NeoForgeInstallerService
                         if (!buildarg.Contains("DOWNLOAD_MOJMAPS"))
                         {
                             cmdLines.Add(buildarg);
-                            ReportLog(T("启动参数：{0}", buildarg));
+                            ReportLog(Msg("启动参数：{0}", buildarg));
                         }
                         else
                         {
-                            ReportLog(T("DOWNLOAD_MOJMAPS 任务跳过！"));
+                            ReportLog(Msg("DOWNLOAD_MOJMAPS 任务跳过！"));
                         }
                     }
                 }
@@ -611,7 +621,7 @@ public class NeoForgeInstallerService
             if (InstallVersionType < 4 && CompareMinecraftVersions(InstallMcVersion,"1.21.11") < 1) // 低版本和26.1+版本不下载映射表
             {
                 // 自动DOWNLOAD_MOJMAPS
-                ReportLog(T("正在下载MC映射表，请耐心等待……"));
+                ReportLog(Msg("正在下载MC映射表，请耐心等待……"));
                 string mappings_file_path = ReplaceStr("{MOJMAPS}".Replace("/", "\\"));
                 try
                 {
@@ -628,12 +638,12 @@ public class NeoForgeInstallerService
                         string? versionUrl = foundVersion?["url"]?.ToString();
                         if (string.IsNullOrEmpty(versionUrl))
                         {
-                            ReportLog(T("错误：未能在版本清单中找到版本号为 '{0}' 的详细信息。请检查版本号是否正确。", InstallMcVersion));
+                            ReportLog(Msg("错误：未能在版本清单中找到版本号为 '{0}' 的详细信息。请检查版本号是否正确。", InstallMcVersion));
                             return (false, InstallMcVersion);
                         }
                         else
                         {
-                            ReportLog(T("成功找到版本 {0} 的元信息文件URL: {1}", InstallMcVersion, versionUrl));
+                            ReportLog(Msg("成功找到版本 {0} 的元信息文件URL: {1}", InstallMcVersion, versionUrl));
                         }
 
                         // 替换下镜像源
@@ -648,12 +658,12 @@ public class NeoForgeInstallerService
                                 ?.ToString() ?? "";
                             if (string.IsNullOrEmpty(mappingsUrl))
                             {
-                                throw new Exception(T("错误：未能在版本元信息中找到映射表的下载URL。请检查该版本是否包含映射表。"));
+                                throw Msg("错误：未能在版本元信息中找到映射表的下载URL。请检查该版本是否包含映射表。").AsException();
                             }
 
                             // 下载到指定位置
-                            ReportLog(T("映射表文件下载到: {0}", mappings_file_path));
-                            var (suc_mojmap, err_mojmap) = await libDownloader.DownloadFileAsync(
+                            ReportLog(Msg("映射表文件下载到: {0}", mappings_file_path));
+                            var (suc_mojmap, err_mojmap) = await libDownloader.DownloadTaskFileAsync(
                                 ReplaceStr(mappingsUrl),
                                 mappings_file_path,
                                 // 进度回调
@@ -664,30 +674,30 @@ public class NeoForgeInstallerService
                             );
                             if (suc_mojmap)
                             {
-                                ReportLog(T("映射表文件下载成功！"));
+                                ReportLog(Msg("映射表文件下载成功！"));
                             }
                             else
                             {
-                                throw new Exception(T("下载映射表失败！{0}", err_mojmap));
+                                throw Msg("下载映射表失败！{0}", err_mojmap).AsException();
                             }
                         }
                         else
                         {
-                            ReportLog(T("无法获取MC元信息，请重试，或改用命令行安装。"));
+                            ReportLog(Msg("无法获取MC元信息，请重试，或改用命令行安装。"));
                             return (false, InstallMcVersion);
                         }
                     }
                     else
                     {
-                        ReportLog(T("无法获取MC元信息，请重试，或改用命令行安装。"));
+                        ReportLog(Msg("无法获取MC元信息，请重试，或改用命令行安装。"));
                         ReportLog(res_metadata.Content ?? "");
                         return (false, InstallMcVersion);
                     }
                 }
                 catch (Exception ex)
                 {
-                    ReportLog(T("自动下载MOJMAPS失败！{0}", ex.Message));
-                    ReportLog(T("无法获取MC元信息，请重试，或改用命令行安装。"));
+                    ReportLog(Msg("自动下载MOJMAPS失败！{0}", TaskText.FromException(ex)));
+                    ReportLog(Msg("无法获取MC元信息，请重试，或改用命令行安装。"));
                     return (false, InstallMcVersion);
                 }
             }
@@ -723,10 +733,10 @@ public class NeoForgeInstallerService
                         if (!File.Exists("/var/run/docker.sock"))
                         {
                             _logger.LogError($"[MSLX-Docker] ❌ 容器化运行严重错误：未检测到 Docker 通信管道（/var/run/docker.sock）！");
-                            ReportLog( T("\n[MSLX-Docker] ❌ 错误：MSLX-Daemon 处于 Docker 容器中运行，但未挂载宿主机的 sock 管道！\n[MSLX-Docker] 💡 解决办法：请检查启动指令/Docker Compose配置文件，确保挂载了以下路径：/var/run/docker.sock:/var/run/docker.sock\n[MSLX-Docker] 相关文档: https://mslx.mslmc.cn/docs/install/docker/\n\n"),-1);
+                            ReportLog(Msg("\n[MSLX-Docker] ❌ 错误：MSLX-Daemon 处于 Docker 容器中运行，但未挂载宿主机的 sock 管道！\n[MSLX-Docker] 💡 解决办法：请检查启动指令/Docker Compose配置文件，确保挂载了以下路径：/var/run/docker.sock:/var/run/docker.sock\n[MSLX-Docker] 相关文档: https://mslx.mslmc.cn/docs/install/docker/\n\n"),-1);
                             return (false, InstallMcVersion);
                         }
-                        ReportLog(T("[Docker 容器沙盒构建] 检测到当前 MSLX-Daemon 处于容器内，正在查询宿主机物理挂载源...\n"));
+                        ReportLog(Msg("[Docker 容器沙盒构建] 检测到当前 MSLX-Daemon 处于容器内，正在查询宿主机物理挂载源...\n"));
                         string? hostDataRoot = await GetHostPhysicalDataPathAsync();
 
                         if (!string.IsNullOrWhiteSpace(hostDataRoot))
@@ -736,18 +746,18 @@ public class NeoForgeInstallerService
                         }
                         else
                         {
-                            ReportLog(T("[Docker 容器沙盒构建] 未检测到非对称挂载前缀，正在尝试使用原对称路径直接构建...\n"));
+                            ReportLog(Msg("[Docker 容器沙盒构建] 未检测到非对称挂载前缀，正在尝试使用原对称路径直接构建...\n"));
                         }
                     }
 
-                    ReportLog(T("[Docker 容器沙盒构建] 执行任务: java {0}\n", cleanedCmdLine));
+                    ReportLog(Msg("[Docker 容器沙盒构建] 执行任务: java {0}\n", cleanedCmdLine));
 
                     process.StartInfo.FileName = "docker";
                     process.StartInfo.Arguments = $"run -i --rm -v \"{finalHostInstallPath}:/mslx-data\" -w /mslx-data {realImageName} java {cleanedCmdLine}";
                 }
                 else
                 {
-                    ReportLog(T("[宿主机构建] 执行任务: {0}\n", cmdLine));
+                    ReportLog(Msg("[宿主机构建] 执行任务: {0}\n", cmdLine));
 
                     process.StartInfo.WorkingDirectory = InstallBasePath;
                     process.StartInfo.FileName = javaEnvPath;
@@ -771,16 +781,16 @@ public class NeoForgeInstallerService
 
                 if (process.ExitCode != 0)
                 {
-                    ReportLog(T("[构建异常] 当前子任务编译失败，退出码: {0}！", process.ExitCode), -1);
+                    ReportLog(Msg("[构建异常] 当前子任务编译失败，退出码: {0}！", process.ExitCode), -1);
                     return (false, InstallMcVersion);
                 }
             }
 
             // 编译完成 安装结束
-            ReportLog(T("{0} 安装完成！", InstallName));
+            ReportLog(Msg("{0} 安装完成！", InstallName));
 
             // 清理临时文件
-            ReportLog(T("正在清理安装产生的临时文件···"));
+            ReportLog(Msg("正在清理安装产生的临时文件···"));
             try
             {
                 Directory.Delete(Path.Combine(InstallBasePath, "temp"), true);
@@ -794,16 +804,16 @@ public class NeoForgeInstallerService
         }
         catch (Exception ex)
         {
-            ReportLog(T("安装失败：{0}", ex.Message));
+            ReportLog(Msg("安装失败：{0}", TaskText.FromException(ex)));
             _logger.LogError("安装失败 {0}", ex.ToString());
             return (false, InstallMcVersion);
         }
 
         // 回报日志的方法
-        void ReportLog(string message, double? progress = null)
+        void ReportLog(TaskText message, double? progress = null)
         {
-            OnLog?.Invoke(this, new InstallLogEventArgs { Message = message, Progress = progress });
-            _logger.LogInformation(message);
+            OnLog?.Invoke(this, new InstallLogEventArgs { MessageText = message, Progress = progress });
+            _logger.LogInformation("{Message}", message.ToString());
         }
 
         // 接收编译日志回调

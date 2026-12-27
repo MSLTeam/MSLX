@@ -392,7 +392,7 @@ public class DockerService : IDockerService
             Status = "pending",
             Progress = 0,
             Image = image,
-            Message = T("任务已排队，准备开始拉取...")
+            MessageText = Msg("任务已排队，准备开始拉取...")
         };
 
         SaveTask(status);
@@ -416,7 +416,7 @@ public class DockerService : IDockerService
         try
         {
             status.Status = "processing";
-            status.Message = T("正在拉取 {0} ...", status.Image);
+            status.MessageText = Msg("正在拉取 {0} ...", status.Image);
             SaveTask(status);
 
             var args = new List<string> { "pull" };
@@ -452,22 +452,24 @@ public class DockerService : IDockerService
             {
                 status.Status = "success";
                 status.Progress = 100;
-                status.Message = T("{0} 拉取完成", status.Image);
+                status.MessageText = Msg("{0} 拉取完成", status.Image);
                 _logger.LogInformation("[Docker-Image] 镜像 {Image} 拉取完成", status.Image);
             }
             else
             {
                 status.Status = "error";
-                status.Message = T("拉取失败：{0}", TrimError(errorBuffer.ToString()));
+                var error = errorBuffer.ToString();
+                TaskText details = string.IsNullOrWhiteSpace(error) ? Msg("未知错误") : TrimError(error);
+                status.MessageText = Msg("拉取失败：{0}", details);
                 _logger.LogWarning("[Docker-Image] 镜像 {Image} 拉取失败: {Error}", status.Image, errorBuffer.ToString().Trim());
             }
         }
         catch (Exception ex)
         {
             status.Status = "error";
-            status.Message = IsDockerMissing(ex)
-                ? T("拉取失败：未找到 docker 命令，请确认宿主机已安装 Docker")
-                : T("拉取异常：{0}", ex.Message);
+            status.MessageText = IsDockerMissing(ex)
+                ? Msg("拉取失败：未找到 docker 命令，请确认宿主机已安装 Docker")
+                : Msg("拉取异常：{0}", TaskText.FromException(ex));
             _logger.LogError(ex, "[Docker-Image] 镜像 {Image} 拉取过程异常", status.Image);
         }
         finally
@@ -488,7 +490,7 @@ public class DockerService : IDockerService
         var match = LayerLinePattern.Match(line.Trim());
         if (!match.Success)
         {
-            status.Message = line.Trim();
+            status.MessageText = line.Trim();
             return;
         }
 
@@ -499,7 +501,7 @@ public class DockerService : IDockerService
             v.StartsWith("Already exists", StringComparison.OrdinalIgnoreCase));
 
         status.Progress = layers.IsEmpty ? 5 : Math.Min(99, done * 100 / layers.Count);
-        status.Message = T("正在拉取 {0}（{1}/{2} 层完成）", status.Image, done, layers.Count);
+        status.MessageText = Msg("正在拉取 {0}（{1}/{2} 层完成）", status.Image, done, layers.Count);
     }
 
     private static void AppendLog(DockerPullTaskStatus status, string? line)

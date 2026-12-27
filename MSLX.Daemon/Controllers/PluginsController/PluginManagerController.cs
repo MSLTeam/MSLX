@@ -86,7 +86,7 @@ public class PluginManagerController : ControllerBase
         string taskId = Guid.NewGuid().ToString("N");
         string cacheKey = $"Task_PluginInstall_{taskId}";
 
-        UpdateStatus(cacheKey, "pending", 0, T("准备开始下载插件..."));
+        UpdateStatus(cacheKey, "pending", 0, Msg("准备开始下载插件..."));
 
         _ = Task.Run(() => PerformDownloadTask(request, safeFileName, cacheKey));
 
@@ -120,33 +120,33 @@ public class PluginManagerController : ControllerBase
         Directory.CreateDirectory(Path.GetDirectoryName(staging)!);
         try
         {
-            UpdateStatus(cacheKey, "processing", 0, T("正在连接下载源..."));
-            var result = await _downloader.DownloadFileAsync(request.DownloadUrl, staging,
-                onProgress: (progress, speed) => UpdateStatus(cacheKey, "processing", (int)progress, T("正在下载: {0}", speed)), progressIntervalMs: 500);
-            if (!result.Success) throw new IOException(T("下载失败: {0}", result.ErrorMessage));
+            UpdateStatus(cacheKey, "processing", 0, Msg("正在连接下载源..."));
+            var result = await _downloader.DownloadTaskFileAsync(request.DownloadUrl, staging,
+                onProgress: (progress, speed) => UpdateStatus(cacheKey, "processing", (int)progress, Msg("正在下载: {0}", speed)), progressIntervalMs: 500);
+            if (!result.Success) throw Msg("下载失败: {0}", result.ErrorMessage).AsException(message => new IOException(message));
             await PluginPackageService.ValidateDownloadedPackageAsync(staging, request.Sha256);
             var installed = await _packages.InstallAsync(staging, new UploadPluginRequest
             {
                 FileName = fileName.EndsWith(".new", StringComparison.OrdinalIgnoreCase) ? fileName[..^4] : fileName,
                 Overwrite = request.Overwrite
             }, CancellationToken.None);
-            UpdateStatus(cacheKey, "success", 100, installed.Enabled ? T("插件已安装并加载") : T("插件已安装，保持禁用状态"));
+            UpdateStatus(cacheKey, "success", 100, installed.Enabled ? Msg("插件已安装并加载") : Msg("插件已安装，保持禁用状态"));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "插件下载或安装失败");
-            UpdateStatus(cacheKey, "error", 0, ex.Message);
+            UpdateStatus(cacheKey, "error", 0, TaskText.FromException(ex));
         }
         finally { if (System.IO.File.Exists(staging)) System.IO.File.Delete(staging); }
     }
 
-    private void UpdateStatus(string key, string status, int progress, string msg)
+    private void UpdateStatus(string key, string status, int progress, TaskText msg)
     {
         _cache.Set(key, new TaskStatusResponse
         {
             Status = status,
             Progress = progress,
-            Message = msg
+            MessageText = msg
         }, TimeSpan.FromMinutes(30)); // 缓存30分钟
     }
 

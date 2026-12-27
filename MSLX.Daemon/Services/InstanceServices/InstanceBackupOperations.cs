@@ -38,15 +38,15 @@ public sealed class InstanceBackupOperations(
 
         try
         {
-            string title = request.Action switch
+            TaskText title = request.Action switch
             {
-                "verify" => T("校验备份"),
-                "extract" => T("恢复到新目录"),
-                _ => T("恢复原实例")
+                "verify" => Msg("校验备份"),
+                "extract" => Msg("恢复到新目录"),
+                _ => Msg("恢复原实例")
             };
             var (task, token) = tasks.CreateTask(userId, id,
                 request.Action == "verify" ? TaskType.BackupVerify : TaskType.BackupRestore,
-                $"{title} · {server.Name}", request.FileName);
+                TaskText.Format("{0} · {1}", title, server.Name), request.FileName);
             _ = Task.Run(() => RunAsync(server, archivePath, request, task.Id, token));
             return task.Id;
         }
@@ -61,22 +61,22 @@ public sealed class InstanceBackupOperations(
         string taskId, CancellationToken token)
     {
         uint id = (uint)server.ID;
-        string? result = null;
+        TaskText? result = null;
         Exception? failure = null;
         try
         {
             string currentArchivePath = BackupArchive.GetPath(GetCurrentServer(id), request.FileName);
             if (!string.Equals(archivePath, currentArchivePath, StringComparison.Ordinal))
-                throw new InvalidOperationException(T("备份目录已变化，请重新提交任务"));
+                throw Msg("备份目录已变化，请重新提交任务").AsException(text => new InvalidOperationException(text));
 
-            tasks.UpdateProgress(taskId, 0, T("正在读取备份文件..."));
+            tasks.UpdateProgress(taskId, 0, Msg("正在读取备份文件..."));
             switch (request.Action)
             {
                 case "verify":
                     await BackupArchive.ProcessAsync(archivePath, null, token,
-                        percent => tasks.UpdateProgress(taskId, percent, T("正在校验 ZIP 文件...")));
+                        percent => tasks.UpdateProgress(taskId, percent, Msg("正在校验 ZIP 文件...")));
                     token.ThrowIfCancellationRequested();
-                    result = T("备份校验通过 · {0}", request.FileName);
+                    result = Msg("备份校验通过 · {0}", request.FileName);
                     break;
                 case "extract":
                     result = await ExtractAsync(server, archivePath, taskId);
@@ -88,7 +88,7 @@ public sealed class InstanceBackupOperations(
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            tasks.UpdateProgress(taskId, 0, request.Action == "verify" ? T("备份校验已取消") : T("任务已取消"), TaskState.Canceled);
+            tasks.UpdateProgress(taskId, 0, request.Action == "verify" ? Msg("备份校验已取消") : Msg("任务已取消"), TaskState.Canceled);
         }
         catch (Exception ex)
         {
@@ -99,17 +99,17 @@ public sealed class InstanceBackupOperations(
         {
             if (request.Action == "restore") state.EndWorldOperation(id);
         }
-        if (failure != null) tasks.SetFailed(taskId, failure.Message);
+        if (failure != null) tasks.SetFailed(taskId, TaskText.FromException(failure));
         else if (result != null) tasks.SetSuccess(taskId, result);
     }
 
-    private async Task<string> ExtractAsync(McServerInfo.ServerInfo server, string archivePath, string taskId)
+    private async Task<TaskText> ExtractAsync(McServerInfo.ServerInfo server, string archivePath, string taskId)
     {
         string basePath = Path.GetFullPath(server.Base);
         string outputRoot = Path.Combine(basePath, "mslx-restores");
         if (GetWorldCandidates(server).Any(world => BackupArchive.IsWithin(world, outputRoot) ||
                                                   BackupArchive.IsWithin(outputRoot, world)))
-            throw new InvalidOperationException(T("新目录恢复位置与实例存档重叠，请检查 WorldPath"));
+            throw Msg("新目录恢复位置与实例存档重叠，请检查 WorldPath").AsException(text => new InvalidOperationException(text));
 
         string suffix = Guid.NewGuid().ToString("N");
         string destination = Path.Combine(outputRoot, $"restore-{DateTime.Now:yyyyMMdd_HHmmss}-{suffix}");
@@ -119,16 +119,16 @@ public sealed class InstanceBackupOperations(
         try
         {
             await BackupArchive.ProcessAsync(archivePath, staging, CancellationToken.None,
-                percent => tasks.UpdateProgress(taskId, percent, T("正在校验并解压到暂存目录...")));
+                percent => tasks.UpdateProgress(taskId, percent, Msg("正在校验并解压到暂存目录...")));
             lock (state.GetOperationLock((uint)server.ID))
             {
                 if (Path.GetFullPath(GetCurrentServer((uint)server.ID).Base) != basePath)
-                    throw new InvalidOperationException(T("实例目录已变化，请重新提交任务"));
+                    throw Msg("实例目录已变化，请重新提交任务").AsException(text => new InvalidOperationException(text));
 
                 BackupArchive.EnsureNoLinks(basePath, staging);
                 Directory.Move(staging, destination);
             }
-            return T("已恢复到新目录 · {0}", Path.GetRelativePath(basePath, destination));
+            return Msg("已恢复到新目录 · {0}", Path.GetRelativePath(basePath, destination));
         }
         finally
         {
@@ -136,13 +136,13 @@ public sealed class InstanceBackupOperations(
         }
     }
 
-    private async Task<string> RestoreAsync(McServerInfo.ServerInfo server, string archivePath,
+    private async Task<TaskText> RestoreAsync(McServerInfo.ServerInfo server, string archivePath,
         BackupOperationRequest request, string taskId)
     {
         uint id = (uint)server.ID;
         bool autoStop = request.StopMode == "auto";
         if (!autoStop && !IsStoppedForRestore(id))
-            throw new InvalidOperationException(T("请先手动停服，或选择自动停服"));
+            throw Msg("请先手动停服，或选择自动停服").AsException(text => new InvalidOperationException(text));
 
         string basePath = Path.GetFullPath(server.Base);
         string? workspace = null;
@@ -155,7 +155,7 @@ public sealed class InstanceBackupOperations(
         try
         {
             await BackupArchive.ProcessAsync(archivePath, null, CancellationToken.None,
-                percent => tasks.UpdateProgress(taskId, percent * 75 / 100, T("正在校验并解压备份...")),
+                percent => tasks.UpdateProgress(taskId, percent * 75 / 100, Msg("正在校验并解压备份...")),
                 roots =>
                 {
                     var targets = ResolveTargets(server, archivePath, roots);
@@ -171,28 +171,28 @@ public sealed class InstanceBackupOperations(
                     return staging;
                 });
 
-            var worldMoves = moves ?? throw new InvalidDataException(T("备份没有可恢复的世界目录"));
+            var worldMoves = moves ?? throw Msg("备份没有可恢复的世界目录").AsException(text => new InvalidDataException(text));
             if (!ContainsPrimaryWorld(server, worldMoves[0].Incoming))
-                throw new InvalidDataException(T("备份缺少主世界的 level.dat，请恢复到新目录检查"));
+                throw Msg("备份缺少主世界的 level.dat，请恢复到新目录检查").AsException(text => new InvalidDataException(text));
 
-            tasks.UpdateProgress(taskId, 78, T("正在确认实例停服..."));
+            tasks.UpdateProgress(taskId, 78, Msg("正在确认实例停服..."));
             await ConfirmStoppedForRestoreAsync(id, server, autoStop);
-            tasks.UpdateProgress(taskId, 88, T("正在保留并切换存档目录..."));
+            tasks.UpdateProgress(taskId, 88, Msg("正在保留并切换存档目录..."));
             var completedMoves = new List<(string Source, string Destination)>();
             lock (state.GetOperationLock(id))
             {
                 if (!IsStoppedForRestore(id))
-                    throw new InvalidOperationException(T("实例状态已变化，请重新提交任务"));
+                    throw Msg("实例状态已变化，请重新提交任务").AsException(text => new InvalidOperationException(text));
 
                 var current = GetCurrentServer(id);
                 if (BackupArchive.GetPath(current, request.FileName) != archivePath ||
                     !ContainsPrimaryWorld(current, worldMoves[0].Incoming))
-                    throw new InvalidOperationException(T("实例的备份或主世界配置已变化，请重新提交任务"));
+                    throw Msg("实例的备份或主世界配置已变化，请重新提交任务").AsException(text => new InvalidOperationException(text));
                 var incomingRoots = worldMoves.Select(move => (Path.GetFileName(move.Incoming), true)).ToList();
                 var currentTargets = ResolveTargets(current, archivePath, incomingRoots);
                 if (!worldMoves.Select(move => move.Live).SequenceEqual(currentTargets) ||
                     worldMoves.Any(move => move.HadOriginal != Directory.Exists(move.Live)))
-                    throw new InvalidOperationException(T("实例存档位置已变化，请重新提交任务"));
+                    throw Msg("实例存档位置已变化，请重新提交任务").AsException(text => new InvalidOperationException(text));
 
                 BackupArchive.EnsureNoLinks(basePath, staging!);
                 BackupArchive.EnsureNoLinks(basePath, previous!);
@@ -224,18 +224,18 @@ public sealed class InstanceBackupOperations(
                     catch (Exception rollbackError)
                     {
                         logger.LogError(rollbackError, "实例 {InstanceId} 的恢复回滚失败，记录: {Journal}", id, journal);
-                        throw new IOException(T("存档切换与回滚未完成，请根据 {0} 核对目录后再开服 · {1}", journal, ex.Message), ex);
+                        throw Msg("存档切换与回滚未完成，请根据 {0} 核对目录后再开服 · {1}", journal, TaskText.FromException(ex)).AsException(text => new IOException(text, ex));
                     }
-                    throw new IOException(T("存档切换失败，原目录已恢复 · {0}", ex.Message), ex);
+                    throw Msg("存档切换失败，原目录已恢复 · {0}", TaskText.FromException(ex)).AsException(text => new IOException(text, ex));
                 }
             }
 
             if (request.KeepCurrent && worldMoves.Any(move => move.HadOriginal))
-                return T("存档已恢复，恢复前的存档位于 {0}。实例已停服。", Path.GetRelativePath(basePath, previous!));
+                return Msg("存档已恢复，恢复前的存档位于 {0}。实例已停服。", Path.GetRelativePath(basePath, previous!));
 
             if (!CleanWorkspace(basePath, workspace!))
-                return T("存档已恢复。旧目录清理失败，副本仍位于 {0}。实例已停服。", Path.GetRelativePath(basePath, workspace!));
-            return T("存档已恢复，实例已停服。");
+                return Msg("存档已恢复。旧目录清理失败，副本仍位于 {0}。实例已停服。", Path.GetRelativePath(basePath, workspace!));
+            return Msg("存档已恢复，实例已停服。");
 
             void Move(string from, string to)
             {
@@ -258,13 +258,13 @@ public sealed class InstanceBackupOperations(
     private List<string> ResolveTargets(McServerInfo.ServerInfo server, string archivePath,
         IReadOnlyList<(string Name, bool Directory)> roots)
     {
-        var incompatible = T("备份的世界目录无法与实例存档安全匹配，请恢复到新目录");
+        var incompatible = Msg("备份的世界目录无法与实例存档安全匹配，请恢复到新目录");
         string basePath = Path.GetFullPath(server.Base);
         string backupDir = BackupArchive.GetDirectory(server);
         var otherInstances = IConfigBase.ServerList.GetServerList().Where(other => other.ID != server.ID).ToList();
         if (roots.Any(root => !root.Directory) ||
             BackupArchive.FindSharedBackupInstance(server, otherInstances) != null)
-            throw new InvalidOperationException(incompatible);
+            throw incompatible.AsException(text => new InvalidOperationException(text));
 
         var rootNames = roots.Select(root => root.Name).ToHashSet(StringComparer.Ordinal);
         var candidates = GetWorldCandidates(server, forRestore: true);
@@ -273,12 +273,12 @@ public sealed class InstanceBackupOperations(
         var matching = candidates.Where(candidate => rootNames.Contains(Path.GetFileName(candidate))).ToList();
         string? main = existing ?? (matching.Count == 1 ? matching[0] : null);
         if (main == null || !rootNames.Contains(Path.GetFileName(main)))
-            throw new InvalidOperationException(incompatible);
+            throw incompatible.AsException(text => new InvalidOperationException(text));
 
         var worldDirs = BackupArchive.GetWorldDirectories(main);
         var targets = worldDirs.Where(path => rootNames.Contains(Path.GetFileName(path))).ToList();
         if (targets.Count != roots.Count || worldDirs.Except(targets).Any(Directory.Exists))
-            throw new InvalidOperationException(incompatible);
+            throw incompatible.AsException(text => new InvalidOperationException(text));
 
         foreach (var target in targets)
         {
@@ -288,7 +288,7 @@ public sealed class InstanceBackupOperations(
                 BackupArchive.IsWithin(target, archivePath) || BackupArchive.IsWithin(target, backupDir) ||
                 otherInstances.Any(other => !string.IsNullOrWhiteSpace(other.Base) &&
                     (BackupArchive.IsWithin(other.Base, target) || BackupArchive.IsWithin(target, other.Base))))
-                throw new InvalidOperationException(incompatible);
+                throw incompatible.AsException(text => new InvalidOperationException(text));
         }
 
         return targets;
@@ -303,7 +303,7 @@ public sealed class InstanceBackupOperations(
         if (context != null && autoStop)
         {
             if (context.IsInitializing)
-                throw new InvalidOperationException(T("实例正在启动，请稍后重试"));
+                throw Msg("实例正在启动，请稍后重试").AsException(text => new InvalidOperationException(text));
 
             var timeout = TimeSpan.FromSeconds(Math.Clamp((long)server.ForceExitDelay, 1, 600) + 5);
             using var deadline = new CancellationTokenSource(timeout);
@@ -320,14 +320,14 @@ public sealed class InstanceBackupOperations(
                     if (!sent && state.Get(instanceId) != null)
                     {
                         context.IsStopping = false;
-                        throw new InvalidOperationException(T("未能发送停服指令，请手动停服后重试"));
+                        throw Msg("未能发送停服指令，请手动停服后重试").AsException(text => new InvalidOperationException(text));
                     }
                 }
 
                 while (state.Get(instanceId) != null)
                     await Task.Delay(250, deadline.Token);
                 if (context.StopWasForced)
-                    throw new InvalidOperationException(T("实例被强制停止，请确认当前存档后使用手动停服模式重试"));
+                    throw Msg("实例被强制停止，请确认当前存档后使用手动停服模式重试").AsException(text => new InvalidOperationException(text));
             }
             catch (OperationCanceledException)
             {
@@ -338,12 +338,12 @@ public sealed class InstanceBackupOperations(
                         if (!context.IsProcessExited) context.IsStopping = false;
                     }
                 }
-                throw new InvalidOperationException(T("等待实例停服超时，请检查实例状态"));
+                throw Msg("等待实例停服超时，请检查实例状态").AsException(text => new InvalidOperationException(text));
             }
         }
 
         if (!IsStoppedForRestore(instanceId))
-            throw new InvalidOperationException(T("请等待实例完全停止后再恢复"));
+            throw Msg("请等待实例完全停止后再恢复").AsException(text => new InvalidOperationException(text));
 
         if (server.Java is "docker-java" or "docker-custom")
         {
@@ -357,10 +357,10 @@ public sealed class InstanceBackupOperations(
             }
             catch (Exception ex) when (ex is OperationCanceledException or System.ComponentModel.Win32Exception or IOException)
             {
-                throw new InvalidOperationException(T("无法确认实例容器已停止，请检查 Docker 状态"), ex);
+                throw Msg("无法确认实例容器已停止，请检查 Docker 状态").AsException(text => new InvalidOperationException(text, ex));
             }
             if (result.ExitCode != 0 || !string.IsNullOrWhiteSpace(result.StandardOutput))
-                throw new InvalidOperationException(T("无法确认实例容器已停止，请检查 Docker 状态"));
+                throw Msg("无法确认实例容器已停止，请检查 Docker 状态").AsException(text => new InvalidOperationException(text));
         }
     }
 
@@ -387,7 +387,7 @@ public sealed class InstanceBackupOperations(
     }
 
     private static McServerInfo.ServerInfo GetCurrentServer(uint id) =>
-        IConfigBase.ServerList.GetServer(id) ?? throw new InvalidOperationException(T("实例已不存在"));
+        IConfigBase.ServerList.GetServer(id) ?? throw Msg("实例已不存在").AsException(text => new InvalidOperationException(text));
 
     private static void WriteJournal(string path, string archive, string workspace, List<WorldMove> moves)
     {

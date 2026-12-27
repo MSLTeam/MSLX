@@ -5,14 +5,18 @@ namespace MSLX.Daemon.Utils;
 public static class ServerPropertiesPathUtils
 {
     public const string DefaultServerPropertiesPath = "server.properties";
-    public static string InvalidPathMessage => T("server.properties 路径必须是实例目录内的相对路径");
+    private static TaskText InvalidPath => Msg("server.properties 路径必须是实例目录内的相对路径");
+    public static string InvalidPathMessage => InvalidPath.ToString();
 
     public static string NormalizeRelativePath(string? path)
     {
-        return NormalizeRelativePath(path, DefaultServerPropertiesPath, InvalidPathMessage);
+        return NormalizeRelativePath(path, DefaultServerPropertiesPath, InvalidPath);
     }
 
     public static string NormalizeRelativePath(string? path, string defaultPath, string invalidPathMessage)
+        => NormalizeRelativePath(path, defaultPath, (TaskText)invalidPathMessage);
+
+    internal static string NormalizeRelativePath(string? path, string defaultPath, TaskText invalidPathMessage)
     {
         var value = string.IsNullOrWhiteSpace(path)
             ? defaultPath
@@ -20,7 +24,7 @@ public static class ServerPropertiesPathUtils
 
         if (Path.IsPathRooted(value) || IsWindowsAbsolutePath(value))
         {
-            throw new ArgumentException(invalidPathMessage);
+            throw invalidPathMessage.AsException(message => new ArgumentException(message));
         }
 
         var segments = value.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -32,7 +36,7 @@ public static class ServerPropertiesPathUtils
         var invalidFileNameChars = Path.GetInvalidFileNameChars();
         if (segments.Any(segment => segment is "." or ".." || segment.IndexOfAny(invalidFileNameChars) >= 0))
         {
-            throw new ArgumentException(invalidPathMessage);
+            throw invalidPathMessage.AsException(message => new ArgumentException(message));
         }
 
         return string.Join('/', segments);
@@ -53,7 +57,7 @@ public static class ServerPropertiesPathUtils
 
         if (!check.IsSafe)
         {
-            throw new ArgumentException(InvalidPathMessage);
+            throw InvalidPath.AsException(message => new ArgumentException(message));
         }
 
         return check.FullPath;

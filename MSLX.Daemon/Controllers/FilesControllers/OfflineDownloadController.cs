@@ -44,12 +44,12 @@ public class OfflineDownloadController : ControllerBase
         }
 
         var userId = User?.FindFirst("UserId")?.Value ?? "";
-        string dlFileName = request.FileName ?? T("未命名文件");
-        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Download, T("下载: {0}", dlFileName), dlFileName);
+        TaskText dlFileName = request.FileName is { } name ? name : Msg("未命名文件");
+        var (task, ct) = _taskManager.CreateTask(userId, id, TaskType.Download, Msg("下载: {0}", dlFileName), dlFileName);
         string taskId = task.Id;
 
         // 初始化状态
-        UpdateStatus($"Task_Download_{taskId}", "pending", 0, T("任务已排队，准备开始下载..."));
+        UpdateStatus($"Task_Download_{taskId}", "pending", 0, Msg("任务已排队，准备开始下载..."));
 
         // 下崽
         _ = Task.Run(() => PerformDownloadTask(id, request, taskId, ct), ct);
@@ -84,9 +84,9 @@ public class OfflineDownloadController : ControllerBase
         try
         {
             var server = IConfigBase.ServerList.GetServer(instanceId);
-            if (server == null) throw new Exception(T("实例不存在"));
+            if (server == null) throw Msg("实例不存在").AsException();
 
-            UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, T("正在解析下载地址..."));
+            UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, Msg("正在解析下载地址..."));
 
             string fileName = request.FileName;
             if (string.IsNullOrWhiteSpace(fileName))
@@ -110,7 +110,7 @@ public class OfflineDownloadController : ControllerBase
             string targetRelativePath = Path.Combine(relativeDir, fileName);
 
             var checkTarget = FileUtils.GetSafePath(server.Base, targetRelativePath);
-            if (!checkTarget.IsSafe) throw new Exception(T("非法的保存路径"));
+            if (!checkTarget.IsSafe) throw Msg("非法的保存路径").AsException();
 
             string savePath = checkTarget.FullPath;
 
@@ -120,17 +120,17 @@ public class OfflineDownloadController : ControllerBase
             string? mirrorUrl = MSLX.Daemon.Utils.DownloadMirrorHelper.GetMirrorUrl(originalUrl);
             
             bool success = false;
-            string errorMessage = "";
+            TaskText errorMessage = string.Empty;
 
             if (mirrorUrl != null)
             {
-                UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, T("正在使用镜像源加速下载..."));
-                (success, errorMessage) = await downloader.DownloadFileAsync(
+                UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, Msg("正在使用镜像源加速下载..."));
+                (success, errorMessage) = await downloader.DownloadTaskFileAsync(
                     url: mirrorUrl,
                     savePath: savePath,
                     onProgress: (progress, speed) =>
                     {
-                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, T("[镜像加速] 下载中... 速度: {0}", speed));
+                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, Msg("[镜像加速] 下载中... 速度: {0}", speed));
                     },
                     progressIntervalMs: 1000,
                     cancellationToken: ct,
@@ -139,7 +139,7 @@ public class OfflineDownloadController : ControllerBase
 
                 if (!success)
                 {
-                    UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, T("镜像源失败，回退官方源..."));
+                    UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", 0, Msg("镜像源失败，回退官方源..."));
                     if (System.IO.File.Exists(savePath))
                     {
                         try { System.IO.File.Delete(savePath); } catch { }
@@ -149,12 +149,12 @@ public class OfflineDownloadController : ControllerBase
 
             if (!success)
             {
-                (success, errorMessage) = await downloader.DownloadFileAsync(
+                (success, errorMessage) = await downloader.DownloadTaskFileAsync(
                     url: originalUrl,
                     savePath: savePath,
                     onProgress: (progress, speed) =>
                     {
-                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, T("下载中... 速度: {0}", speed));
+                        UpdateStatus2(taskId, $"Task_Download_{taskId}", "processing", (int)progress, Msg("下载中... 速度: {0}", speed));
                     },
                     progressIntervalMs: 1000,
                     cancellationToken: ct,
@@ -164,7 +164,7 @@ public class OfflineDownloadController : ControllerBase
 
             if (success)
             {
-                UpdateStatus2(taskId, $"Task_Download_{taskId}", "success", 100, T("下载完成"));
+                UpdateStatus2(taskId, $"Task_Download_{taskId}", "success", 100, Msg("下载完成"));
             }
             else
             {
@@ -179,26 +179,26 @@ public class OfflineDownloadController : ControllerBase
                     }
                 }
 
-                UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, T("下载失败: {0}", errorMessage));
+                UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, Msg("下载失败: {0}", errorMessage));
             }
         }
         catch (Exception ex)
         {
-            UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, T("任务执行异常: {0}", ex.Message));
+            UpdateStatus2(taskId, $"Task_Download_{taskId}", "error", 0, Msg("任务执行异常: {0}", TaskText.FromException(ex)));
         }
     }
 
-    private void UpdateStatus(string key, string status, int progress, string msg)
+    private void UpdateStatus(string key, string status, int progress, TaskText msg)
     {
         _cache.Set(key, new TaskStatusResponse
         {
             Status = status,
             Progress = progress,
-            Message = msg
+            MessageText = msg
         }, TimeSpan.FromMinutes(30));
     }
 
-    private void UpdateStatus2(string taskId, string cacheKey, string status, int progress, string msg)
+    private void UpdateStatus2(string taskId, string cacheKey, string status, int progress, TaskText msg)
     {
         UpdateStatus(cacheKey, status, progress, msg);
         if (status == "success") _taskManager.SetSuccess(taskId, msg);

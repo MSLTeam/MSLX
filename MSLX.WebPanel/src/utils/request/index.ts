@@ -5,7 +5,7 @@ import type { AxiosTransform, CreateAxiosOptions } from './AxiosTransform';
 import { VAxios } from './Axios';
 import { joinTimestamp, formatRequestDate, setObjToUrlParams } from './utils';
 import { TOKEN_NAME, BASE_URL_NAME } from '@/config/global';
-import { locale, t } from '@/i18n';
+import { languageHeaders, t } from '@/i18n';
 import { getPageNodeId, getNodeTarget, getNodeToken } from '@/utils/nodeTarget';
 
 // 数据处理，方便区分多种处理方式
@@ -118,7 +118,6 @@ const transform: AxiosTransform = {
 
   // 请求拦截器处理
   requestInterceptors: async (config, _options) => {
-    config.headers.set('Accept-Language', locale);
     const reqOptions = (config as Recordable)?.requestOptions || {};
     const explicitNode = reqOptions.targetNodeId || config.headers['x-node-id'];
     let isSlaveRoute = /^(?:\/api)?\/(?:instance|files|frp|java|python|docker|tasks|plugins?)(?:\/|$)/.test(config.url || '') || config.url === '/api/static/images/upload';
@@ -126,7 +125,12 @@ const transform: AxiosTransform = {
     if (reqOptions.requestToSlaveNode === false) isSlaveRoute = false;
     const absolute = /^(https?:)?\/\//.test(config.url || '');
     const mainOrigin = new URL(localStorage.getItem(BASE_URL_NAME) || window.location.origin).origin;
-    const externalBase = config.baseURL && new URL(config.baseURL, window.location.origin).origin !== mainOrigin;
+    const baseOrigin = config.baseURL ? new URL(config.baseURL, window.location.origin).origin : mainOrigin;
+    const externalBase = baseOrigin !== mainOrigin;
+    // 登录和探活可能直连尚未保存的 Daemon；第三方服务不应收到自定义头。
+    const connecting = config.url === '/api/auth/login' || config.url === '/api/ping';
+    if (!absolute && (!externalBase || explicitNode || baseOrigin === window.location.origin || connecting))
+      config.headers.set(languageHeaders);
     if (absolute || (externalBase && !explicitNode)) return config;
     const nodeId = explicitNode || (isSlaveRoute ? getPageNodeId() : 'local');
     if (!absolute) {

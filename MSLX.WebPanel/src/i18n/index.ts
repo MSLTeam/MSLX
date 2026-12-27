@@ -20,6 +20,7 @@ function resolveLocale(preference: string | null) {
 }
 
 export const locale = resolveLocale(globalThis.localStorage?.getItem(storageKey));
+export const languageHeaders = { 'Accept-Language': locale, 'X-MSLX-Language': locale };
 
 // 重载让静态菜单和已建立的连接一起切换语言。
 export function changeLocale(value: string) {
@@ -32,7 +33,8 @@ export function changeLocale(value: string) {
 const messages: Readonly<Record<string, string>> = packs.get(locale) ?? {};
 
 export function t(key: string, values?: readonly unknown[]): string {
-  const message = (Object.hasOwn(messages, key) && messages[key]) || key;
+  const translation = Object.hasOwn(messages, key) ? messages[key] : undefined;
+  const message = translation?.trim() ? translation : key;
   if (!values?.length) return message;
   return message.replace(/\{(\d+)\}/g, (placeholder, index) =>
     Number(index) < values.length ? toDisplayString(values[Number(index)]) : placeholder,

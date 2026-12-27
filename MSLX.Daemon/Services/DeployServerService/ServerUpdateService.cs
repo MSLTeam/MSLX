@@ -64,11 +64,11 @@ public class ServerUpdateService : BackgroundService
                     {
                         if (!string.IsNullOrEmpty(task.BackgroundTaskId))
                         {
-                            _taskManager.SetFailed(task.BackgroundTaskId, ex.Message);
+                            _taskManager.SetFailed(task.BackgroundTaskId, TaskText.FromException(ex));
                         }
 
-                        await _hubContext.Clients.Group(task.ServerId)
-                            .SendAsync("UpdateStatus", T("系统内部错误"), -1, true);
+                        await TaskProgress.SendAsync(_hubContext.Clients, task.ServerId, Msg("系统内部错误"),
+                            (group, text) => group.SendAsync("UpdateStatus", text, -1, true));
                     }
                 }
             }
@@ -91,14 +91,15 @@ public class ServerUpdateService : BackgroundService
 
         if (!string.IsNullOrWhiteSpace(req.CoreFileKey) && !_uploadSessions.IsOwned(req.CoreFileKey, task.UserId))
         {
-            throw new UnauthorizedAccessException(T("上传会话不存在、已过期或无权访问"));
+            throw Msg("上传会话不存在、已过期或无权访问").AsException(text => new UnauthorizedAccessException(text));
         }
 
         // 定义回调
         ServerDeploymentService.ReportProgress report = async (msg, progress, isErr, ex) =>
         {
-             await _hubContext.Clients.Group(sid).SendAsync("UpdateStatus", msg, progress, isErr);
-             if (isErr && ex != null) _logger.LogError(ex, msg);
+             await TaskProgress.SendAsync(_hubContext.Clients, sid, msg,
+                 (group, text) => group.SendAsync("UpdateStatus", text, progress, isErr));
+             if (isErr && ex != null) _logger.LogError(ex, "{Message}", msg.ToString());
 
              if (!string.IsNullOrEmpty(bgTaskId))
              {
@@ -117,15 +118,19 @@ public class ServerUpdateService : BackgroundService
              }
         };
 
+        TaskText? reportedError = null;
         ServerDeploymentService.ReportProgress reportDeployment = (msg, progress, isErr, ex) =>
-            report(msg, progress >= 100 ? 99 : progress, isErr, ex);
+        {
+            reportedError = isErr || ex != null ? msg : null;
+            return report(msg, progress >= 100 ? 99 : progress, isErr, ex);
+        };
 
-        await report(T("正在准备更新..."), 0);
+        await report(Msg("正在准备更新..."), 0);
 
         uint id = (uint)req.ID;
         if (!_stateStore.TryBeginWorldOperation(id, restoring: false))
         {
-            await report(_stateStore.GetRestoreBlockReason(id) ?? T("实例正在处理存档，请稍后重试"), -1, true);
+            await report(_stateStore.GetRestoreBlockMessage(id) ?? Msg("实例正在处理存档，请稍后重试"), -1, true);
             return;
         }
 
@@ -134,7 +139,7 @@ public class ServerUpdateService : BackgroundService
             var server = IConfigBase.ServerList.GetServer((uint)req.ID);
             if (server == null) 
             {
-                await report(T("找不到服务器配置"), -1, true);
+                await report(Msg("找不到服务器配置"), -1, true);
                 return;
             }
 
@@ -185,14 +190,14 @@ public class ServerUpdateService : BackgroundService
             try
             {
                 server.ServerPropertiesPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.ServerPropertiesPath);
-                server.PluginsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.PluginsPath, "plugins", T("插件目录路径必须是实例目录内的相对路径"));
-                server.ModsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.ModsPath, "mods", T("模组目录路径必须是实例目录内的相对路径"));
-                server.WorldPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.WorldPath, "world", T("地图目录路径必须是实例目录内的相对路径"));
-                server.RegionPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.RegionPath, "region", T("Region 目录路径必须是地图目录内的相对路径"));
+                server.PluginsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.PluginsPath, "plugins", Msg("插件目录路径必须是实例目录内的相对路径"));
+                server.ModsPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.ModsPath, "mods", Msg("模组目录路径必须是实例目录内的相对路径"));
+                server.WorldPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.WorldPath, "world", Msg("地图目录路径必须是实例目录内的相对路径"));
+                server.RegionPath = ServerPropertiesPathUtils.NormalizeRelativePath(req.RegionPath, "region", Msg("Region 目录路径必须是地图目录内的相对路径"));
             }
             catch (ArgumentException ex)
             {
-                await report(T("路径配置无效: {0}", ex.Message), -1, true);
+                await report(Msg("路径配置无效: {0}", TaskText.FromException(ex)), -1, true);
                 return;
             }
 
@@ -200,13 +205,13 @@ public class ServerUpdateService : BackgroundService
             {
                 if (BackupArchive.FindSharedBackupInstance(server, IConfigBase.ServerList.GetServerList()) is { } shared)
                 {
-                    await report(T("备份目录与实例 \"{0}\" (#{1}) 冲突，请为每个实例指定独立的备份目录", shared.Name, shared.ID), -1, true);
+                    await report(Msg("备份目录与实例 \"{0}\" (#{1}) 冲突，请为每个实例指定独立的备份目录", shared.Name, shared.ID), -1, true);
                     return;
                 }
             }
             catch (ArgumentException ex)
             {
-                await report(T("备份目录配置无效: {0}", ex.Message), -1, true);
+                await report(Msg("备份目录配置无效: {0}", TaskText.FromException(ex)), -1, true);
                 return;
             }
 
@@ -238,15 +243,15 @@ public class ServerUpdateService : BackgroundService
             // 保存最终配置
             if (!IConfigBase.ServerList.UpdateServer(server, req.Tags))
             {
-                await report(T("找不到服务器配置"), -1, true);
+                await report(Msg("找不到服务器配置"), -1, true);
                 return;
             }
             
-            await report(T("更新完成！"), 100);
+            await report(Msg("更新完成！"), 100);
         }
         catch (Exception ex)
         {
-            await report(ex.Message, -1, true, ex);
+            if (reportedError == null) await report(TaskText.FromException(ex), -1, true, ex);
         }
         finally
         {
