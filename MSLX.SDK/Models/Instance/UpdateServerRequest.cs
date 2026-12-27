@@ -76,6 +76,10 @@ public class UpdateServerRequest : IValidatableObject
     [RegularExpression(@"^(off|mc|(6553[0-5]|655[0-2]\d|65[0-4]\d{2}|6[0-4]\d{3}|[1-5]\d{4}|[1-9]\d{0,3}):.+)$", ErrorMessage = "RconMode 必须为 'off'、'mc' 或 '合法的端口号:密码' 格式")]
     public string RconMode { get; set; } = "off";
 
+    [RegularExpression(@"^(auto|preserve|strip)$", ErrorMessage = "控制台命令前缀模式无效")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ConsoleSlashMode { get; set; }
+
     // ====== Docker 相关配置参数 ======
     public string DockerImage { get; set; } = "MSLX://DockerImage/Java/25";
 

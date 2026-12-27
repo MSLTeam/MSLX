@@ -221,6 +221,8 @@ public partial class InstanceSettingsTab : UserControl
 
         CoreBox.Text = s.Core;
         ArgsBox.Text = s.Args;
+        ConsoleSlashModeRow.IsVisible = s.ConsoleSlashMode != null;
+        SelectComboByTag(ConsoleSlashModeCombo, s.ConsoleSlashMode ?? "auto");
         StopCommandBox.Text = s.StopCommand;
         AllowOriginASCIIColorsToggle.IsChecked = s.AllowOriginASCIIColors;
         EnablePtyToggle.IsChecked = s.EnablePty;
@@ -658,6 +660,7 @@ public partial class InstanceSettingsTab : UserControl
             RegionPath = NormalizeRelativeInstancePath(RegionPathBox.Text, "region"),
             BindFrpId = bindFrpIdVal,
             RconMode = rconModeVal,
+            ConsoleSlashMode = ConsoleSlashModeRow.IsVisible ? GetSelectedComboTag(ConsoleSlashModeCombo) : null,
             DockerImage = dockerImg,
             DockerWorkingDir = workingDir,
             DockerVolumes = string.IsNullOrEmpty(dockerVolumesVal) ? null : dockerVolumesVal,

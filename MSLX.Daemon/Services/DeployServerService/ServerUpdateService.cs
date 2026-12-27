@@ -170,6 +170,7 @@ public class ServerUpdateService : BackgroundService
             server.ExpireTime = req.ExpireTime;
             server.BindFrpId = req.BindFrpId;
             server.RconMode = req.RconMode;
+            server.ConsoleSlashMode = req.ConsoleSlashMode ?? server.ConsoleSlashMode;
             // docker的一堆配置
             server.DockerImage = req.DockerImage;
             server.DockerWorkingDir = req.DockerWorkingDir;

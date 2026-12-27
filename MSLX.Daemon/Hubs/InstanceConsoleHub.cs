@@ -126,6 +126,11 @@ namespace MSLX.Daemon.Hubs
                 return;
             }
 
+            // 仅处理面板提交的整行命令，停服、计划任务、插件和原始 PTY 输入不走这里。
+            if (command.Contains('/') && _stateStore.Get(instanceId)?.CommandPrefix is { } prefix &&
+                IConfigBase.ServerList.GetServer(instanceId) is { } server)
+                command = prefix.Prepare(command, server.ConsoleSlashMode, server.RconMode);
+
             bool success = _consoleService.SendCommand(instanceId, command, true);
             await Clients.Caller.SendAsync("CommandResult", new { success, message = success ? T("命令已发送") : T("发送失败，服务器可能未运行") });
         }

@@ -45,6 +45,7 @@ public class InstanceSettingsController : ControllerBase
         {
             McServerInfo.ServerInfo serverInfo =
                 IConfigBase.ServerList.GetServer(id) ?? throw new Exception(T("未找到服务端实例配置"));
+            serverInfo.ConsoleSlashMode ??= "auto";
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
@@ -185,6 +186,7 @@ public class InstanceSettingsController : ControllerBase
             server.ExpireTime = request.ExpireTime;
             server.BindFrpId = request.BindFrpId;
             server.RconMode = request.RconMode;
+            server.ConsoleSlashMode = request.ConsoleSlashMode ?? server.ConsoleSlashMode;
             // docker的一堆配置
             server.DockerImage = request.DockerImage;
             server.DockerWorkingDir = request.DockerWorkingDir;

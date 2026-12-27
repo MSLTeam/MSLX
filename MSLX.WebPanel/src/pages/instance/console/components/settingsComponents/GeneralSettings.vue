@@ -567,6 +567,12 @@ const rconOptions = [
   { label: t('自定义通讯'), value: 'custom' },
 ];
 
+const consoleSlashOptions = [
+  { label: t('自动识别'), value: 'auto' },
+  { label: t('原样发送'), value: 'preserve' },
+  { label: t('去掉单个 /'), value: 'strip' },
+];
+
 watch([rconSelectType, customRcon], ([type, val]) => {
   if (type === 'custom') {
     formData.value.rconMode = val;
@@ -805,6 +811,9 @@ const initData = async () => {
       worldPath: normalizeRelativeInstancePath(res.worldPath, 'world'),
       regionPath: normalizeRelativeInstancePath(res.regionPath, 'region'),
     };
+    // 旧版守护进程不返回此字段，重新加载时也不能沿用上次的选择。
+    if (!Object.hasOwn(res, 'consoleSlashMode')) delete formData.value.consoleSlashMode;
+    else formData.value.consoleSlashMode ??= 'auto';
 
     // 判断内存单位
     minUnit.value = res.minM > 0 && res.minM % 1024 === 0 ? 'GB' : 'MB';
@@ -2003,6 +2012,21 @@ onUnmounted(() => {
               :placeholder="$t('例如: 25575:password')"
               class="w-full"
             />
+          </div>
+        </div>
+
+        <div
+          v-if="formData.consoleSlashMode !== undefined"
+          class="flex flex-col md:flex-row md:items-center justify-between p-3 md:p-4 border-b border-dashed border-zinc-100 dark:border-zinc-800/60 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors rounded-xl"
+        >
+          <div class="flex-1 pr-0 md:pr-8 mb-3 md:mb-0 min-w-[200px]">
+            <div class="text-sm font-medium text-[var(--td-text-color-primary)] leading-snug">{{ $t('控制台命令前缀') }}</div>
+            <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
+              {{ $t('仅影响手动输入的命令。例如将 /help 发送为 help，保留 //wand。') }}
+            </div>
+          </div>
+          <div class="w-full md:w-[340px] shrink-0">
+            <t-select v-model="formData.consoleSlashMode" :options="consoleSlashOptions" class="w-full" />
           </div>
         </div>
 

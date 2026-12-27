@@ -1,4 +1,5 @@
 {
+  "控制台命令前缀模式无效": "Invalid console command prefix mode.",
   "CDN/反代真实IP开关不能为空": "Specify whether to use the original client IP behind a CDN or reverse proxy.",
   "CDN私密请求头验证密钥长度不能超过128个字符": "The CDN verification key cannot exceed 128 characters.",
   "CPU 算力限制必须大于 1%（100% 代表分配 1 个核心的算力）": "CPU limit must be greater than 1%. 100% equals one CPU core.",

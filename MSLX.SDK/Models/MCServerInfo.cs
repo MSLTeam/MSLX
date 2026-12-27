@@ -42,6 +42,7 @@ public class McServerInfo
         public string? BindFrpId { get; set; }
 
         public string RconMode { get; set; } = "off";
+        public string? ConsoleSlashMode { get; set; }
         
         // ====== Docker 字段 ======
         public string DockerImage { get; set; } = "MSLX://DockerImage/Java/25";
