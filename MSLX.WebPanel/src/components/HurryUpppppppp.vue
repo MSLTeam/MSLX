@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, computed } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 
@@ -8,33 +9,33 @@ const urgeCount = ref(0);
 const isShaking = ref(false);
 
 const phrases = [
-  '开发者收到了你的怨念！(╯°□°）╯︵ ┻━┻',
-  '正在疯狂敲击键盘中... 🔥',
-  '生产队的驴都不敢这么歇！🐴',
-  '别催了别催了，头发已经掉光了！👴',
-  '再催就把 Bug 变成 Feature！🐛',
-  '服务器正在冒烟... 💥',
-  '正在与 Bug 进行殊死搏斗！⚔️',
-  '不要急，我在试图理解我昨晚写的代码... 🤔',
-  '进度条：99%... (卡住了) 🚫',
-  '键盘冒火星子了！灭火器准备！🧯',
-  '新建文件夹 (2) - 最终版 - 绝对不改版.zip 📁',
+  t('开发者收到了你的怨念！(╯°□°）╯︵ ┻━┻'),
+  t('正在疯狂敲击键盘中... 🔥'),
+  t('生产队的驴都不敢这么歇！🐴'),
+  t('别催了别催了，头发已经掉光了！👴'),
+  t('再催就把 Bug 变成 Feature！🐛'),
+  t('服务器正在冒烟... 💥'),
+  t('正在与 Bug 进行殊死搏斗！⚔️'),
+  t('不要急，我在试图理解我昨晚写的代码... 🤔'),
+  t('进度条：99%... (卡住了) 🚫'),
+  t('键盘冒火星子了！灭火器准备！🧯'),
+  t('新建文件夹 (2) - 最终版 - 绝对不改版.zip 📁'),
   '404 Developer Not Found 🤖',
-  '已读不回 (假的，正在改) 📱',
-  '正在向虚空终端请求算力... 🧠',
-  '画饼中，请稍后... 🥞',
-  '再催我就去提瓦特大陆摸鱼了！🎣',
-  '纳西妲说她想吃枣椰蜜糖，没空写代码！🍬',
-  '正在虚空终端检索：《如何 1 秒写完代码》... 🧠',
-  '知识与你分享，但 Bug 不行！📖',
-  '再催？再催就把你关进净善宫陪我一起加班！🏰',
-  '陷入了改 Bug 的花神诞祭轮回... 第168次尝试... 🔄',
-  '别急，代码还在梦境里生长呢 💤',
-  '所有的代码，皆是智慧的结晶（大概）✨',
-  '我要去上个厕所，把写不完的焦虑通通冲走！🚽',
-  '兰那罗说这行代码它不想修，它想去唱歌 🎶',
-  '或许... 我们可以用罐装知识把功能直接灌进去？🤔',
-  '这虽然是痛痛，但也是成长的过程... (指修Bug) 🩹',
+  t('已读不回 (假的，正在改) 📱'),
+  t('正在向虚空终端请求算力... 🧠'),
+  t('画饼中，请稍后... 🥞'),
+  t('再催我就去提瓦特大陆摸鱼了！🎣'),
+  t('纳西妲说她想吃枣椰蜜糖，没空写代码！🍬'),
+  t('正在虚空终端检索：《如何 1 秒写完代码》... 🧠'),
+  t('知识与你分享，但 Bug 不行！📖'),
+  t('再催？再催就把你关进净善宫陪我一起加班！🏰'),
+  t('陷入了改 Bug 的花神诞祭轮回... 第168次尝试... 🔄'),
+  t('别急，代码还在梦境里生长呢 💤'),
+  t('所有的代码，皆是智慧的结晶（大概）✨'),
+  t('我要去上个厕所，把写不完的焦虑通通冲走！🚽'),
+  t('兰那罗说这行代码它不想修，它想去唱歌 🎶'),
+  t('或许... 我们可以用罐装知识把功能直接灌进去？🤔'),
+  t('这虽然是痛痛，但也是成长的过程... (指修Bug) 🩹'),
 ];
 
 // 彩蛋视频列表与弹窗状态
@@ -44,10 +45,10 @@ const currentBvid = ref('');
 
 // 根据点击次数显示的文案
 const dynamicText = computed(() => {
-  if (urgeCount.value === 0) return '这里正在进行一项神秘的大工程...';
-  if (urgeCount.value < 5) return '工期正在加急！';
-  if (urgeCount.value < 10) return '好痛！别点啦！';
-  return '呜呜呜，错啦，这就去写代码！😭';
+  if (urgeCount.value === 0) return t('这里正在进行一项神秘的大工程...');
+  if (urgeCount.value < 5) return t('工期正在加急！');
+  if (urgeCount.value < 10) return t('好痛！别点啦！');
+  return t('呜呜呜，错啦，这就去写代码！😭');
 });
 
 // 催更按钮点击事件
@@ -73,7 +74,7 @@ const handleUrge = () => {
 
   // 点击次数过多时的特殊反馈
   if (urgeCount.value > 20) {
-    msg = '键盘已经被敲烂了！求放过！🆘';
+    msg = t('键盘已经被敲烂了！求放过！🆘');
     MessagePlugin.error(msg);
   } else {
     MessagePlugin.success(msg);
@@ -85,11 +86,11 @@ const handleUrge = () => {
   <div class="construction-container">
     <div class="content-wrapper">
       <div class="image-box" :class="{ 'shake-anim': isShaking }">
-        <img src="@/assets/others/aowu.jpg" alt="施工中" class="mascot-img" />
+        <img src="@/assets/others/aowu.jpg" :alt="$t('施工中')" class="mascot-img" />
         <div class="halo"></div>
       </div>
 
-      <h1 class="main-title">嗷呜！Ｏ(≧口≦)Ｏ</h1>
+      <h1 class="main-title">{{ $t('嗷呜！Ｏ(≧口≦)Ｏ') }}</h1>
 
       <p class="description">{{ dynamicText }}</p>
 
@@ -104,7 +105,7 @@ const handleUrge = () => {
               <path d="M8.5 1L2 9h5v6l6.5-8h-5V1z" />
             </svg>
           </template>
-          催更 ({{ urgeCount }})
+          {{ $t('催更 ({0})', [urgeCount]) }}
         </t-button>
       </div>
     </div>
@@ -112,7 +113,7 @@ const handleUrge = () => {
     <!-- 催更彩蛋弹窗 -->
     <t-dialog
       v-model:visible="easterEggVisible"
-      header="(￣^￣) 让你催让你催"
+      :header="$t('(￣^￣) 让你催让你催')"
       attach="body"
       width="69%"
       top="5vh"

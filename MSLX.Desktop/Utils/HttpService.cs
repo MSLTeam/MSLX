@@ -81,7 +81,7 @@ namespace MSLX.Desktop.Utils
             if (!response.IsSuccess)
             {
                 throw new HttpRequestException(
-                    $"HTTP请求失败: {response.Content}",
+                    T("HTTP请求失败: {0}", response.Content),
                     new Exception(response.StatusCode.ToString()));
             }
 
@@ -139,7 +139,7 @@ namespace MSLX.Desktop.Utils
             }
             catch (OperationCanceledException)
             {
-                httpResponse.Exception = new OperationCanceledException("请求已取消");
+                httpResponse.Exception = new OperationCanceledException(T("请求已取消"));
                 Console.WriteLine($"HTTP GET已取消 - URL: {url}");
                 Debug.WriteLine($"HTTP GET已取消 - URL: {url}");
             }
@@ -284,7 +284,7 @@ namespace MSLX.Desktop.Utils
                     throw new ArgumentOutOfRangeException(
                         nameof(contentType),
                         contentType,
-                        "不支持的内容类型");
+                        T("不支持的内容类型"));
             }
         }
 
@@ -432,7 +432,7 @@ namespace MSLX.Desktop.Utils
                 UAType.Android => _androidUA,
                 UAType.iOS => _iosUA,
                 UAType.Custom => string.Empty,
-                _ => throw new ArgumentOutOfRangeException(nameof(type), type, "不支持的UA类型")
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, T("不支持的UA类型"))
             };
         }
 

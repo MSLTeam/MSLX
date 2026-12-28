@@ -57,8 +57,8 @@ public partial class CreateMSLFrpTunnel : UserControl
         try
         {
             var dialog = DialogService.DialogManager.CreateDialog()
-                .WithTitle("登录中")
-                .WithContent(new TextBlock { Text = "获取用户信息……" });
+                .WithTitle(T("登录中"))
+                .WithContent(new TextBlock { Text = T("获取用户信息……") });
             dialog.TryShow();
 
             response ??= await MSLUserService.GetAsync("/frp/userInfo", null);
@@ -71,7 +71,7 @@ public partial class CreateMSLFrpTunnel : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("获取用户信息失败，请重新登录")
+                .WithTitle(T("获取用户信息失败，请重新登录"))
                 .WithContent((response.Exception as Exception)?.Message ?? string.Empty)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -85,19 +85,19 @@ public partial class CreateMSLFrpTunnel : UserControl
                 // 用户信息
                 string Username = json["data"]?["name"]?.Value<string>() ?? string.Empty;
                 int userGroup = json["data"]?["user_group"]?.Value<int>() ?? 0;
-                string UserGroup = userGroup == 6 ? "超级管理员"
-                    : userGroup == 1 ? "高级会员"
-                    : userGroup == 2 ? "超级会员" : "普通用户";
+                string UserGroup = userGroup == 6 ? T("超级管理员")
+                    : userGroup == 1 ? T("高级会员")
+                    : userGroup == 2 ? T("超级会员") : T("普通用户");
                 string UserMaxTunnels = json["data"]?["maxTunnelCount"]?.Value<string>() ?? string.Empty;
                 long outdated = json["data"]?["outdated"]?.Value<long>() ?? 0;
                 string UserOutdated = outdated == 3749682420
-                    ? "长期有效"
+                    ? T("长期有效")
                     : outdated.ToString();
 
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Success)
-                .WithTitle("登录成功！")
-                .WithContent("成功登录到MSL Frp服务")
+                .WithTitle(T("登录成功！"))
+                .WithContent(T("成功登录到MSL Frp服务"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 _mainPage = new MainPage(this, new MainPage.UserInfo
@@ -114,7 +114,7 @@ public partial class CreateMSLFrpTunnel : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("获取用户信息失败")
+                .WithTitle(T("获取用户信息失败"))
                 .WithContent(json["msg"]?.ToString() ?? string.Empty)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -127,7 +127,7 @@ public partial class CreateMSLFrpTunnel : UserControl
             DialogService.DialogManager.DismissDialog();
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("获取用户信息失败")
+                .WithTitle(T("获取用户信息失败"))
                 .WithContent(ex.Message)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();

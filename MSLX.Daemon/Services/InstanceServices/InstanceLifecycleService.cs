@@ -93,19 +93,19 @@ public class InstanceLifecycleService : IInstanceLifecycleService
     {
         if (_stateStore.IsRestarting(instanceId))
         {
-            return (4, "重启中");
+            return (4, T("重启中"));
         }
 
         if (_stateStore.Get(instanceId) is { } context)
         {
             if (context.IsStopping)
             {
-                return (3, "停止中");
+                return (3, T("停止中"));
             }
 
             if (context.IsInitializing)
             {
-                return (1, "启动中");
+                return (1, T("启动中"));
             }
 
             if (context.Process != null)
@@ -118,13 +118,13 @@ public class InstanceLifecycleService : IInstanceLifecycleService
 
                     if (isRunning)
                     {
-                        return (2, "运行中");
+                        return (2, T("运行中"));
                     }
                 }
             }
         }
 
-        return (0, "未启动");
+        return (0, T("未启动"));
     }
 
     /// <summary>
@@ -161,19 +161,19 @@ public class InstanceLifecycleService : IInstanceLifecycleService
             if (_stateStore.GetRestoreBlockReason(instanceId) is { } blocked)
                 return (false, blocked);
             if (IsServerRunning(instanceId))
-                return (false, "该服务器已经在运行中或正在启动中");
+                return (false, T("该服务器已经在运行中或正在启动中"));
 
             if (!isAutoRestart)
                 _crashGuard.Reset(instanceId);
 
             var serverInfo = IConfigBase.ServerList.GetServer(instanceId);
             if (serverInfo == null)
-                return (false, "找不到指定的服务器配置");
+                return (false, T("找不到指定的服务器配置"));
 
             var context = new ServerContext { IsInitializing = true };
             _stateStore.Set(instanceId, context);
             _ = Task.Run(() => _launcher.LaunchAsync(instanceId, context, serverInfo, skipEulaCheck, isAutoRestart, HandleServerExit));
-            return (true, "正在启动服务器...");
+            return (true, T("正在启动服务器..."));
         }
     }
 
@@ -498,7 +498,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
 
                 if (!stopTriggered)
                 {
-                    return (false, "重启失败：无法停止当前正在运行的服务器实例。");
+                    return (false, T("重启失败：无法停止当前正在运行的服务器实例。"));
                 }
 
                 var serverInfo = IConfigBase.ServerList?.GetServer(instanceId);
@@ -515,7 +515,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
                     if (waitedMs >= maxWaitSeconds * 1000)
                     {
                         _logger.LogWarning($"重启实例 {instanceId} 失败：等待服务器停止超时 ({maxWaitSeconds}s)。请尝试手动强制结束。");
-                        return (false, $"重启失败：等待服务器停止超时 ({maxWaitSeconds}s)。请尝试手动强制结束。");
+                        return (false, T("重启失败：等待服务器停止超时 ({0}s)。请尝试手动强制结束。", maxWaitSeconds));
                     }
                 }
 
@@ -539,7 +539,7 @@ public class InstanceLifecycleService : IInstanceLifecycleService
         catch (Exception ex)
         {
             _logger.LogError(ex, $"重启实例 {instanceId} 异常");
-            return (false, $"重启流程发生异常: {ex.Message}");
+            return (false, T("重启流程发生异常: {0}", ex.Message));
         }
         finally
         {

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { nodeResourceUrl, getPageNodeId } from '@/utils/nodeTarget';
 import { request } from '@/utils/request';
 import {
@@ -50,19 +51,19 @@ export async function cancelCreationWithConfirm(serverId: string): Promise<boole
 
   const confirmed = await new Promise<boolean>((resolve) => {
     const dialog = DialogPlugin({
-      header: '取消部署',
+      header: t('取消部署'),
       theme: 'warning',
       confirmBtn: {
-        content: '确认取消',
+        content: t('确认取消'),
         theme: 'primary',
       },
       cancelBtn: {
-        content: '继续部署',
+        content: t('继续部署'),
         theme: 'default',
       },
       body: () =>
         h('div', { style: 'display: flex; flex-direction: column; gap: 12px; padding: 4px 0;' }, [
-          h('p', { style: 'margin: 0; font-size: 14px; color: var(--td-text-color-primary);' }, '确定要取消当前服务器实例的部署任务吗？'),
+          h('p', { style: 'margin: 0; font-size: 14px; color: var(--td-text-color-primary);' }, t('确定要取消当前服务器实例的部署任务吗？')),
           h(
             Checkbox,
             {
@@ -80,7 +81,7 @@ export async function cancelCreationWithConfirm(serverId: string): Promise<boole
                 {
                   style: 'color: var(--td-error-color, #e34d59); font-size: 13px;',
                 },
-                '同时清理已下载的实例文件 (删除实例文件夹及文件)',
+                t('同时清理已下载的实例文件 (删除实例文件夹及文件)'),
               ),
           ),
         ]),
@@ -104,7 +105,7 @@ export async function cancelCreationWithConfirm(serverId: string): Promise<boole
   }
 
   await postCancelCreateInstance(serverId, cleanupFiles.value);
-  MessagePlugin.success(cleanupFiles.value ? '已取消部署并清理文件' : '已取消部署，文件已保留');
+  MessagePlugin.success(cleanupFiles.value ? t('已取消部署并清理文件') : t('已取消部署，文件已保留'));
   return true;
 }
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using MSLX.Desktop.Models;
+using MSLX.Desktop.Utils.API;
 using System;
 using System.Threading.Tasks;
 
@@ -42,10 +43,7 @@ namespace MSLX.Desktop.Services
                 await DisposeAsync();
 
             _connection = new HubConnectionBuilder()
-                .WithUrl($"{ConfigStore.DaemonAddress}/api/hubs/frpLogsHub", options =>
-                {
-                    options.Headers.Add("x-api-key", ConfigStore.DaemonApiKey);
-                })
+                .WithUrl($"{ConfigStore.DaemonAddress}/api/hubs/frpLogsHub", DaemonAPIService.ConfigureHub)
                 .WithAutomaticReconnect()
                 .Build();
 

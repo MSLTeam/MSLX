@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { computed, ref, type Ref } from 'vue';
 import { useElementSize } from '@vueuse/core';
 
@@ -60,7 +61,7 @@ export function useDynamicBreadcrumbs(
 
   const fullBreadcrumbs = computed<BreadcrumbItem[]>(() => {
     const parts = currentPath.value.split('/').filter((p) => p);
-    const crumbs: BreadcrumbItem[] = [{ name: '根目录', path: '' }];
+    const crumbs: BreadcrumbItem[] = [{ name: t('根目录'), path: '' }];
     let accumPath = '';
     parts.forEach((part) => {
       accumPath = accumPath ? `${accumPath}/${part}` : part;

@@ -53,7 +53,7 @@ namespace MSLX.Daemon.Hubs
         {
             if (!HasPermission(instanceId))
             {
-                throw new HubException("未找到实例资源");
+                throw new HubException(T("未找到实例资源"));
             }
 
             await Groups.AddToGroupAsync(Context.ConnectionId, instanceId.ToString());
@@ -78,7 +78,7 @@ namespace MSLX.Daemon.Hubs
         public async Task<object> ResumeConsole(uint instanceId, ConsoleCursor? logCursor, ConsoleCursor? ptyCursor,
             bool pty, int cols, int rows)
         {
-            if (!HasPermission(instanceId)) throw new HubException("未找到实例资源");
+            if (!HasPermission(instanceId)) throw new HubException(T("未找到实例资源"));
             await Groups.AddToGroupAsync(Context.ConnectionId, instanceId.ToString());
             if (pty)
             {
@@ -103,7 +103,7 @@ namespace MSLX.Daemon.Hubs
         {
             if (!HasPermission(instanceId))
             {
-                throw new HubException("未找到实例资源");
+                throw new HubException(T("未找到实例资源"));
             }
 
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, instanceId.ToString());
@@ -116,18 +116,23 @@ namespace MSLX.Daemon.Hubs
         {
             if (!HasPermission(instanceId))
             {
-                await Clients.Caller.SendAsync("CommandResult", new { success = false, message = "未找到实例资源" });
+                await Clients.Caller.SendAsync("CommandResult", new { success = false, message = T("未找到实例资源") });
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(command))
             {
-                await Clients.Caller.SendAsync("CommandResult", new { success = false, message = "命令不能为空" });
+                await Clients.Caller.SendAsync("CommandResult", new { success = false, message = T("命令不能为空") });
                 return;
             }
 
+            // 仅处理面板提交的整行命令，停服、计划任务、插件和原始 PTY 输入不走这里。
+            if (command.Contains('/') && _stateStore.Get(instanceId)?.CommandPrefix is { } prefix &&
+                IConfigBase.ServerList.GetServer(instanceId) is { } server)
+                command = prefix.Prepare(command, server.ConsoleSlashMode, server.RconMode);
+
             bool success = _consoleService.SendCommand(instanceId, command, true);
-            await Clients.Caller.SendAsync("CommandResult", new { success, message = success ? "命令已发送" : "发送失败，服务器可能未运行" });
+            await Clients.Caller.SendAsync("CommandResult", new { success, message = success ? T("命令已发送") : T("发送失败，服务器可能未运行") });
         }
 
         /// <summary>
@@ -137,7 +142,7 @@ namespace MSLX.Daemon.Hubs
         {
             if (!HasPermission(instanceId))
             {
-                throw new HubException("未找到实例资源");
+                throw new HubException(T("未找到实例资源"));
             }
 
             await Groups.AddToGroupAsync(Context.ConnectionId, "pty_" + instanceId);
@@ -171,7 +176,7 @@ namespace MSLX.Daemon.Hubs
         {
             if (!HasPermission(instanceId))
             {
-                throw new HubException("未找到实例资源");
+                throw new HubException(T("未找到实例资源"));
             }
 
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, "pty_" + instanceId);

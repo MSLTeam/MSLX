@@ -16,7 +16,7 @@ public class DeleteBackupRequest : IValidatableObject
         if (FileName.Contains("/") || FileName.Contains("\\") || FileName.Contains(".."))
         {
             yield return new ValidationResult(
-                "文件名包含非法字符，禁止路径跳转操作。",
+                T("文件名包含非法字符，禁止路径跳转操作。"),
                 new[] { nameof(FileName) }
             );
         }
@@ -25,7 +25,7 @@ public class DeleteBackupRequest : IValidatableObject
         if (FileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
             yield return new ValidationResult(
-                "文件名包含系统不允许的特殊字符。",
+                T("文件名包含系统不允许的特殊字符。"),
                 new[] { nameof(FileName) }
             );
         }
@@ -34,7 +34,7 @@ public class DeleteBackupRequest : IValidatableObject
         if (!FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
             yield return new ValidationResult(
-               "仅允许删除 .zip 格式的备份文件。",
+               T("仅允许删除 .zip 格式的备份文件。"),
                new[] { nameof(FileName) }
            );
         }

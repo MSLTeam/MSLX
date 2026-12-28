@@ -44,37 +44,37 @@ public class InstanceController : ControllerBase
 
                 return result
                     ? Ok(ApiResponseService.Success(msg))
-                    : Ok(ApiResponseService.Error("服务器开启失败：" + msg));
+                    : Ok(ApiResponseService.Error(T("服务器开启失败：{0}", msg)));
             case "stop":
                 bool suc = _lifecycleService.StopServer(request.ID!.Value);
                 return suc
-                    ? Ok(ApiResponseService.Success("已发送停止服务器指令"))
-                    : Ok(ApiResponseService.Error("服务器停止失败"));
+                    ? Ok(ApiResponseService.Success(T("已发送停止服务器指令")))
+                    : Ok(ApiResponseService.Error(T("服务器停止失败")));
             case "restart":
                 var (restartSuccess, restartMsg) = await _lifecycleService.RestartServer(request.ID!.Value);
                 return restartSuccess
                     ? Ok(ApiResponseService.Success(restartMsg))
-                    : Ok(ApiResponseService.Error("服务器重启失败：" + restartMsg));
+                    : Ok(ApiResponseService.Error(T("服务器重启失败：{0}", restartMsg)));
             case "forceExit":
                 bool sucFE = _lifecycleService.ForceKillServer(request.ID!.Value);
                 return sucFE
-                    ? Ok(ApiResponseService.Success("已发送强制结束进程指令"))
-                    : Ok(ApiResponseService.Error("实例强制结束失败"));
+                    ? Ok(ApiResponseService.Success(T("已发送强制结束进程指令")))
+                    : Ok(ApiResponseService.Error(T("实例强制结束失败")));
             case "agreeEula":
                 bool isAgree = bool.Parse(requestQuery);
                 bool ageula = await _lifecycleService.AgreeEULA(request.ID!.Value, isAgree);
                 return ageula
-                    ? Ok(ApiResponseService.Success("执行成功"))
-                    : Ok(ApiResponseService.Error("执行失败"));
+                    ? Ok(ApiResponseService.Success(T("执行成功")))
+                    : Ok(ApiResponseService.Error(T("执行失败")));
             case "backup":
                 var userId = User?.FindFirst("UserId")?.Value ?? "";
                 bool backup = _backupService.StartBackupServer(request.ID!.Value, userId);
                 return backup
-                    ? Ok(ApiResponseService.Success("已开始备份···"))
-                    : Ok(ApiResponseService.Error("服务器可能不在运行，启动备份失败！"));
+                    ? Ok(ApiResponseService.Success(T("已开始备份···")))
+                    : Ok(ApiResponseService.Error(T("服务器可能不在运行，启动备份失败！")));
             default:
                 // 按道理模型拦截了 这里走不到的
-                return Ok(ApiResponseService.Error("无效的操作"));
+                return Ok(ApiResponseService.Error(T("无效的操作")));
         }
     }
 }

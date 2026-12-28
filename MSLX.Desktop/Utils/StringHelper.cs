@@ -19,7 +19,7 @@ namespace MSLX.Desktop.Utils
         {
             if (length < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(length), "长度不能为负数");
+                throw new ArgumentOutOfRangeException(nameof(length), T("长度不能为负数"));
             }
 
             const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";

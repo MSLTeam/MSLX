@@ -36,7 +36,7 @@ public class PluginActionController : ControllerBase
 
             if (string.IsNullOrEmpty(dllPath) && request.Action.ToLower() != "cancel")
             {
-                return Error("找不到对应的插件文件");
+                return Error(T("找不到对应的插件文件"));
             }
 
             return request.Action.ToLower() switch
@@ -47,7 +47,7 @@ public class PluginActionController : ControllerBase
                 "cancel"  => CancelPendingAction(request.Id, dllPath),
                 "enable_public"  => SetPublicAccess(request.Id, true),
                 "disable_public" => SetPublicAccess(request.Id, false),
-                _         => Error("未知的操作类型")
+                _         => Error(T("未知的操作类型"))
             };
         }
         finally { gate.Release(); }
@@ -56,7 +56,7 @@ public class PluginActionController : ControllerBase
     private IActionResult SetPublicAccess(string pluginId, bool enabled)
     {
         IConfigBase.Config.WriteConfigKey($"Plugins:PublicAccess:{pluginId}", enabled);
-        return Success(enabled ? "已开启该插件公开访问" : "已关闭该插件公开访问");
+        return Success(enabled ? T("已开启该插件公开访问") : T("已关闭该插件公开访问"));
     }
 
 
@@ -72,11 +72,11 @@ public class PluginActionController : ControllerBase
 
             _pluginManager.UnloadPlugin(dllPath);
 
-            return Success("插件已成功禁用并卸载，立即生效");
+            return Success(T("插件已成功禁用并卸载，立即生效"));
         }
         catch (Exception ex)
         {
-            return Error($"禁用操作失败: {ex.Message}");
+            return Error(T("禁用操作失败: {0}", ex.Message));
         }
     }
 
@@ -93,12 +93,12 @@ public class PluginActionController : ControllerBase
         {
             var success = _pluginManager.LoadPlugin(dllPath);
             if (success)
-                return Success("插件已成功启用并加载生效");
+                return Success(T("插件已成功启用并加载生效"));
             else
-                return Error("插件启用失败，请查看后台日志");
+                return Error(T("插件启用失败，请查看后台日志"));
         }
 
-        return Success("插件已恢复正常启用状态");
+        return Success(T("插件已恢复正常启用状态"));
     }
 
     private IActionResult DeletePlugin(string dllPath)
@@ -123,18 +123,18 @@ public class PluginActionController : ControllerBase
                 try {
                     System.IO.File.Delete(dllPath);
                     System.IO.File.Delete(deleteMarker);
-                    return Success("插件已成功删除并卸载！");
+                    return Success(T("插件已成功删除并卸载！"));
                 }
                 catch
                 {
-                    return Success("插件已标记为删除，将在下次重启时彻底删除文件");
+                    return Success(T("插件已标记为删除，将在下次重启时彻底删除文件"));
                 }
             }
-            return Success("插件已移除");
+            return Success(T("插件已移除"));
         }
         catch (Exception ex)
         {
-            return Error($"删除操作失败: {ex.Message}");
+            return Error(T("删除操作失败: {0}", ex.Message));
         }
     }
 
@@ -151,11 +151,11 @@ public class PluginActionController : ControllerBase
             if (System.IO.File.Exists(dllPath + ".new")) System.IO.File.Delete(dllPath + ".new");
             if (System.IO.File.Exists(dllPath + ".disabled")) System.IO.File.Delete(dllPath + ".disabled");
 
-            return Success("已成功撤销所有待处理的变更操作");
+            return Success(T("已成功撤销所有待处理的变更操作"));
         }
         catch (Exception ex)
         {
-            return Error($"撤销操作失败: {ex.Message}");
+            return Error(T("撤销操作失败: {0}", ex.Message));
         }
     }
 

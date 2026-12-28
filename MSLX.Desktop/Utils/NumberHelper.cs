@@ -13,7 +13,7 @@ namespace MSLX.Desktop.Utils
         {
             if (start > end)
             {
-                throw new ArgumentOutOfRangeException(nameof(start), "起始值不能大于结束值");
+                throw new ArgumentOutOfRangeException(nameof(start), T("起始值不能大于结束值"));
             }
             return (new Random()).Next(start, end + 1);
         }

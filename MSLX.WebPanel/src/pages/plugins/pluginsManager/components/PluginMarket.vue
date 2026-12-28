@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, t } from '@/i18n';
 import { getPageNodeId } from '@/utils/nodeTarget';
 const targetNodeId = getPageNodeId();
 import { getDaemonStatusInfo } from '@/api/update';
@@ -49,7 +50,7 @@ const fetchMarketList = async () => {
     marketList.value = res.list;
     pagination.total = res.total;
   } catch (error: any) {
-    MessagePlugin.error('获取市场列表失败: ' + error.message);
+    MessagePlugin.error(t('获取市场列表失败: {0}', [error.message]));
   } finally {
     listLoading.value = false;
   }
@@ -118,7 +119,7 @@ const openVersionDialog = async (plugin: MarketPluginModel) => {
     const res = await getMarketPluginVersions(plugin.appId, { page: 1, size: 20 });
     versionsList.value = res.list;
   } catch (error: any) {
-    MessagePlugin.error('获取版本列表失败: ' + error.message);
+    MessagePlugin.error(t('获取版本列表失败: {0}', [error.message]));
     versionDialogVisible.value = false;
   } finally {
     versionsLoading.value = false;
@@ -131,7 +132,7 @@ const handleInstallVersion = async (version: MarketPluginVersionModel) => {
   const executeInstall = async () => {
     installState.isInstalling = true;
     installState.progress = 0;
-    installState.message = '正在请求下载...';
+    installState.message = t('正在请求下载...');
 
     const formatFileName = (appId: string) => {
       return (
@@ -148,13 +149,13 @@ const handleInstallVersion = async (version: MarketPluginVersionModel) => {
       pollInstallStatus(res.taskId);
     } catch (error: any) {
       installState.isInstalling = false;
-      MessagePlugin.error(`提交安装失败: ${error.message}`);
+      MessagePlugin.error(t('提交安装失败: {0}', [error.message]));
     }
   };
 
   // 检查 SDK 版本
   if (requiresHigherSdk(version.minSdkVersion)) {
-    MessagePlugin.error('插件要求更高的节点版本，请先升级目标节点');
+    MessagePlugin.error(t('插件要求更高的节点版本，请先升级目标节点'));
     return;
   } else {
     // 版本兼容
@@ -175,8 +176,8 @@ const pollInstallStatus = (taskId: string) => {
         installState.isInstalling = false;
         versionDialogVisible.value = false;
         NotificationPlugin.success({
-          title: '插件安装成功',
-          content: '新插件已就绪并已自动热加载生效！',
+          title: t('插件安装成功'),
+          content: t('新插件已就绪并已自动热加载生效！'),
           duration: 5000,
           closeBtn: true,
         });
@@ -187,12 +188,12 @@ const pollInstallStatus = (taskId: string) => {
       } else if (res.status === 'error') {
         clearInterval(installState.timer);
         installState.isInstalling = false;
-        MessagePlugin.error(`安装失败: ${res.message}`);
+        MessagePlugin.error(t('安装失败: {0}', [res.message]));
       }
     } catch (error: any) {
       clearInterval(installState.timer);
       installState.isInstalling = false;
-      MessagePlugin.error(`查询进度异常: ${error.message}`);
+      MessagePlugin.error(t('查询进度异常: {0}', [error.message]));
     }
   }, 1000);
 };
@@ -225,7 +226,7 @@ const requiresHigherSdk = (minSdk?: string) => {
 };
 
 const onDialogClose = () => {
-  if (installState.isInstalling) MessagePlugin.warning('安装正在后台进行');
+  if (installState.isInstalling) MessagePlugin.warning(t('安装正在后台进行'));
   if (installState.timer) clearInterval(installState.timer);
   installState.isInstalling = false;
 };
@@ -252,7 +253,7 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
               : 'text-[var(--td-text-color-secondary)] border border-transparent hover:bg-[var(--td-bg-color-secondarycontainer)] hover:text-[var(--td-text-color-primary)]'
           ]"
         >
-          全部
+          {{ $t('全部') }}
         </button>
         <button
           v-for="cat in categories"
@@ -271,14 +272,14 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
     </div>
 
     <div v-if="listLoading" class="flex flex-col items-center justify-center py-24">
-      <t-loading size="medium" text="正在从 MSLX 星系加载插件生态..." />
+      <t-loading size="medium" :text="$t('正在从 MSLX 星系加载插件生态...')" />
     </div>
 
     <div
       v-else-if="marketList.length === 0"
       class="py-24 text-center design-card bg-white/40 dark:bg-zinc-800/40 rounded-2xl border-2 border-dashed border-[var(--td-component-border)]"
     >
-      <div class="text-[var(--td-text-color-secondary)]">星空浩瀚，未找到相关插件。换个词试试？</div>
+      <div class="text-[var(--td-text-color-secondary)]">{{ $t('星空浩瀚，未找到相关插件。换个词试试？') }}</div>
     </div>
 
     <div v-else class="flex flex-col">
@@ -304,8 +305,8 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
                 {{ item.name }}
               </h3>
               <!-- 官方插件通过判断开发者uid 哈哈哈 -->
-              <t-tag v-if="item.developerUid === 1 || item.developerUid === 5" theme="success">MSLX 官方</t-tag>
-              <t-tag v-else theme="primary">社区插件</t-tag>
+              <t-tag v-if="item.developerUid === 1 || item.developerUid === 5" theme="success">{{ $t('MSLX 官方') }}</t-tag>
+              <t-tag v-else theme="primary">{{ $t('社区插件') }}</t-tag>
               <t-tag>{{ item.appId }}</t-tag>
 
               <template v-if="item.categoryList && item.categoryList.length > 0">
@@ -360,10 +361,10 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
               target="_blank"
               class="hover:!text-primary hover:!border-primary"
             >
-              <template #icon><link-icon /></template> 查看详情
+              <template #icon><link-icon /></template> {{ $t('查看详情') }}
             </t-button>
             <t-button theme="primary" shape="round" @click="openVersionDialog(item)">
-              <template #icon><download-icon /></template> 安装版本
+              <template #icon><download-icon /></template> {{ $t('安装版本') }}
             </t-button>
           </div>
         </div>
@@ -375,7 +376,7 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
           :disabled="pagination.current === 1"
           @click="changePage(pagination.current - 1)"
         >
-          <chevron-left-icon size="16px" /> 上一页
+          <chevron-left-icon size="16px" /> {{ $t('上一页') }}
         </button>
 
         <div class="flex items-center gap-1">
@@ -402,14 +403,14 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
           @click="changePage(pagination.current + 1)"
           :disabled="pagination.current === totalPages"
         >
-          下一页 <chevron-right-icon size="16px" />
+          {{ $t('下一页') }} <chevron-right-icon size="16px" />
         </button>
       </div>
     </div>
 
     <t-dialog
       v-model:visible="versionDialogVisible"
-      :header="activePlugin ? `安装插件: ${activePlugin.name}` : '版本选择'"
+      :header="activePlugin ? $t('安装插件: {0}', [activePlugin.name]) : $t('版本选择')"
       width="640px"
       :footer="false"
       @close="onDialogClose"
@@ -418,15 +419,15 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
         <div v-if="installState.isInstalling" class="py-12 flex flex-col items-center justify-center space-y-4">
           <div class="text-primary font-bold">{{ installState.message }}</div>
           <t-progress :percentage="installState.progress" :color="{ from: '#0052D9', to: '#00A870' }" class="w-3/4" />
-          <div class="text-xs text-zinc-400 mt-2">下载过程中请勿关闭窗口...</div>
+          <div class="text-xs text-zinc-400 mt-2">{{ $t('下载过程中请勿关闭窗口...') }}</div>
         </div>
 
         <template v-else>
           <div v-if="versionsLoading" class="py-20 flex justify-center">
-            <t-loading size="small" text="正在获取可用版本..." />
+            <t-loading size="small" :text="$t('正在获取可用版本...')" />
           </div>
           <div v-else-if="versionsList.length === 0" class="py-20 text-center text-zinc-400">
-            暂无可用版本，开发者可能还未上传。
+            {{ $t('暂无可用版本，开发者可能还未上传。') }}
           </div>
           <div v-else class="flex flex-col gap-3 max-h-[500px] overflow-y-auto pr-1 custom-scrollbar">
             <div
@@ -438,20 +439,20 @@ cleanupPluginPage(() => { if (installState.timer) clearInterval(installState.tim
                 <div class="flex items-center gap-2">
                   <t-tag theme="primary" variant="light">v{{ ver.versionName }}</t-tag>
                   <t-tag v-if="requiresHigherSdk(ver.minSdkVersion)" theme="danger" variant="light">
-                    要求 MSLX >= {{ ver.minSdkVersion }}
+                    {{ $t('要求 MSLX >= {0}', [ver.minSdkVersion]) }}
                   </t-tag>
                   <span class="text-xs text-[var(--td-text-color-secondary)] flex items-center gap-1"
-                    ><time-icon /> {{ new Date(ver.createdAt).toLocaleDateString() }}</span
+                    ><time-icon /> {{ new Date(ver.createdAt).toLocaleDateString(locale) }}</span
                   >
                 </div>
                 <t-button size="small" theme="primary" @click="handleInstallVersion(ver)"
-                  ><template #icon><download-icon /></template> 安装此版本</t-button
+                  ><template #icon><download-icon /></template> {{ $t('安装此版本') }}</t-button
                 >
               </div>
               <div
                 class="mt-2 bg-zinc-50 dark:bg-black/20 p-3 rounded-lg text-[var(--td-text-color-secondary)] whitespace-pre-wrap font-mono text-xs leading-relaxed max-h-32 overflow-y-auto custom-scrollbar"
               >
-                {{ ver.changelog || '无版本更新说明。' }}
+                {{ ver.changelog || $t('无版本更新说明。') }}
               </div>
             </div>
           </div>

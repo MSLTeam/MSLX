@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import router from '@/router';
 import Layout from '@/layouts/index.vue';
 import { getPermissionStore, usePluginUIStore, useUserStore } from '@/store';
@@ -87,7 +88,7 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
         delete route.parentName;
         if (parent && !route.path.startsWith('/')) route.path = `${parent.path}/${route.path}`;
         const ensureUnique = (item: any) => {
-          if (item.name && router.hasRoute(item.name)) throw new Error(`插件路由名称冲突: ${item.name}`);
+          if (item.name && router.hasRoute(item.name)) throw new Error(t('插件路由名称冲突: {0}', [item.name]));
           (item.children || []).forEach(ensureUnique);
         };
         ensureUnique(route);
@@ -140,7 +141,7 @@ export function invalidateNodePlugins(nodeId: string) {
 }
 
 export function setPluginLoadError(nodeId: string, error: unknown) {
-  errors.set(nodeId, error instanceof Error ? error.message : '目标节点插件加载失败');
+  errors.set(nodeId, error instanceof Error ? error.message : t('目标节点插件加载失败'));
 }
 
 export function activatePluginNode(nodeId: string) {
@@ -151,7 +152,7 @@ export function activatePluginNode(nodeId: string) {
 function notifyFailedPlugins(action: string, names: string[]) {
   if (!names.length || typeof document === 'undefined') return;
   void import('tdesign-vue-next').then(({ MessagePlugin }) =>
-    MessagePlugin.warning(`部分插件${action}（${names.join('、')}），已跳过`),
+    MessagePlugin.warning(t('部分插件{0}（{1}），已跳过', [action, names.join('、')])),
   );
 }
 
@@ -171,7 +172,7 @@ export async function loadAllPlugins(nodeId = getPageNodeId(), force = false): P
       if (!cache.has(nodeId)) {
         if (nodeId !== 'local') {
           const protocol = await request.get<any>({ url: '/api/node/protocol' }, { targetNodeId: nodeId });
-          if (!protocol?.features?.pluginMultiNode) throw new Error('子节点不支持插件多节点适配，请一起升级主、子节点');
+          if (!protocol?.features?.pluginMultiNode) throw new Error(t('子节点不支持插件多节点适配，请一起升级主、子节点'));
         }
         const plugins = await getPluginList(undefined, nodeId);
         const failedLoad: string[] = [];
@@ -180,7 +181,7 @@ export async function loadAllPlugins(nodeId = getPageNodeId(), force = false): P
           try {
             const url = new URL(plugin.entryPath, getNodeTarget(nodeId).baseUrl);
             const module = await import(/* @vite-ignore */ url.toString());
-            if (!module.pluginConfig) throw new Error(`插件 ${plugin.name} 未导出 pluginConfig`);
+            if (!module.pluginConfig) throw new Error(t('插件 {0} 未导出 pluginConfig', [plugin.name]));
             return { id: plugin.id, name: plugin.name || plugin.id, config: module.pluginConfig };
           } catch (error) {
             failedLoad.push(plugin.name || plugin.id);
@@ -189,18 +190,18 @@ export async function loadAllPlugins(nodeId = getPageNodeId(), force = false): P
           }
         }));
         const configs = loaded.filter((item): item is { id: string; name: string; config: any } => item !== null);
-        if (currentOwner !== account() || attempt !== generation) throw new Error('插件目标或登录状态已变化');
+        if (currentOwner !== account() || attempt !== generation) throw new Error(t('插件目标或登录状态已变化'));
         cache.set(nodeId, configs);
-        notifyFailedPlugins('加载失败', failedLoad);
+        notifyFailedPlugins(t('加载失败'), failedLoad);
       }
-      if (currentOwner !== account() || attempt !== generation) throw new Error('插件目标或登录状态已变化');
-      notifyFailedPlugins('注册失败', install(cache.get(nodeId)!, nodeId));
+      if (currentOwner !== account() || attempt !== generation) throw new Error(t('插件目标或登录状态已变化'));
+      notifyFailedPlugins(t('注册失败'), install(cache.get(nodeId)!, nodeId));
       errors.delete(nodeId);
     } catch (error) {
       if (attempt === generation && currentOwner === account()) {
         clearRegistrations();
         cache.delete(nodeId);
-        errors.set(nodeId, error instanceof Error ? error.message : '插件加载失败');
+        errors.set(nodeId, error instanceof Error ? error.message : t('插件加载失败'));
       }
       throw error;
     }

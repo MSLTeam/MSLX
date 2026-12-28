@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using MSLX.Desktop.Models;
+using MSLX.Desktop.Utils.API;
 using MSLX.Desktop.Utils;
 using System;
 using System.Threading.Tasks;
@@ -51,10 +52,7 @@ public class InstanceSignalRService : IAsyncDisposable
 
         // 后续使用局部变量：连接过程中服务可能被释放（_connection 被置空），避免空引用
         var connection = _connection = new HubConnectionBuilder()
-            .WithUrl($"{ConfigStore.DaemonAddress}/api/hubs/instanceControlHub", options =>
-            {
-                options.Headers.Add("x-api-key", ConfigStore.DaemonApiKey);
-            })
+            .WithUrl($"{ConfigStore.DaemonAddress}/api/hubs/instanceControlHub", DaemonAPIService.ConfigureHub)
             .WithAutomaticReconnect()
             .Build();
 
@@ -119,7 +117,7 @@ public class InstanceSignalRService : IAsyncDisposable
     public async Task SendCommandAsync(int instanceId, string command)
     {
         if (_connection == null || !IsConnected)
-            throw new InvalidOperationException("SignalR 未连接");
+            throw new InvalidOperationException(T("SignalR 未连接"));
 
         await _connection.InvokeAsync("SendCommand", instanceId, command);
     }

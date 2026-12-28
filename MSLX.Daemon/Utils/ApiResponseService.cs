@@ -67,9 +67,9 @@ namespace MSLX.Daemon.Utils
         /// <summary>
         /// 404 NOT FOUND
         /// </summary>
-        public static ApiResponse<object> NotFound(string message = "找不到资源")
+        public static ApiResponse<object> NotFound(string? message = null)
         {
-            return CreateResponse(404, message);
+            return CreateResponse(404, message ?? T("找不到资源"));
         }
 
         /// <summary>

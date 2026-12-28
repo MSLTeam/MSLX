@@ -2,7 +2,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('typescript');
+const i18n = require('./load-i18n.cjs')();
 function loadTs(relative, mocks = {}) {
+  mocks = { '@/i18n': i18n, ...mocks };
   const exports = {};
   const source = fs.readFileSync(require.resolve('../src/' + relative + '.ts'), 'utf8');
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
@@ -24,6 +26,7 @@ function setup(post = async () => ({ token: token('slave-a'), expiresAt: Date.no
   const source = fs.readFileSync(require.resolve('../src/utils/nodeTarget.ts'), 'utf8');
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   new Function('require', 'exports', output)(name => {
+    if (name === '@/i18n') return i18n;
     if (name === '@/utils/request') return { request: { post } };
     if (name === '@/store/modules/node') return { useNodeStore: () => nodeStore };
     if (name === '@/config/global') return { BASE_URL_NAME: 'BASE_URL', TOKEN_NAME: 'TOKEN' };
@@ -164,6 +167,7 @@ test('queued Hub connections retain their node and never reuse another node with
     if (name === '@microsoft/signalr') return { HubConnectionBuilder: Builder, LogLevel: { Warning: 3 } };
     if (name === '@/utils/hub') return { getHubUrl: (_path, node) => node, getHubOptions: () => ({}) };
     if (name === '@/utils/nodeTarget') return { getPageNodeId: () => currentNode };
+    if (name === '@/i18n') return i18n;
     return require(name);
   }, exports);
   const store = exports.useInstanceHubStore();
@@ -227,6 +231,7 @@ function hubFixture() {
     if (name === '@microsoft/signalr') return { HubConnectionBuilder: Builder, LogLevel: { Warning: 3 } };
     if (name === '@/utils/hub') return { getHubUrl: () => 'slave-a', getHubOptions: () => ({}) };
     if (name === '@/utils/nodeTarget') return { getPageNodeId: () => 'slave-a' };
+    if (name === '@/i18n') return i18n;
     if (name === '@/utils/consoleStream') return loadTs('utils/consoleStream');
     return require(name);
   }, exports);
@@ -350,6 +355,7 @@ function loadGrid(getDownloadToken, getVideoStreamUrl) {
     if (name === 'vue') return { ...vue, onMounted() {}, onUnmounted() {} };
     if (name === 'tdesign-icons-vue-next') return {};
     if (name === '@/api/files') return { getVideoStreamUrl };
+    if (name === '@/i18n') return i18n;
     if (name === '@/utils/scopedToken') return { getDownloadToken, getSyncMediaToken: () => '' };
     return require(name);
   }, exports);
@@ -430,6 +436,8 @@ test('node management uses authenticated status checks and restores monitoring s
   const output = ts.transpileModule(script.content, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   const exports = {};
   new Function('require', 'exports', output)(name => {
+    if (name === '@/utils/hub') return { getHubUrl: path => path, getHubOptions: () => ({}) };
+    if (name === '@/i18n') return i18n;
     if (name === 'vue') return { ...vue, onMounted() {}, onUnmounted() {} };
     if (name === '@microsoft/signalr') return { HubConnectionBuilder: Builder, HubConnectionState: { Connected: 'Connected', Disconnected: 'Disconnected' } };
     if (name === '@/store') return { useUserStore: () => userStore, useNodeStore: () => nodeStore };

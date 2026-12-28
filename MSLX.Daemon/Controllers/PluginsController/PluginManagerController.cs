@@ -35,15 +35,15 @@ public class PluginManagerController : ControllerBase
     public async Task<IActionResult> UploadLocalPlugin([FromBody] UploadPluginRequest request)
     {
         if (!Guid.TryParseExact(request.FileId, "N", out _))
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "文件 ID 无效" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("文件 ID 无效") });
         if (!_uploadSessions.IsOwned(request.FileId, User))
-            return BadRequest(new ApiResponse<object> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
+            return BadRequest(new ApiResponse<object> { Code = 403, Message = T("上传会话不存在、已过期或无权访问") });
         var tempPath = Path.Combine(IConfigBase.GetAppDataPath(), "Temp", "Uploads", request.FileId + ".tmp");
-        if (!System.IO.File.Exists(tempPath)) return NotFound(new ApiResponse<object> { Code = 404, Message = "未找到已上传的临时文件" });
+        if (!System.IO.File.Exists(tempPath)) return NotFound(new ApiResponse<object> { Code = 404, Message = T("未找到已上传的临时文件") });
         try
         {
             var result = await _packages.InstallAsync(tempPath, request, HttpContext.RequestAborted);
-            return Ok(new ApiResponse<object> { Code = 200, Message = result.Enabled ? "插件已安装并加载" : "插件已安装，保持禁用状态", Data = result });
+            return Ok(new ApiResponse<object> { Code = 200, Message = result.Enabled ? T("插件已安装并加载") : T("插件已安装，保持禁用状态"), Data = result });
         }
         catch (SyncConflictException ex) { return Conflict(new ApiResponse<object> { Code = 409, Message = ex.Message }); }
         catch (Exception ex)
@@ -69,7 +69,7 @@ public class PluginManagerController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(request.DownloadUrl) || string.IsNullOrWhiteSpace(request.FileName))
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "下载地址和文件名不能为空" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("下载地址和文件名不能为空") });
         }
 
         var safeFileName = Path.GetFileName(request.FileName);
@@ -79,21 +79,21 @@ public class PluginManagerController : ControllerBase
 
         if (System.IO.File.Exists(filePath) && !request.Overwrite)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = $"插件 {safeFileName} 已存在，请勿重复安装！" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("插件 {0} 已存在，请勿重复安装！", safeFileName) });
         }
 
         // 任务ID
         string taskId = Guid.NewGuid().ToString("N");
         string cacheKey = $"Task_PluginInstall_{taskId}";
 
-        UpdateStatus(cacheKey, "pending", 0, "准备开始下载插件...");
+        UpdateStatus(cacheKey, "pending", 0, Msg("准备开始下载插件..."));
 
         _ = Task.Run(() => PerformDownloadTask(request, safeFileName, cacheKey));
 
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "插件下载任务已提交",
+            Message = T("插件下载任务已提交"),
             Data = new { TaskId = taskId }
         });
     }
@@ -111,7 +111,7 @@ public class PluginManagerController : ControllerBase
                 Data = status
             });
         }
-        return NotFound(new ApiResponse<object> { Code = 404, Message = "任务不存在或已过期" });
+        return NotFound(new ApiResponse<object> { Code = 404, Message = T("任务不存在或已过期") });
     }
 
     private async Task PerformDownloadTask(InstallPluginRequest request, string fileName, string cacheKey)
@@ -120,33 +120,33 @@ public class PluginManagerController : ControllerBase
         Directory.CreateDirectory(Path.GetDirectoryName(staging)!);
         try
         {
-            UpdateStatus(cacheKey, "processing", 0, "正在连接下载源...");
-            var result = await _downloader.DownloadFileAsync(request.DownloadUrl, staging,
-                onProgress: (progress, speed) => UpdateStatus(cacheKey, "processing", (int)progress, $"正在下载: {speed}"), progressIntervalMs: 500);
-            if (!result.Success) throw new IOException("下载失败: " + result.ErrorMessage);
+            UpdateStatus(cacheKey, "processing", 0, Msg("正在连接下载源..."));
+            var result = await _downloader.DownloadTaskFileAsync(request.DownloadUrl, staging,
+                onProgress: (progress, speed) => UpdateStatus(cacheKey, "processing", (int)progress, Msg("正在下载: {0}", speed)), progressIntervalMs: 500);
+            if (!result.Success) throw Msg("下载失败: {0}", result.ErrorMessage).AsException(message => new IOException(message));
             await PluginPackageService.ValidateDownloadedPackageAsync(staging, request.Sha256);
             var installed = await _packages.InstallAsync(staging, new UploadPluginRequest
             {
                 FileName = fileName.EndsWith(".new", StringComparison.OrdinalIgnoreCase) ? fileName[..^4] : fileName,
                 Overwrite = request.Overwrite
             }, CancellationToken.None);
-            UpdateStatus(cacheKey, "success", 100, installed.Enabled ? "插件已安装并加载" : "插件已安装，保持禁用状态");
+            UpdateStatus(cacheKey, "success", 100, installed.Enabled ? Msg("插件已安装并加载") : Msg("插件已安装，保持禁用状态"));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "插件下载或安装失败");
-            UpdateStatus(cacheKey, "error", 0, ex.Message);
+            UpdateStatus(cacheKey, "error", 0, TaskText.FromException(ex));
         }
         finally { if (System.IO.File.Exists(staging)) System.IO.File.Delete(staging); }
     }
 
-    private void UpdateStatus(string key, string status, int progress, string msg)
+    private void UpdateStatus(string key, string status, int progress, TaskText msg)
     {
         _cache.Set(key, new TaskStatusResponse
         {
             Status = status,
             Progress = progress,
-            Message = msg
+            MessageText = msg
         }, TimeSpan.FromMinutes(30)); // 缓存30分钟
     }
 

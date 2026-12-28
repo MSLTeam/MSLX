@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, t } from '@/i18n';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { ref, onMounted, computed } from 'vue';
 import { useInstanceSettingsTarget } from '../instanceSettingsTarget';
@@ -58,19 +59,19 @@ const isMobile = useMediaQuery('(max-width: 767px)');
 const columns = computed<PrimaryTableCol<TableRowData>[]>(() => [
   { colKey: 'row-select', type: 'multiple', width: 50, fixed: isMobile.value ? undefined : 'left' },
   {
-    title: '文件名',
+    title: t('文件名'),
     colKey: 'name',
     minWidth: 240,
-    sorter: (a, b) => a.name.localeCompare(b.name),
+    sorter: (a, b) => a.name.localeCompare(b.name, locale),
     ellipsis: true,
   },
   {
-    title: '状态',
+    title: t('状态'),
     colKey: 'status',
     width: 100,
   },
   {
-    title: '操作',
+    title: t('操作'),
     colKey: 'op',
     width: isMobile.value ? 120 : 180,
     fixed: isMobile.value ? undefined : 'right',
@@ -90,7 +91,7 @@ const fetchData = async (checkClient = false) => {
   try {
     const res = await getPluginsOrModsList(instanceId, mode.value, checkClient);
     if (sequence !== fetchSequence || !isCurrent()) return;
-    if (!res.path) throw new Error('无法获取配置目录，请升级目标节点的 Daemon 后重试');
+    if (!res.path) throw new Error(t('无法获取配置目录，请升级目标节点的 Daemon 后重试'));
     currentFolderPath.value = res.path;
     directoryExists.value = res.directoryExists !== false;
 
@@ -112,14 +113,14 @@ const fetchData = async (checkClient = false) => {
       // 自动勾选
       selectedRowKeys.value = clientFiles.map(item => item.name);
 
-      MessagePlugin.success(`检测到 ${clientFiles.length} 个客户端模组`);
+      MessagePlugin.success(t('检测到 {0} 个客户端模组', [clientFiles.length]));
     } else if (checkClient) {
-      MessagePlugin.info('未检测到仅客户端模组');
+      MessagePlugin.info(t('未检测到仅客户端模组'));
     }
 
   } catch (e: any) {
     if (sequence !== fetchSequence || !isCurrent()) return;
-    const msg = e.message || '获取列表失败';
+    const msg = e.message || t('获取列表失败');
     // 这里保留 MessagePlugin 提示，同时设置页面内的 Alert
     // MessagePlugin.error(msg);
     errorMsg.value = msg; // 设置错误信息到变量
@@ -134,9 +135,9 @@ const handleAction = async (action: 'enable' | 'disable' | 'delete', targets: st
   if (targets.length === 0) return;
 
   const actionMap = {
-    enable: '启用',
-    disable: '禁用',
-    delete: '删除'
+    enable: t('启用'),
+    disable: t('禁用'),
+    delete: t('删除')
   };
 
   const confirmAction = async () => {
@@ -147,14 +148,14 @@ const handleAction = async (action: 'enable' | 'disable' | 'delete', targets: st
       const { successCount, failCount } = res || {};
 
       if (failCount > 0) {
-        MessagePlugin.warning(`操作完成：成功 ${successCount} 个，失败 ${failCount} 个`);
+        MessagePlugin.warning(t('操作完成：成功 {0} 个，失败 {1} 个', [successCount, failCount]));
       } else {
-        MessagePlugin.success(`成功${actionMap[action]} ${successCount} 个文件`);
+        MessagePlugin.success(t('成功{0} {1} 个文件', [actionMap[action], successCount]));
       }
 
       await fetchData(); // 刷新列表
     } catch (e: any) {
-      MessagePlugin.error(e.message || '操作失败');
+      MessagePlugin.error(e.message || t('操作失败'));
       loading.value = false;
     }
   };
@@ -162,8 +163,8 @@ const handleAction = async (action: 'enable' | 'disable' | 'delete', targets: st
   // 二次确认
   if (action === 'delete') {
     const confirmDialog = confirmNodeAction({
-      header: `确认删除 ${targets.length} 个文件?`,
-      body: '此操作不可逆，文件将被永久删除。',
+      header: t('确认删除 {0} 个文件?', [targets.length]),
+      body: t('此操作不可逆，文件将被永久删除。'),
       theme: 'danger',
       onConfirm: () => {
         confirmDialog.hide();
@@ -221,16 +222,16 @@ onMounted(() => {
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mt-5 mb-4 pb-2 border-b border-dashed border-zinc-200/60 dark:border-zinc-700/60">
       <div class="flex items-center gap-2">
         <div class="w-1 h-4 bg-[var(--color-primary)] rounded-full"></div>
-        <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">资源管理</h2>
+        <h2 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ $t('资源管理') }}</h2>
       </div>
 
       <div class="w-full md:w-auto">
         <t-radio-group v-model="mode" variant="default-filled" class="!bg-zinc-100 dark:!bg-zinc-800 border border-[var(--td-component-border)] !rounded-lg p-0.5 shadow-sm flex w-full" @change="onModeChange">
           <t-radio-button value="mods" class="flex-1 md:flex-none !text-center">
-            <div class="flex justify-center items-center gap-1.5"><extension-icon size="14px"/> 模组 (Mods)</div>
+            <div class="flex justify-center items-center gap-1.5"><extension-icon size="14px"/> {{ $t('模组 (Mods)') }}</div>
           </t-radio-button>
           <t-radio-button value="plugins" class="flex-1 md:flex-none !text-center">
-            <div class="flex justify-center items-center gap-1.5"><app-icon size="14px"/> 插件 (Plugins)</div>
+            <div class="flex justify-center items-center gap-1.5"><app-icon size="14px"/> {{ $t('插件 (Plugins)') }}</div>
           </t-radio-button>
         </t-radio-group>
       </div>
@@ -239,7 +240,7 @@ onMounted(() => {
     <div v-if="errorMsg" class="mb-4">
       <t-alert theme="error" :message="errorMsg" closeable class="!rounded-xl shadow-sm border border-red-100 dark:border-red-900/50" @close="errorMsg = ''">
         <template #operation>
-          <span class="cursor-pointer ml-2 font-bold text-red-600 dark:text-red-400 hover:opacity-80 transition-opacity" @click="fetchData(false)">重试</span>
+          <span class="cursor-pointer ml-2 font-bold text-red-600 dark:text-red-400 hover:opacity-80 transition-opacity" @click="fetchData(false)">{{ $t('重试') }}</span>
         </template>
       </t-alert>
     </div>
@@ -249,11 +250,11 @@ onMounted(() => {
       <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-between md:justify-start">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <t-button theme="primary" class="!rounded-lg shadow-sm" :disabled="loading || !currentFolderPath" @click="handleUpload">
-            <template #icon><upload-icon /></template> 上传文件
+            <template #icon><upload-icon /></template> {{ $t('上传文件') }}
           </t-button>
 
           <t-button v-if="mode === 'mods'" variant="outline" class="!rounded-lg !bg-zinc-50 dark:!bg-zinc-800/50 !border-zinc-200 dark:!border-zinc-700 hover:!bg-zinc-100 dark:hover:!bg-zinc-800" :disabled="loading || !currentFolderPath" :loading="loading" @click="fetchData(true)">
-            <template #icon><search-icon /></template> 检测客户端模组
+            <template #icon><search-icon /></template> {{ $t('检测客户端模组') }}
           </t-button>
 
           <t-button variant="outline" class="!rounded-lg !bg-zinc-50 dark:!bg-zinc-800/50 !border-zinc-200 dark:!border-zinc-700 hover:!bg-zinc-100 dark:hover:!bg-zinc-800 shrink-0" :loading="loading" @click="fetchData(false)">
@@ -269,18 +270,18 @@ onMounted(() => {
         >
           <div v-if="selectedRowKeys.length > 0" class="flex items-center bg-zinc-100 dark:bg-zinc-800/80 px-3 py-1.5 rounded-lg gap-3 shadow-sm flex-1 md:flex-none justify-end md:justify-start">
             <div class="hidden md:block w-[2px] h-[14px] bg-zinc-300 dark:bg-zinc-600 -mr-1"></div>
-            <span class="text-xs font-bold text-zinc-600 dark:text-zinc-300 shrink-0">已选 {{ selectedRowKeys.length }} 项</span>
+            <span class="text-xs font-bold text-zinc-600 dark:text-zinc-300 shrink-0">{{ $t('已选 {0} 项', [selectedRowKeys.length]) }}</span>
             <div class="flex items-center">
-              <t-button size="small" variant="text" theme="success" class="!px-2 !h-7 !text-xs hover:!bg-emerald-500/10 !rounded-md" @click="handleBulk('enable')">启用</t-button>
-              <t-button size="small" variant="text" theme="warning" class="!px-2 !h-7 !text-xs hover:!bg-amber-500/10 !rounded-md" @click="handleBulk('disable')">禁用</t-button>
-              <t-button size="small" variant="text" theme="danger" class="!px-2 !h-7 !text-xs hover:!bg-red-500/10 !rounded-md" @click="handleBulk('delete')">删除</t-button>
+              <t-button size="small" variant="text" theme="success" class="!px-2 !h-7 !text-xs hover:!bg-emerald-500/10 !rounded-md" @click="handleBulk('enable')">{{ $t('启用') }}</t-button>
+              <t-button size="small" variant="text" theme="warning" class="!px-2 !h-7 !text-xs hover:!bg-amber-500/10 !rounded-md" @click="handleBulk('disable')">{{ $t('禁用') }}</t-button>
+              <t-button size="small" variant="text" theme="danger" class="!px-2 !h-7 !text-xs hover:!bg-red-500/10 !rounded-md" @click="handleBulk('delete')">{{ $t('删除') }}</t-button>
             </div>
           </div>
         </transition>
       </div>
 
       <div class="w-full md:w-60 shrink-0">
-        <t-input v-model="filterText" placeholder="搜索文件名..." clearable class="!w-full !rounded-lg shadow-sm">
+        <t-input v-model="filterText" :placeholder="$t('搜索文件名...')" clearable class="!w-full !rounded-lg shadow-sm">
           <template #prefix-icon><search-icon class="text-zinc-400" /></template>
         </t-input>
       </div>
@@ -303,17 +304,17 @@ onMounted(() => {
           <div class="flex items-center gap-2 font-mono text-[13px] text-zinc-700 dark:text-zinc-300 break-all">
             <span>{{ row.name }}</span>
             <t-tag v-if="row.isClient" theme="warning" variant="light" size="small" class="!rounded shrink-0">
-              客户端
+              {{ $t('客户端') }}
             </t-tag>
           </div>
         </template>
 
         <template #status="{ row }">
           <t-tag v-if="row.status === 'enabled'" theme="success" variant="light" class="!rounded-md">
-            <template #icon><check-circle-icon /></template>启用
+            <template #icon><check-circle-icon /></template>{{ $t('启用') }}
           </t-tag>
           <t-tag v-else theme="default" variant="light" class="!rounded-md !text-zinc-500 dark:!text-zinc-400">
-            <template #icon><close-circle-icon /></template>禁用
+            <template #icon><close-circle-icon /></template>{{ $t('禁用') }}
           </t-tag>
         </template>
 
@@ -327,7 +328,7 @@ onMounted(() => {
             >
             </t-switch>
 
-            <t-popconfirm content="确定要删除此文件吗？" theme="danger" @confirm="handleAction('delete', [row.name])">
+            <t-popconfirm :content="$t('确定要删除此文件吗？')" theme="danger" @confirm="handleAction('delete', [row.name])">
               <t-button variant="text" theme="danger" shape="square" class="!rounded-md hover:!bg-red-500/10 transition-colors">
                 <delete-icon />
               </t-button>
@@ -339,16 +340,16 @@ onMounted(() => {
           <div class="py-16 flex flex-col items-center justify-center text-[var(--td-text-color-secondary)]">
             <extension-icon v-if="mode === 'mods'" size="40px" class="opacity-60 mb-3" />
             <app-icon v-else size="40px" class="opacity-60 mb-3" />
-            <span class="text-sm font-medium">暂无{{ mode === 'mods' ? '模组' : '插件' }}文件</span>
+            <span class="text-sm font-medium">{{ $t('暂无{0}文件', [mode === 'mods' ? $t('模组') : $t('插件')]) }}</span>
           </div>
         </template>
       </t-table>
     </div>
 
     <div class="mt-4 text-[11px] text-[var(--td-text-color-secondary)] leading-relaxed tracking-wider space-y-1">
-      <p v-if="currentFolderPath">提示：{{ mode === 'mods' ? '模组' : '插件' }}文件存放于服务器相对路径 /{{ currentFolderPath }} 文件夹下。</p>
-      <p v-if="currentFolderPath && !directoryExists">当前目录尚未生成，上传文件后将自动创建。</p>
-      <p>禁用文件后，会在文件名后添加 <code class="bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded font-mono text-[10px] text-[var(--td-text-color-secondary)]">.disabled</code> 后缀，服务器将自动忽略该文件。</p>
+      <p v-if="currentFolderPath">{{ $t('提示：{0}文件存放于服务器相对路径 /{1} 文件夹下。', [mode === 'mods' ? $t('模组') : $t('插件'), currentFolderPath]) }}</p>
+      <p v-if="currentFolderPath && !directoryExists">{{ $t('当前目录尚未生成，上传文件后将自动创建。') }}</p>
+      <p>{{ $t('禁用文件后，会在文件名后添加') }} <code class="bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded font-mono text-[10px] text-[var(--td-text-color-secondary)]">.disabled</code> {{ $t('后缀，服务器将自动忽略该文件。') }}</p>
     </div>
 
     <upload-dialog

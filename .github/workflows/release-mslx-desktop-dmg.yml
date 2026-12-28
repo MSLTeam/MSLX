@@ -322,6 +322,12 @@ jobs:
           </plist>
           EOF
 
+          for catalog in ./MSLX.Desktop/Localization/*.json; do
+            locale_tag=$(basename "$catalog" .json)
+            mkdir -p "$APP_DIR/Contents/Resources/$locale_tag.lproj"
+            plutil -insert CFBundleLocalizations -string "$locale_tag" -append "$APP_DIR/Contents/Info.plist"
+          done
+
           test "$(plutil -extract CFBundlePackageType raw -o - "$APP_DIR/Contents/Info.plist")" = "APPL"
 
           echo "开始签名 $APP_NAME..."

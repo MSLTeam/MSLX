@@ -66,7 +66,7 @@ onMounted(() => {
         shape="circle"
         variant="outline"
         class="!w-10 !h-10 !rounded-full !p-0 shadow-sm backdrop-blur-md"
-        :title="isDark ? '切换至亮色模式' : '切换至暗色模式'"
+        :title="isDark ? $t('切换至亮色模式') : $t('切换至暗色模式')"
         @click="toggleTheme"
       >
         <template #icon>

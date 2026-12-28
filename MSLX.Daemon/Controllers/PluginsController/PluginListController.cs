@@ -150,7 +150,7 @@ public class PluginListController : ControllerBase
             try
             {
                 var lease = await _nodeAuthorization.VerifyAsync(nodeId, Request.Headers["x-user-token"].ToString(), HttpContext.RequestAborted);
-                if (lease.Principal.HasClaim(c => c.Type == "Scope")) return Unauthorized(new ApiResponse<object> { Code = 401, Message = "插件列表需要普通节点凭据" });
+                if (lease.Principal.HasClaim(c => c.Type == "Scope")) return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("插件列表需要普通节点凭据") });
                 NodeAuthorization.Apply(HttpContext, lease);
                 isAuthenticated = true;
                 isAdmin = User.IsInRole("admin");
@@ -158,7 +158,7 @@ public class PluginListController : ControllerBase
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
             {
                 var code = ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden } ? 401 : 503;
-                return StatusCode(code, new ApiResponse<object> { Code = code, Message = code == 401 ? "节点授权已失效" : "主节点暂时不可用" });
+                return StatusCode(code, new ApiResponse<object> { Code = code, Message = code == 401 ? T("节点授权已失效") : T("主节点暂时不可用") });
             }
         }
         else (isAuthenticated, isAdmin) = GetAuthInfo();
@@ -176,7 +176,7 @@ public class PluginListController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "公开插件列表获取成功",
+                Message = T("公开插件列表获取成功"),
                 Data = publicList
             });
         }
@@ -192,7 +192,7 @@ public class PluginListController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "插件列表获取成功",
+                Message = T("插件列表获取成功"),
                 Data = userPluginList
             });
         }
@@ -227,7 +227,7 @@ public class PluginListController : ControllerBase
                 else if (hasNewMarker) status = "待安装";
 
                 processedPaths.Add(dllFile);
-                resultList.Add(CreateUnloadedPluginObj(dllFile, status, "未知"));
+                resultList.Add(CreateUnloadedPluginObj(dllFile, status, T("未知")));
             }
             
             // 处理 只有标记的情况
@@ -237,7 +237,7 @@ public class PluginListController : ControllerBase
                 if (!processedPaths.Contains(baseDllPath))
                 {
                     processedPaths.Add(baseDllPath);
-                    resultList.Add(CreateUnloadedPluginObj(baseDllPath, "已禁用", "未知"));
+                    resultList.Add(CreateUnloadedPluginObj(baseDllPath, "已禁用", T("未知")));
                 }
             }
             foreach (var newFile in Directory.GetFiles(pluginsPath, "*.dll.new"))
@@ -246,7 +246,7 @@ public class PluginListController : ControllerBase
                 if (!processedPaths.Contains(baseDllPath))
                 {
                     processedPaths.Add(baseDllPath);
-                    resultList.Add(CreateUnloadedPluginObj(baseDllPath, "待安装", "待读取"));
+                    resultList.Add(CreateUnloadedPluginObj(baseDllPath, "待安装", T("待读取")));
                 }
             }
         }
@@ -254,7 +254,7 @@ public class PluginListController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "插件列表获取成功",
+            Message = T("插件列表获取成功"),
             Data = resultList
         });
     }

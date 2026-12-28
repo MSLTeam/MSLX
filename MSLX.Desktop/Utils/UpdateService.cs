@@ -38,7 +38,7 @@ namespace MSLX.Desktop.Utils
             {
                 DialogService.ToastManager.CreateToast()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                            .WithTitle("更新失败")
+                            .WithTitle(T("更新失败"))
                             .WithContent(Msg)
                             .Dismiss().After(TimeSpan.FromSeconds(5))
                             .Queue();
@@ -48,8 +48,8 @@ namespace MSLX.Desktop.Utils
             {
                 DialogService.ToastManager.CreateToast()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                            .WithTitle("更新失败")
-                            .WithContent("未获取到更新信息")
+                            .WithTitle(T("更新失败"))
+                            .WithContent(T("未获取到更新信息"))
                             .Dismiss().After(TimeSpan.FromSeconds(5))
                             .Queue();
                 return false;
@@ -60,9 +60,9 @@ namespace MSLX.Desktop.Utils
             {
                 DialogService.ToastManager.CreateToast()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                            .WithTitle("最新版本")
-                            .WithContent("当前已是最新版本。")
-                            .WithActionButton("关闭", _ => { }, true)
+                            .WithTitle(T("最新版本"))
+                            .WithContent(T("当前已是最新版本。"))
+                            .WithActionButton(T("关闭"), _ => { }, true)
                             .Dismiss().After(TimeSpan.FromSeconds(5))
                             .Queue();
                 return true;
@@ -84,13 +84,13 @@ namespace MSLX.Desktop.Utils
             // 弹出确认对话框
             DialogService.DialogManager.CreateDialog()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                .WithTitle("新版本可用")
-                .WithContent($"检测到新版本 {latestVersion} 可用！\n当前版本：{ConfigStore.Version}\n是否立即下载更新？")
-                .WithActionButton("下载", async _ =>
+                .WithTitle(T("新版本可用"))
+                .WithContent(T("检测到新版本 {0} 可用！\n当前版本：{1}\n是否立即下载更新？", latestVersion, ConfigStore.Version))
+                .WithActionButton(T("下载"), async _ =>
                 {
                     await StartDesktopUpdateAsync(latestVersion, system, arch);
                 }, true)
-                .WithActionButton("取消", _ => { }, true, "Standard")
+                .WithActionButton(T("取消"), _ => { }, true, "Standard")
                 .TryShow();
 
             return true;
@@ -102,7 +102,7 @@ namespace MSLX.Desktop.Utils
             {
                 var progressPanel = new UpdateProgressPanel();
                 var toast = DialogService.ToastManager.CreateToast()
-                    .WithTitle("桌面程序更新中...")
+                    .WithTitle(T("桌面程序更新中..."))
                     .WithContent(progressPanel)
                     .Queue();
 
@@ -112,7 +112,7 @@ namespace MSLX.Desktop.Utils
                     DialogService.ToastManager.Dismiss(toast);
                     DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("更新失败").WithContent(Msg)
+                        .WithTitle(T("更新失败")).WithContent(Msg)
                         .Dismiss().After(TimeSpan.FromSeconds(5)).Queue();
                     return;
                 }
@@ -144,8 +144,8 @@ namespace MSLX.Desktop.Utils
                     DialogService.ToastManager.Dismiss(toast);
                     DialogService.DialogManager.CreateDialog()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("更新失败").WithContent("下载任务信息获取失败！")
-                        .WithActionButton("确定", _ => { }, true).TryShow();
+                        .WithTitle(T("更新失败")).WithContent(T("下载任务信息获取失败！"))
+                        .WithActionButton(T("确定"), _ => { }, true).TryShow();
                     return;
                 }
                 if (task.Status == DownloadStatus.Failed)
@@ -153,13 +153,13 @@ namespace MSLX.Desktop.Utils
                     DialogService.ToastManager.Dismiss(toast);
                     DialogService.DialogManager.CreateDialog()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("更新失败").WithContent($"下载失败：{task.ErrorMessage}")
-                        .WithActionButton("确定", _ => { }, true).TryShow();
+                        .WithTitle(T("更新失败")).WithContent(T("下载失败：{0}", task.ErrorMessage))
+                        .WithActionButton(T("确定"), _ => { }, true).TryShow();
                     return;
                 }
 
                 // 解压
-                progressPanel.SetStatus("解压更新包中...");
+                progressPanel.SetStatus(T("解压更新包中..."));
 
                 string archivePath = Path.Combine(ConfigService.GetAppDataPath(), task.Filename);
                 string extractDir = Path.Combine(ConfigService.GetAppDataPath(), $"update_tmp_{latestVersion}");
@@ -192,8 +192,8 @@ namespace MSLX.Desktop.Utils
                     DialogService.ToastManager.Dismiss(toast);
                     DialogService.DialogManager.CreateDialog()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("更新失败").WithContent($"在解压目录中未找到 {exeName}，请手动更新。")
-                        .WithActionButton("确定", _ => { }, true).TryShow();
+                        .WithTitle(T("更新失败")).WithContent(T("在解压目录中未找到 {0}，请手动更新。", exeName))
+                        .WithActionButton(T("确定"), _ => { }, true).TryShow();
                     return;
                 }
 
@@ -221,8 +221,8 @@ namespace MSLX.Desktop.Utils
             {
                 DialogService.DialogManager.CreateDialog()
                     .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                    .WithTitle("更新异常").WithContent($"更新过程发生异常：\n{ex.Message}")
-                    .WithActionButton("确定", _ => { }, true).TryShow();
+                    .WithTitle(T("更新异常")).WithContent(T("更新过程发生异常：\n{0}", ex.Message))
+                    .WithActionButton(T("确定"), _ => { }, true).TryShow();
             }
         }
 
@@ -258,8 +258,8 @@ namespace MSLX.Desktop.Utils
 
             DialogService.ToastManager.CreateToast()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                .WithTitle("即将重启更新")
-                .WithContent("新版本下载完成，程序将关闭并自动替换，完成后自动重启。")
+                .WithTitle(T("即将重启更新"))
+                .WithContent(T("新版本下载完成，程序将关闭并自动替换，完成后自动重启。"))
                 .Queue();
 
             await Task.Delay(1000);
@@ -283,9 +283,9 @@ namespace MSLX.Desktop.Utils
         {
             DialogService.DialogManager.CreateDialog()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                .WithTitle("即将重启更新")
-                .WithContent($"新版本下载完成，程序将关闭并自动替换，完成后自动重启。")
-                .WithActionButton("立即更新", async _ =>
+                .WithTitle(T("即将重启更新"))
+                .WithContent(T("新版本下载完成，程序将关闭并自动替换，完成后自动重启。"))
+                .WithActionButton(T("立即更新"), async _ =>
                 {
                     // 赋予可执行权限
                     await Task.Run(() =>
@@ -332,7 +332,7 @@ namespace MSLX.Desktop.Utils
 
                     Environment.Exit(0);
                 }, true)
-                .WithActionButton("取消", _ =>
+                .WithActionButton(T("取消"), _ =>
                 {
                     try { Directory.Delete(extractDir, true); } catch { }
                     try { File.Delete(archivePath); } catch { }
@@ -353,11 +353,11 @@ namespace MSLX.Desktop.Utils
                 RedirectStandardError = true
             };
             var proc = System.Diagnostics.Process.Start(psi)
-                       ?? throw new Exception("无法启动 tar 进程");
+                       ?? throw new Exception(T("无法启动 tar 进程"));
             string err = proc.StandardError.ReadToEnd();
             proc.WaitForExit();
             if (proc.ExitCode != 0)
-                throw new Exception($"tar 解压失败：{err}");
+                throw new Exception(T("tar 解压失败：{0}", err));
         }
 
         public static async Task<(bool isSuccess, string? msg)> UpdateDaemonApp(bool autoRestart)
@@ -365,7 +365,7 @@ namespace MSLX.Desktop.Utils
             if (PlatformHelper.IsMacAppBundle())
             {
                 // 内置 Daemon 与 Desktop 同属一个 .app，由统一的应用更新机制管理。
-                return (true, "内置 Daemon 由应用更新机制统一管理。");
+                return (true, T("内置 Daemon 由应用更新机制统一管理。"));
             }
 
             var (Success, Data, Msg) = await DaemonAPIService.GetJsonDataAsync("/api/update/info");
@@ -373,7 +373,7 @@ namespace MSLX.Desktop.Utils
             {
                 DialogService.ToastManager.CreateToast()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                            .WithTitle("更新失败")
+                            .WithTitle(T("更新失败"))
                             .WithContent(new TextBlock
                             {
                                 Text = Msg,
@@ -384,7 +384,7 @@ namespace MSLX.Desktop.Utils
             }
             if (Data is not JObject apiData)
             {
-                return (false, "未获取到更新信息");
+                return (false, T("未获取到更新信息"));
             }
             bool needUpdate = apiData.Value<bool>("needUpdate");
             string? currentVersion = apiData.Value<string>("currentVersion");
@@ -394,7 +394,7 @@ namespace MSLX.Desktop.Utils
 
             if (!needUpdate)
             {
-                return (true, "当前已是最新版本");
+                return (true, T("当前已是最新版本"));
             }
 
             switch (status)
@@ -402,33 +402,33 @@ namespace MSLX.Desktop.Utils
                 case "outdated":
                     DialogService.DialogManager.CreateDialog()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                        .WithTitle("守护程序：新版本")
-                        .WithContent($"检测到守护程序需要进行新版本更新！\n当前版本：{currentVersion}\n最新版本：{latestVersion}\n更新日志：\n{updateLog}")
-                        .WithActionButton("更新", async _ =>
+                        .WithTitle(T("守护程序：新版本"))
+                        .WithContent(T("检测到守护程序需要进行新版本更新！\n当前版本：{0}\n最新版本：{1}\n更新日志：\n{2}", currentVersion, latestVersion, updateLog))
+                        .WithActionButton(T("更新"), async _ =>
                         {
                             await StartUpdateProcessAsync(autoRestart);
                         }, true)
-                        .WithActionButton("关闭", _ => { }, true, "Standard")
+                        .WithActionButton(T("关闭"), _ => { }, true, "Standard")
                         .TryShow();
                     break;
                 case "release":
                     DialogService.ToastManager.CreateToast()
-                        .WithTitle("守护程序：正式版")
-                        .WithContent("您的守护程序已是最新正式版！")
+                        .WithTitle(T("守护程序：正式版"))
+                        .WithContent(T("您的守护程序已是最新正式版！"))
                         .Dismiss().After(TimeSpan.FromSeconds(3))
                         .Queue();
                     break;
                 case "beta":
                     DialogService.ToastManager.CreateToast()
-                        .WithTitle("守护程序：Beta版")
-                        .WithContent("您正在使用Beta版守护程序！")
+                        .WithTitle(T("守护程序：Beta版"))
+                        .WithContent(T("您正在使用Beta版守护程序！"))
                         .Dismiss().After(TimeSpan.FromSeconds(3))
                         .Queue();
                     break;
             }
 
             DialogService.DialogManager.CreateDialog()
-                .WithTitle("检测到新版本")
+                .WithTitle(T("检测到新版本"))
                 .WithContent(Data ?? string.Empty)
                 .TryShow();
             return (true, null);
@@ -441,7 +441,7 @@ namespace MSLX.Desktop.Utils
         {
             var progressPanel = new UpdateProgressPanel();
             var toast = DialogService.ToastManager.CreateToast()
-                .WithTitle("守护程序更新中...")
+                .WithTitle(T("守护程序更新中..."))
                 .WithContent(progressPanel)
                 .Queue();
 
@@ -460,14 +460,14 @@ namespace MSLX.Desktop.Utils
                         await Task.Delay(500);
                         DialogService.ToastManager.Dismiss(toast);
                         DialogService.DialogManager.CreateDialog()
-                            .WithTitle("更新中")
-                            .WithContent($"请等待……")
+                            .WithTitle(T("更新中"))
+                            .WithContent(T("请等待……"))
                             .TryShow();
                         await Task.Delay(10000);
                         DialogService.DialogManager.DismissDialog();
                         SideMenuHelper.Current?.NavigateTo(new SukiSideMenuItem
                         {
-                            Header = "欢迎",
+                            Header = T("欢迎"),
                             Icon = new MaterialIcon()
                             {
                                 Kind = MaterialIconKind.HandWave,
@@ -484,8 +484,8 @@ namespace MSLX.Desktop.Utils
                         DialogService.ToastManager.Dismiss(toast);
                         await DaemonManager.StopRunningDaemon();
                         DialogService.DialogManager.CreateDialog()
-                            .WithTitle("更新中")
-                            .WithContent($"请等待……")
+                            .WithTitle(T("更新中"))
+                            .WithContent(T("请等待……"))
                             .TryShow();
                         await Task.Delay(1500);
                         string currentFileName;
@@ -500,9 +500,9 @@ namespace MSLX.Desktop.Utils
                                     DialogService.DialogManager.DismissDialog();
                                     DialogService.DialogManager.CreateDialog()
                                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                                        .WithTitle("更新失败")
-                                        .WithContent($"文件不存在！")
-                                        .WithActionButton("确定", _ => { }, true)
+                                        .WithTitle(T("更新失败"))
+                                        .WithContent(T("文件不存在！"))
+                                        .WithActionButton(T("确定"), _ => { }, true)
                                         .TryShow();
                                 }
                                 File.Delete(currentFileName);
@@ -519,9 +519,9 @@ namespace MSLX.Desktop.Utils
                                     DialogService.DialogManager.DismissDialog();
                                     DialogService.DialogManager.CreateDialog()
                                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                                        .WithTitle("更新失败")
-                                        .WithContent($"文件不存在！")
-                                        .WithActionButton("确定", _ => { }, true)
+                                        .WithTitle(T("更新失败"))
+                                        .WithContent(T("文件不存在！"))
+                                        .WithActionButton(T("确定"), _ => { }, true)
                                         .TryShow();
                                 }
                                 File.Delete(currentFileName);
@@ -534,7 +534,7 @@ namespace MSLX.Desktop.Utils
                         DialogService.DialogManager.DismissDialog();
                         SideMenuHelper.Current?.NavigateTo(new SukiSideMenuItem
                         {
-                            Header = "欢迎",
+                            Header = T("欢迎"),
                             Icon = new MaterialIcon()
                             {
                                 Kind = MaterialIconKind.HandWave,
@@ -554,9 +554,9 @@ namespace MSLX.Desktop.Utils
                         DialogService.ToastManager.Dismiss(toast);
                         DialogService.DialogManager.CreateDialog()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                            .WithTitle("更新失败")
-                            .WithContent($"更新过程中发生错误：\n{errorMsg}")
-                            .WithActionButton("确定", _ => { }, true)
+                            .WithTitle(T("更新失败"))
+                            .WithContent(T("更新过程中发生错误：\n{0}", errorMsg))
+                            .WithActionButton(T("确定"), _ => { }, true)
                             .TryShow();
 
                         _updateService?.Dispose();
@@ -570,9 +570,9 @@ namespace MSLX.Desktop.Utils
                     DialogService.ToastManager.Dismiss(toast);
                     DialogService.DialogManager.CreateDialog()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("连接失败")
-                        .WithContent("无法连接到更新服务，请检查守护程序是否正常运行")
-                        .WithActionButton("确定", _ => { }, true)
+                        .WithTitle(T("连接失败"))
+                        .WithContent(T("无法连接到更新服务，请检查守护程序是否正常运行"))
+                        .WithActionButton(T("确定"), _ => { }, true)
                         .TryShow();
                     return;
                 }
@@ -593,9 +593,9 @@ namespace MSLX.Desktop.Utils
                     DialogService.ToastManager.Dismiss(toast);
                     DialogService.DialogManager.CreateDialog()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("更新请求失败")
-                        .WithContent($"无法启动更新：{response.Content}")
-                        .WithActionButton("确定", _ => { }, true)
+                        .WithTitle(T("更新请求失败"))
+                        .WithContent(T("无法启动更新：{0}", response.Content))
+                        .WithActionButton(T("确定"), _ => { }, true)
                         .TryShow();
 
                     await _updateService.DisconnectAsync();
@@ -611,9 +611,9 @@ namespace MSLX.Desktop.Utils
                         DialogService.ToastManager.Dismiss(toast);
                         DialogService.DialogManager.CreateDialog()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Warning)
-                            .WithTitle("更新提示")
-                            .WithContent(json["message"]?.ToString() ?? "未知错误")
-                            .WithActionButton("确定", _ => { }, true)
+                            .WithTitle(T("更新提示"))
+                            .WithContent(json["message"]?.ToString() ?? T("未知错误"))
+                            .WithActionButton(T("确定"), _ => { }, true)
                             .TryShow();
 
                         await _updateService.DisconnectAsync();
@@ -626,9 +626,9 @@ namespace MSLX.Desktop.Utils
             {
                 DialogService.DialogManager.CreateDialog()
                     .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                    .WithTitle("更新异常")
-                    .WithContent($"更新过程发生异常：\n{ex.Message}")
-                    .WithActionButton("确定", _ => { }, true)
+                    .WithTitle(T("更新异常"))
+                    .WithContent(T("更新过程发生异常：\n{0}", ex.Message))
+                    .WithActionButton(T("确定"), _ => { }, true)
                     .TryShow();
 
                 _updateService?.Dispose();
@@ -661,10 +661,7 @@ namespace MSLX.Desktop.Utils
                 string hubUrl = $"{ConfigStore.DaemonAddress}/api/hubs/daemonUpdate";
 
                 _hubConnection = new HubConnectionBuilder()
-                    .WithUrl(hubUrl, options =>
-                    {
-                        options.Headers.Add("x-api-key", ConfigStore.DaemonApiKey);
-                    })
+                    .WithUrl(hubUrl, DaemonAPIService.ConfigureHub)
                     .WithAutomaticReconnect(new[] { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5) })
                     .Build();
 
@@ -782,14 +779,14 @@ namespace MSLX.Desktop.Utils
 
             _statusText = new TextBlock
             {
-                Text = "准备中...",
+                Text = T("准备中..."),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Avalonia.Thickness(0, 10, 0, 0)
             };
 
             _speedText = new TextBlock
             {
-                Text = "速度: 0 KB/s",
+                Text = T("速度: 0 KB/s"),
                 Margin = new Avalonia.Thickness(0, 5, 0, 0)
             };
 
@@ -821,15 +818,15 @@ namespace MSLX.Desktop.Utils
                     Dispatcher.UIThread.Post(() =>
                     {
                         _progressBar.Value = item.Progress.ProgressPercentage;
-                        _speedText.Text = $"速度: {item.Progress.BytesPerSecond:N0} B/s";
+                        _speedText.Text = T("速度: {0:N0} B/s", item.Progress.BytesPerSecond);
                         _statusText.Text = item.Status switch
                         {
                             DownloadStatus.InProgress =>
-                                $"下载中... {item.Progress.ProgressPercentage:F1}%  " +
-                                $"剩余：{item.Progress.EstimatedTimeRemaining:hh\\:mm\\:ss}",
-                            DownloadStatus.Completed => "下载完成！",
-                            DownloadStatus.Failed => $"下载失败：{item.ErrorMessage}",
-                            DownloadStatus.Paused => "已暂停",
+                                T("下载中... {0:F1}%  ", item.Progress.ProgressPercentage) +
+                                T("剩余：{0:hh\\:mm\\:ss}", item.Progress.EstimatedTimeRemaining),
+                            DownloadStatus.Completed => T("下载完成！"),
+                            DownloadStatus.Failed => T("下载失败：{0}", item.ErrorMessage),
+                            DownloadStatus.Paused => T("已暂停"),
                             _ => item.Status.ToString()
                         };
                     });
@@ -851,11 +848,11 @@ namespace MSLX.Desktop.Utils
             Dispatcher.UIThread.Post(() =>
             {
                 _progressBar.Value = data.Progress;
-                _speedText.Text = $"速度: {data.Speed}";
+                _speedText.Text = T("速度: {0}", data.Speed);
                 _statusText.Text = data.Stage switch
                 {
-                    "downloading" => $"下载中... {data.Progress:F1}%",
-                    "extracting" => "解压核心文件中...",
+                    "downloading" => T("下载中... {0:F1}%", data.Progress),
+                    "extracting" => T("解压核心文件中..."),
                     _ => data.Status
                 };
             });

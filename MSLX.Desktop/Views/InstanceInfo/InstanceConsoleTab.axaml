@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:terminal="using:Iciclecreek.Terminal"
@@ -35,7 +36,7 @@
               <Ellipse Width="10" Height="10" Fill="#27c93f"/>
             </StackPanel>
             <TextBlock x:Name="ConsoleTitleText"
-                       Text="MSLX 交互终端"
+                       Text="{loc:Translate 'MSLX 交互终端'}"
                        FontSize="12"
                        FontWeight="Medium"
                        FontFamily="Cascadia Code, Consolas, Maple Mono, Menlo, monospace"
@@ -47,13 +48,13 @@
                     Padding="6,2"
                     VerticalAlignment="Center">
               <TextBlock x:Name="PtyBadgeText"
-                         Text="PTY 伪终端"
+                         Text="{loc:Translate 'PTY 伪终端'}"
                          FontSize="10"
                          FontWeight="Bold"
                          Foreground="#22d3ee"/>
             </Border>
             <TextBlock x:Name="PtyHintText"
-                       Text="(可在「设置」中开启 PTY 伪终端模式)"
+                       Text="{loc:Translate '(可在「设置」中开启 PTY 伪终端模式)'}"
                        FontSize="11"
                        Foreground="#a1a1aa"
                        VerticalAlignment="Center"
@@ -76,7 +77,7 @@
                       Click="OnPtyModeClick">
                 <StackPanel Orientation="Horizontal" Spacing="5">
                   <micon:MaterialIcon x:Name="PtyIcon" Kind="ConsoleLine" Width="13" Height="13" Foreground="#ffffff" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="PtyText" Text="终端" FontSize="11" FontWeight="Medium" Foreground="#ffffff" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="PtyText" Text="{loc:Translate '终端'}" FontSize="11" FontWeight="Medium" Foreground="#ffffff" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
               <Button x:Name="LogModeButton"
@@ -87,7 +88,7 @@
                       Click="OnLogModeClick">
                 <StackPanel Orientation="Horizontal" Spacing="5">
                   <micon:MaterialIcon x:Name="LogIcon" Kind="TextBoxOutline" Width="13" Height="13" Foreground="#a1a1aa" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="LogText" Text="日志视图" FontSize="11" Foreground="#a1a1aa" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="LogText" Text="{loc:Translate '日志视图'}" FontSize="11" Foreground="#a1a1aa" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -143,14 +144,14 @@
         <!-- 指令输入区 -->
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
           <TextBox x:Name="CmdInput"
-                   PlaceholderText="输入指令，回车发送..."
+                   PlaceholderText="{loc:Translate '输入指令，回车发送...'}"
                    Background="#33000000"
                    Foreground="#f4f4f5"
                    BorderBrush="#25ffffff"
                    CornerRadius="6"
                    KeyDown="OnCmdInputKeyDown"/>
           <Button Grid.Column="1"
-                  Content="发送"
+                  Content="{loc:Translate '发送'}"
                   Margin="6,0,0,0"
                   Click="OnSendCmdClick"/>
         </Grid>

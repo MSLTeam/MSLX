@@ -105,8 +105,8 @@ public partial class InstanceListPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                            .WithTitle("删除失败")
-                            .WithContent($"服务器 {server.Name} 正在运行中，请先停止服务器再尝试删除！")
+                            .WithTitle(T("删除失败"))
+                            .WithContent(T("服务器 {0} 正在运行中，请先停止服务器再尝试删除！", server.Name))
                             .Dismiss().After(TimeSpan.FromSeconds(5))
                             .Queue();
                 return;
@@ -114,11 +114,11 @@ public partial class InstanceListPage : UserControl
 
             var tcs = new TaskCompletionSource<bool?>();
             DialogService.DialogManager.CreateDialog()
-                .WithTitle("删除服务器")
-                .WithContent($"您确定要删除服务器 \"{server.Name}\" 吗？此操作不可撤销！\n\n• 删除实例及文件：删除实例配置并清理实例文件夹（Windows系统将移至回收站）\n• 仅移除实例配置：仅从列表中移除，保留实例文件夹中的文件\n• 取消：不执行任何删除操作")
-                .WithActionButton("删除实例及文件", _ => tcs.TrySetResult(true), true, ["Danger", "Flat"])
-                .WithActionButton("仅移除实例配置", _ => tcs.TrySetResult(false), true)
-                .WithActionButton("取消", _ => tcs.TrySetResult(null), true)
+                .WithTitle(T("删除服务器"))
+                .WithContent(T("您确定要删除服务器 \"{0}\" 吗？此操作不可撤销！\n\n• 删除实例及文件：删除实例配置并清理实例文件夹（Windows系统将移至回收站）\n• 仅移除实例配置：仅从列表中移除，保留实例文件夹中的文件\n• 取消：不执行任何删除操作", server.Name))
+                .WithActionButton(T("删除实例及文件"), _ => tcs.TrySetResult(true), true, ["Danger", "Flat"])
+                .WithActionButton(T("仅移除实例配置"), _ => tcs.TrySetResult(false), true)
+                .WithActionButton(T("取消"), _ => tcs.TrySetResult(null), true)
                 .OnDismissed(_ => tcs.TrySetResult(null))
                 .TryShow();
 
@@ -143,8 +143,8 @@ public partial class InstanceListPage : UserControl
             await LoadServersList();
             DialogService.ToastManager.CreateToast()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                            .WithTitle("已发送删除指令")
-                            .WithContent($"已向守护程序发送服务器 {server.Name} 的删除指令！")
+                            .WithTitle(T("已发送删除指令"))
+                            .WithContent(T("已向守护程序发送服务器 {0} 的删除指令！", server.Name))
                             .Dismiss().After(TimeSpan.FromSeconds(5))
                             .Queue();
         }
@@ -197,8 +197,8 @@ public partial class InstanceListPage : UserControl
         await LoadServersList();
         DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                        .WithTitle("刷新成功！")
-                        .WithContent($"服务端列表已成功刷新！")
+                        .WithTitle(T("刷新成功！"))
+                        .WithContent(T("服务端列表已成功刷新！"))
                         .Dismiss().After(TimeSpan.FromSeconds(5))
                         .Queue();
     }

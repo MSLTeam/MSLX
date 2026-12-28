@@ -36,8 +36,8 @@ public partial class LoginControl : UserControl
         try
         {
             DialogService.DialogManager.CreateDialog()
-                .WithTitle("登录中")
-                .WithContent("正在登录，请稍候...")
+                .WithTitle(T("登录中"))
+                .WithContent(T("正在登录，请稍候..."))
                 .TryShow();
 
             Random rand = new Random();
@@ -198,7 +198,7 @@ public partial class LoginControl : UserControl
             DialogService.DialogManager.DismissDialog();
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("登录失败")
+                .WithTitle(T("登录失败"))
                 .WithContent(Msg)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();

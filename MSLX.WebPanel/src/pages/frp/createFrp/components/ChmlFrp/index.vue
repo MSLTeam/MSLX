@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { UserCircleIcon, ServerIcon, CloudIcon, AddIcon, PlayCircleIcon, RefreshIcon } from 'tdesign-icons-vue-next';
 import { changeUrl } from '@/router';
 import { openLoginPopup } from '@/utils/popup';
@@ -34,7 +35,7 @@ const selectedTunnelId = ref<number | null>(null);
 
 const authSession = ref<DeviceAuthorizationResponse | null>(null);
 const popupWindow = ref<Window | null>(null);
-const authMessage = ref('将在新标签页中打开授权页面');
+const authMessage = ref(t('将在新标签页中打开授权页面'));
 const authError = ref('');
 const isAuthorizing = ref(false);
 const isPolling = ref(false);
@@ -78,7 +79,7 @@ function stopPolling() {
 function resetAuthorizationState() {
   stopPolling();
   authSession.value = null;
-  authMessage.value = '将在新标签页中打开授权页面';
+  authMessage.value = t('将在新标签页中打开授权页面');
   authError.value = '';
   isAuthorizing.value = false;
 }
@@ -112,7 +113,7 @@ async function finishLogin(
   resetAuthorizationState();
   const loaded = await initDashboardData();
   if (loaded) {
-    MessagePlugin.success('ChmlFrp 授权登录成功');
+    MessagePlugin.success(t('ChmlFrp 授权登录成功'));
   }
 }
 
@@ -139,57 +140,57 @@ async function pollToken(deviceCode: string, intervalSeconds: number) {
     }
 
     if (tokenResponse.error === 'authorization_pending') {
-      authMessage.value = '请在浏览器中确认授权';
+      authMessage.value = t('请在浏览器中确认授权');
       scheduleTokenPolling(deviceCode, intervalSeconds);
       return;
     }
 
     if (tokenResponse.error === 'slow_down') {
-      authMessage.value = '请求过于频繁，正在自动重试...';
+      authMessage.value = t('请求过于频繁，正在自动重试...');
       scheduleTokenPolling(deviceCode, intervalSeconds + 5);
       return;
     }
 
     if (tokenResponse.error === 'expired_token') {
       stopPolling();
-      authError.value = '这次设备授权已过期，请重新开始授权。';
+      authError.value = t('这次设备授权已过期，请重新开始授权。');
       return;
     }
 
     if (tokenResponse.error === 'access_denied') {
       stopPolling();
-      authError.value = '你已取消本次授权，请重新开始。';
+      authError.value = t('你已取消本次授权，请重新开始。');
       return;
     }
 
-    throw new Error(tokenResponse.error_description || tokenResponse.error || '获取访问令牌失败');
+    throw new Error(tokenResponse.error_description || tokenResponse.error || t('获取访问令牌失败'));
   } catch (e: any) {
     stopPolling();
-    authError.value = e?.message || '授权失败，请稍后重试';
+    authError.value = e?.message || t('授权失败，请稍后重试');
   }
 }
 
 async function openAuthorizationPage(session = authSession.value) {
   if (!session) {
-    authError.value = '请先开始授权流程';
+    authError.value = t('请先开始授权流程');
     return;
   }
 
   const target = session.verification_uri_complete || session.verification_uri;
 
   if (!target) {
-    authError.value = '账户中心未返回可用的授权地址';
+    authError.value = t('账户中心未返回可用的授权地址');
     return;
   }
 
-  popupWindow.value = openLoginPopup(target, 'ChmlFrp 授权登录', 600, 600);
-  authMessage.value = '授权弹窗已打开，完成授权后此页面会自动继续';
+  popupWindow.value = openLoginPopup(target, t('ChmlFrp 授权登录'), 600, 600);
+  authMessage.value = t('授权弹窗已打开，完成授权后此页面会自动继续');
 }
 
 async function startDeviceAuthorization() {
   resetAuthorizationState();
   isAuthorizing.value = true;
-  authMessage.value = '正在获取授权信息...';
+  authMessage.value = t('正在获取授权信息...');
 
   try {
     const session = await createDeviceAuthorization();
@@ -200,7 +201,7 @@ async function startDeviceAuthorization() {
   } catch (e: any) {
     stopPolling();
     authSession.value = null;
-    authError.value = e?.message || '启动授权失败';
+    authError.value = e?.message || t('启动授权失败');
   } finally {
     isAuthorizing.value = false;
   }
@@ -223,9 +224,9 @@ async function initDashboardData(showFailureMessage = true) {
 
     return true;
   } catch (e: any) {
-    const errorMsg = e?.response?.data?.msg || e?.msg || e?.message || '授权已失效或网络异常';
+    const errorMsg = e?.response?.data?.msg || e?.msg || e?.message || t('授权已失效或网络异常');
     if (showFailureMessage) {
-      MessagePlugin.error(`ChmlFrp 数据加载失败：${errorMsg}`);
+      MessagePlugin.error(t('ChmlFrp 数据加载失败：{0}', [errorMsg]));
     }
     handleLogout(false);
     return false;
@@ -249,10 +250,10 @@ async function handleUseTunnel() {
       'ChmlFrp',
       'toml',
     );
-    MessagePlugin.success('配置文件已成功加载');
+    MessagePlugin.success(t('配置文件已成功加载'));
   } catch (e: any) {
-    const errorMsg = e?.response?.data?.msg || e?.msg || e?.message || '未知错误';
-    MessagePlugin.error(`获取配置异常: ${errorMsg}`);
+    const errorMsg = e?.response?.data?.msg || e?.msg || e?.message || t('未知错误');
+    MessagePlugin.error(t('获取配置异常: {0}', [errorMsg]));
   } finally {
     isAddingTunnel.value = false;
   }
@@ -270,7 +271,7 @@ function handleLogout(showMessage = true) {
   selectedTunnelId.value = null;
   clearStoredChmlFrpUser();
   if (showMessage) {
-    MessagePlugin.success('已断开 ChmlFrp 授权');
+    MessagePlugin.success(t('已断开 ChmlFrp 授权'));
   }
 }
 
@@ -281,7 +282,7 @@ function handleLogoutConfirm() {
 async function handleRefresh() {
   const loaded = await initDashboardData();
   if (loaded) {
-    MessagePlugin.success('数据已更新');
+    MessagePlugin.success(t('数据已更新'));
   }
 }
 
@@ -294,15 +295,15 @@ async function handleDeleteTunnel() {
     const res: any = await deleteChmlFrpTunnel(currentTunnel.value.id);
 
     if (res && res.code && res.code !== 200) {
-      throw new Error(res.msg || '删除失败');
+      throw new Error(res.msg || t('删除失败'));
     }
 
-    MessagePlugin.success('隧道删除成功');
+    MessagePlugin.success(t('隧道删除成功'));
     selectedTunnelId.value = null;
     await initDashboardData();
   } catch (e: any) {
-    const errorMsg = e.message || e.response?.data?.msg || e.msg || '未知错误';
-    MessagePlugin.error(`删除失败: ${errorMsg}`);
+    const errorMsg = e.message || e.response?.data?.msg || e.msg || t('未知错误');
+    MessagePlugin.error(t('删除失败: {0}', [errorMsg]));
   } finally {
     isDeleting.value = false;
   }
@@ -328,9 +329,9 @@ async function handleDeleteTunnel() {
           >
             <img src="https://panel.chmlfrp.net/favicon.ico" alt="logo" class="w-full h-full object-contain" />
           </div>
-          <h2 class="text-2xl font-extrabold text-[var(--td-text-color-primary)] !mb-2 tracking-tight">登录 ChmlFrp</h2>
+          <h2 class="text-2xl font-extrabold text-[var(--td-text-color-primary)] !mb-2 tracking-tight">{{ $t('登录 ChmlFrp') }}</h2>
           <p class="text-sm text-[var(--td-text-color-secondary)] !mb-6 font-medium">
-            使用浏览器完成官方授权，MSLX 会自动同步您的 ChmlFrp 账户
+            {{ $t('使用浏览器完成官方授权，MSLX 会自动同步您的 ChmlFrp 账户') }}
           </p>
 
           <div v-if="!authSession" class="w-full">
@@ -343,7 +344,7 @@ async function handleDeleteTunnel() {
               @click="startDeviceAuthorization"
             >
               <template #icon><user-circle-icon /></template>
-              授权登录
+              {{ $t('授权登录') }}
             </t-button>
           </div>
 
@@ -352,7 +353,7 @@ async function handleDeleteTunnel() {
               class="rounded-2xl border border-[var(--td-component-border)] bg-[var(--td-bg-color-secondarycontainer)]/70 p-6"
             >
               <div class="text-xs font-bold uppercase tracking-widest text-[var(--td-text-color-secondary)]">
-                设备码
+                {{ $t('设备码') }}
               </div>
               <div class="mt-3 text-3xl font-black tracking-[0.3em] text-[var(--td-text-color-primary)]">
                 {{ authSession.user_code || '-' }}
@@ -367,7 +368,7 @@ async function handleDeleteTunnel() {
                 class="!rounded-xl !h-12 !font-bold shadow-md shadow-[var(--color-primary-light)]/30 hover:shadow-[var(--color-primary-light)]/50"
                 @click="openAuthorizationPage()"
               >
-                重新打开授权页
+                {{ $t('重新打开授权页') }}
               </t-button>
             </div>
 
@@ -379,7 +380,7 @@ async function handleDeleteTunnel() {
                 class="!h-auto !px-0 text-[var(--color-primary)]"
                 @click="startDeviceAuthorization"
               >
-                重新开始授权
+                {{ $t('重新开始授权') }}
               </t-button>
             </div>
           </div>
@@ -397,7 +398,7 @@ async function handleDeleteTunnel() {
               size="small"
               class="text-zinc-500 hover:text-[var(--color-primary)]"
               @click="changeUrl('https://panel.chmlfrp.net')"
-              >ChmlFrp 控制台</t-button
+              >{{ $t('ChmlFrp 控制台') }}</t-button
             >
           </div>
         </div>
@@ -405,7 +406,7 @@ async function handleDeleteTunnel() {
     </div>
 
     <div v-else id="app-space" class="relative flex flex-col gap-6">
-      <t-loading attach="#app-space" :loading="loading" text="加载数据中..." />
+      <t-loading attach="#app-space" :loading="loading" :text="$t('加载数据中...')" />
 
       <div
         v-if="userInfo"
@@ -418,7 +419,7 @@ async function handleDeleteTunnel() {
           <div class="flex items-center gap-3">
             <t-avatar :image="userInfo.userimg" size="medium" shape="round" />
             <div class="flex flex-col">
-              <h3 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">ChmlFrp 账户</h3>
+              <h3 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none">{{ $t('ChmlFrp 账户') }}</h3>
               <span class="text-xs text-zinc-500 mt-1">{{ userInfo.email }}</span>
             </div>
           </div>
@@ -428,15 +429,15 @@ async function handleDeleteTunnel() {
               theme="success"
               variant="light-outline"
               class="!rounded-md !font-bold"
-              >已实名</t-tag
+              >{{ $t('已实名') }}</t-tag
             >
             <t-tag theme="primary" variant="light-outline" class="!rounded-md !font-bold">{{
               userInfo.usergroup
             }}</t-tag>
             <div class="w-px h-4 bg-zinc-200 dark:bg-zinc-700 mx-1"></div>
-            <t-popconfirm content="确认断开 ChmlFrp 的连接吗？" @confirm="handleLogoutConfirm">
+            <t-popconfirm :content="$t('确认断开 ChmlFrp 的连接吗？')" @confirm="handleLogoutConfirm">
               <t-button variant="text" theme="danger" size="small" class="!rounded-lg hover:!bg-red-500/10"
-                >退出登录</t-button
+                >{{ $t('退出登录') }}</t-button
               >
             </t-popconfirm>
           </div>
@@ -449,7 +450,7 @@ async function handleDeleteTunnel() {
             <div
               class="text-[11px] font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest mb-1"
             >
-              用户名称
+              {{ $t('用户名称') }}
             </div>
             <div class="text-lg font-bold text-[var(--td-text-color-primary)] truncate">{{ userInfo.username }}</div>
           </div>
@@ -460,11 +461,11 @@ async function handleDeleteTunnel() {
             <div
               class="text-[11px] font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest mb-1"
             >
-              隧道配额
+              {{ $t('隧道配额') }}
             </div>
             <div class="text-lg font-bold text-[var(--td-text-color-primary)] font-mono">
               <span class="text-[var(--color-primary)]">{{ userInfo.tunnelCount }}</span> / {{ userInfo.tunnel }}
-              <span class="text-sm font-medium text-zinc-500">条</span>
+              <span class="text-sm font-medium text-zinc-500">{{ $t('条') }}</span>
             </div>
           </div>
 
@@ -474,7 +475,7 @@ async function handleDeleteTunnel() {
             <div
               class="text-[11px] font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest mb-1"
             >
-              带宽限制
+              {{ $t('带宽限制') }}
             </div>
             <div class="text-lg font-bold text-[var(--td-text-color-primary)] font-mono">
               {{ userInfo.bandwidth }} <span class="text-sm font-medium text-zinc-500">Mbps</span>
@@ -487,7 +488,7 @@ async function handleDeleteTunnel() {
             <div
               class="text-[11px] font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest mb-1"
             >
-              账户积分
+              {{ $t('账户积分') }}
             </div>
             <div class="text-[15px] font-bold text-[var(--color-warning)] font-mono mt-0.5">
               {{ userInfo.integral }}
@@ -504,7 +505,7 @@ async function handleDeleteTunnel() {
           <div
             class="flex items-center justify-between p-4 sm:p-5 border-b border-dashed border-zinc-200/70 dark:border-zinc-700/60 shrink-0"
           >
-            <h3 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">我的隧道</h3>
+            <h3 class="text-base font-bold text-[var(--td-text-color-primary)] m-0">{{ $t('我的隧道') }}</h3>
             <div class="flex items-center gap-1">
               <t-button
                 size="small"
@@ -513,10 +514,10 @@ async function handleDeleteTunnel() {
                 :loading="loading"
                 @click="handleRefresh"
               >
-                <template #icon><refresh-icon /></template>刷新
+                <template #icon><refresh-icon /></template>{{ $t('刷新') }}
               </t-button>
               <t-button size="small" theme="primary" class="!px-3 !ml-1 !rounded-lg" @click="handleAddTunnel">
-                <template #icon><add-icon /></template>新建
+                <template #icon><add-icon /></template>{{ $t('新建') }}
               </t-button>
             </div>
           </div>
@@ -564,7 +565,7 @@ async function handleDeleteTunnel() {
                     variant="light"
                     size="small"
                     class="!rounded !font-bold !px-1.5"
-                    >在线</t-tag
+                    >{{ $t('在线') }}</t-tag
                   >
                   <t-tag
                     v-else
@@ -572,7 +573,7 @@ async function handleDeleteTunnel() {
                     variant="light"
                     size="small"
                     class="!rounded !font-bold !px-1.5 !text-zinc-500"
-                    >离线</t-tag
+                    >{{ $t('离线') }}</t-tag
                   >
                 </div>
               </div>
@@ -580,7 +581,7 @@ async function handleDeleteTunnel() {
 
             <div v-else class="h-full flex flex-col items-center justify-center opacity-60">
               <server-icon size="32px" class="text-zinc-400 mb-2" />
-              <span class="text-sm text-zinc-500 font-medium">暂无隧道，请先新建</span>
+              <span class="text-sm text-zinc-500 font-medium">{{ $t('暂无隧道，请先新建') }}</span>
             </div>
           </div>
         </div>
@@ -605,7 +606,7 @@ async function handleDeleteTunnel() {
               </div>
               <div class="shrink-0">
                 <t-popconfirm
-                  content="确认删除此隧道吗？将无法恢复！"
+                  :content="$t('确认删除此隧道吗？将无法恢复！')"
                   theme="danger"
                   placement="bottom-right"
                   @confirm="handleDeleteTunnel"
@@ -616,7 +617,7 @@ async function handleDeleteTunnel() {
                     :loading="isDeleting"
                   >
                     <template #icon><t-icon name="delete" /></template>
-                    删除隧道
+                    {{ $t('删除隧道') }}
                   </t-button>
                 </t-popconfirm>
               </div>
@@ -629,7 +630,7 @@ async function handleDeleteTunnel() {
                 >
                   <span
                     class="text-[11px] font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest mb-1.5"
-                    >所在节点</span
+                    >{{ $t('所在节点') }}</span
                   >
                   <span
                     class="text-sm font-bold text-[var(--td-text-color-primary)] truncate"
@@ -643,7 +644,7 @@ async function handleDeleteTunnel() {
                 >
                   <span
                     class="text-[11px] font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest mb-1.5"
-                    >本地地址</span
+                    >{{ $t('本地地址') }}</span
                   >
                   <span class="text-sm font-mono font-bold text-[var(--td-text-color-primary)]"
                     >{{ currentTunnel.localip }}:{{ currentTunnel.nport }}</span
@@ -655,7 +656,7 @@ async function handleDeleteTunnel() {
                 >
                   <span
                     class="text-[11px] font-extrabold text-emerald-600/80 dark:text-emerald-500/80 uppercase tracking-widest mb-1.5"
-                    >远程信息 (端口/域名)</span
+                    >{{ $t('远程信息 (端口/域名)') }}</span
                   >
                   <span class="text-lg font-mono font-extrabold text-emerald-600 dark:text-emerald-400">{{
                     currentTunnel.dorp
@@ -677,7 +678,7 @@ async function handleDeleteTunnel() {
                         ? 'text-emerald-600/80 dark:text-emerald-500/80'
                         : 'text-[var(--td-text-color-secondary)]'
                     "
-                    >当前状态</span
+                    >{{ $t('当前状态') }}</span
                   >
                   <div class="flex items-center gap-2">
                     <span
@@ -692,7 +693,7 @@ async function handleDeleteTunnel() {
                           : 'text-zinc-500'
                       "
                     >
-                      {{ currentTunnel.state === 'true' || currentTunnel.state === true ? '节点在线' : '离线' }}
+                      {{ currentTunnel.state === 'true' || currentTunnel.state === true ? $t('节点在线') : $t('离线') }}
                     </span>
                   </div>
                 </div>
@@ -708,7 +709,7 @@ async function handleDeleteTunnel() {
                   @click="handleUseTunnel"
                 >
                   <template #icon><play-circle-icon /></template>
-                  使用此隧道
+                  {{ $t('使用此隧道') }}
                 </t-button>
               </div>
             </div>
@@ -719,8 +720,8 @@ async function handleDeleteTunnel() {
               <div class="w-24 h-24 bg-zinc-100 dark:bg-zinc-800 rounded-full flex items-center justify-center mb-4">
                 <cloud-icon size="40px" class="text-zinc-400" />
               </div>
-              <h3 class="text-base font-bold text-zinc-700 dark:text-zinc-300 mb-1">未选择隧道</h3>
-              <p class="text-sm text-zinc-500">请在左侧列表中选择一个隧道以查看详细信息</p>
+              <h3 class="text-base font-bold text-zinc-700 dark:text-zinc-300 mb-1">{{ $t('未选择隧道') }}</h3>
+              <p class="text-sm text-zinc-500">{{ $t('请在左侧列表中选择一个隧道以查看详细信息') }}</p>
             </div>
           </template>
         </div>

@@ -143,7 +143,7 @@ public class DockerService : IDockerService
 
         if (result.ExitCode != 0)
         {
-            throw new InvalidOperationException(BuildErrorMessage(result, "获取镜像列表失败"));
+            throw new InvalidOperationException(BuildErrorMessage(result, T("获取镜像列表失败")));
         }
 
         var images = ParseImageList(result.StandardOutput);
@@ -392,7 +392,7 @@ public class DockerService : IDockerService
             Status = "pending",
             Progress = 0,
             Image = image,
-            Message = "任务已排队，准备开始拉取..."
+            MessageText = Msg("任务已排队，准备开始拉取...")
         };
 
         SaveTask(status);
@@ -416,7 +416,7 @@ public class DockerService : IDockerService
         try
         {
             status.Status = "processing";
-            status.Message = $"正在拉取 {status.Image} ...";
+            status.MessageText = Msg("正在拉取 {0} ...", status.Image);
             SaveTask(status);
 
             var args = new List<string> { "pull" };
@@ -452,22 +452,24 @@ public class DockerService : IDockerService
             {
                 status.Status = "success";
                 status.Progress = 100;
-                status.Message = $"{status.Image} 拉取完成";
+                status.MessageText = Msg("{0} 拉取完成", status.Image);
                 _logger.LogInformation("[Docker-Image] 镜像 {Image} 拉取完成", status.Image);
             }
             else
             {
                 status.Status = "error";
-                status.Message = $"拉取失败：{TrimError(errorBuffer.ToString())}";
+                var error = errorBuffer.ToString();
+                TaskText details = string.IsNullOrWhiteSpace(error) ? Msg("未知错误") : TrimError(error);
+                status.MessageText = Msg("拉取失败：{0}", details);
                 _logger.LogWarning("[Docker-Image] 镜像 {Image} 拉取失败: {Error}", status.Image, errorBuffer.ToString().Trim());
             }
         }
         catch (Exception ex)
         {
             status.Status = "error";
-            status.Message = IsDockerMissing(ex)
-                ? "拉取失败：未找到 docker 命令，请确认宿主机已安装 Docker"
-                : $"拉取异常：{ex.Message}";
+            status.MessageText = IsDockerMissing(ex)
+                ? Msg("拉取失败：未找到 docker 命令，请确认宿主机已安装 Docker")
+                : Msg("拉取异常：{0}", TaskText.FromException(ex));
             _logger.LogError(ex, "[Docker-Image] 镜像 {Image} 拉取过程异常", status.Image);
         }
         finally
@@ -488,7 +490,7 @@ public class DockerService : IDockerService
         var match = LayerLinePattern.Match(line.Trim());
         if (!match.Success)
         {
-            status.Message = line.Trim();
+            status.MessageText = line.Trim();
             return;
         }
 
@@ -499,7 +501,7 @@ public class DockerService : IDockerService
             v.StartsWith("Already exists", StringComparison.OrdinalIgnoreCase));
 
         status.Progress = layers.IsEmpty ? 5 : Math.Min(99, done * 100 / layers.Count);
-        status.Message = $"正在拉取 {status.Image}（{done}/{layers.Count} 层完成）";
+        status.MessageText = Msg("正在拉取 {0}（{1}/{2} 层完成）", status.Image, done, layers.Count);
     }
 
     private static void AppendLog(DockerPullTaskStatus status, string? line)
@@ -540,7 +542,7 @@ public class DockerService : IDockerService
             return new DockerOperationResult
             {
                 Success = true,
-                Message = "镜像已删除",
+                Message = T("镜像已删除"),
                 Output = result.StandardOutput.Trim()
             };
         }
@@ -549,7 +551,7 @@ public class DockerService : IDockerService
         return new DockerOperationResult
         {
             Success = false,
-            Message = TrimError(BuildErrorMessage(result, "删除失败")),
+            Message = TrimError(BuildErrorMessage(result, T("删除失败"))),
             Output = result.StandardError.Trim()
         };
     }
@@ -571,7 +573,7 @@ public class DockerService : IDockerService
             return new DockerOperationResult
             {
                 Success = true,
-                Message = string.IsNullOrEmpty(reclaimed) ? "清理完成" : $"清理完成，{reclaimed}",
+                Message = string.IsNullOrEmpty(reclaimed) ? T("清理完成") : T("清理完成，{0}", reclaimed),
                 Output = output
             };
         }
@@ -579,7 +581,7 @@ public class DockerService : IDockerService
         return new DockerOperationResult
         {
             Success = false,
-            Message = TrimError(BuildErrorMessage(result, "清理失败")),
+            Message = TrimError(BuildErrorMessage(result, T("清理失败"))),
             Output = result.StandardError.Trim()
         };
     }
@@ -597,13 +599,13 @@ public class DockerService : IDockerService
         if (result.ExitCode == 0)
         {
             _logger.LogInformation("[Docker-Image] 已为 {Source} 添加标签 {Target}", source, target);
-            return new DockerOperationResult { Success = true, Message = $"已添加标签 {target}" };
+            return new DockerOperationResult { Success = true, Message = T("已添加标签 {0}", target) };
         }
 
         return new DockerOperationResult
         {
             Success = false,
-            Message = TrimError(BuildErrorMessage(result, "添加标签失败")),
+            Message = TrimError(BuildErrorMessage(result, T("添加标签失败"))),
             Output = result.StandardError.Trim()
         };
     }
@@ -613,7 +615,7 @@ public class DockerService : IDockerService
         var status = await GetStatusAsync();
         if (!status.Available)
         {
-            throw new InvalidOperationException("Docker 环境不可用");
+            throw new InvalidOperationException(T("Docker 环境不可用"));
         }
 
         List<string> targetRefs = new();
@@ -647,7 +649,7 @@ public class DockerService : IDockerService
                 if (localInspect == null)
                 {
                     item.Status = "error";
-                    item.Message = "本地未找到该镜像";
+                    item.Message = T("本地未找到该镜像");
                     results.Add(item);
                     return;
                 }
@@ -775,7 +777,7 @@ public class DockerService : IDockerService
     {
         if (!DockerImageResolver.IsValidReference(reference))
         {
-            throw new ArgumentException("镜像名称包含非法字符或格式不正确");
+            throw new ArgumentException(T("镜像名称包含非法字符或格式不正确"));
         }
     }
 
@@ -804,7 +806,7 @@ public class DockerService : IDockerService
     private static string TrimError(string error)
     {
         var text = error.Replace("\r", "").Trim();
-        if (text.Length == 0) return "未知错误";
+        if (text.Length == 0) return T("未知错误");
 
         var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         var message = string.Join(" | ", lines.TakeLast(3)).Trim();

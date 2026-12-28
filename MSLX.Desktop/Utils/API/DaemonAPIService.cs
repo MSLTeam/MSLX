@@ -5,6 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Http.Connections.Client;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,6 +14,22 @@ namespace MSLX.Desktop.Utils.API
 {
     internal class DaemonAPIService
     {
+        private const string LanguageHeader = "X-MSLX-Language";
+
+        private static void ConfigureRequest(HttpRequestHeaders headers)
+        {
+            headers.TryAddWithoutValidation("x-api-key", ConfigStore.DaemonApiKey);
+            headers.AcceptLanguage.ParseAdd(Localization.DesktopI18n.Language);
+            headers.Add(LanguageHeader, Localization.DesktopI18n.Language);
+        }
+
+        internal static void ConfigureHub(HttpConnectionOptions options)
+        {
+            options.Headers["x-api-key"] = ConfigStore.DaemonApiKey;
+            options.Headers["Accept-Language"] = Localization.DesktopI18n.Language;
+            options.Headers[LanguageHeader] = Localization.DesktopI18n.Language;
+        }
+
         #region Get
 
         /// <summary>
@@ -30,7 +48,7 @@ namespace MSLX.Desktop.Utils.API
             return await HttpService.GetAsync(
                 url + path,
                 queryParameters,
-                headers => headers.Add("x-api-key", ConfigStore.DaemonApiKey),
+                ConfigureRequest,
                 UAManager.UAType.MSLX,
                 cancellationToken: cancellationToken);
         }
@@ -50,7 +68,7 @@ namespace MSLX.Desktop.Utils.API
                     throw response.Exception;
 
                 throw new HttpRequestException(
-                    $"API请求失败: {response.Content}",
+                    T("API请求失败: {0}", response.Content),
                     new Exception(response.StatusCode.ToString()));
             }
 
@@ -61,7 +79,7 @@ namespace MSLX.Desktop.Utils.API
             catch (Exception ex)
             {
                 throw new JsonException(
-                    $"JSON解析失败: {response.Content}",
+                    T("JSON解析失败: {0}", response.Content),
                     ex);
             }
         }
@@ -80,7 +98,7 @@ namespace MSLX.Desktop.Utils.API
             {
                 var content = getResponse.Content;
                 if (content == null)
-                    return (false, null, "内容为空");
+                    return (false, null, T("内容为空"));
                 try
                 {
                     var json = JObject.Parse(content);
@@ -90,12 +108,12 @@ namespace MSLX.Desktop.Utils.API
                 }
                 catch
                 {
-                    return (false, null, "API响应格式错误，转换Json失败！");
+                    return (false, null, T("API响应格式错误，转换Json失败！"));
                 }
             }
             else
             {
-                return (false, null, "请求错误！\n" + getResponse.Exception?.Message);
+                return (false, null, T("请求错误！\n{0}", getResponse.Exception?.Message));
             }
         }
 
@@ -121,7 +139,7 @@ namespace MSLX.Desktop.Utils.API
                 query,
                 contentType,
                 postData,
-                headers => headers.Add("x-api-key", ConfigStore.DaemonApiKey),
+                ConfigureRequest,
                 UAManager.UAType.MSLX);
         }
 
@@ -140,7 +158,7 @@ namespace MSLX.Desktop.Utils.API
             using var request = new HttpRequestMessage(HttpMethod.Post, url + path);
             request.Version = System.Net.HttpVersion.Version20;
             request.VersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
-            request.Headers.TryAddWithoutValidation("x-api-key", ConfigStore.DaemonApiKey);
+            ConfigureRequest(request.Headers);
             request.Headers.TryAddWithoutValidation("User-Agent", UAManager.GetUA(UAManager.UAType.MSLX));
             request.Content = content;
 
@@ -188,7 +206,7 @@ namespace MSLX.Desktop.Utils.API
                     return (true, msg, data);
                 }
             }
-            return (false, "API Key无效", null);
+            return (false, T("API Key无效"), null);
         }
 
         /// <summary>
@@ -211,7 +229,7 @@ namespace MSLX.Desktop.Utils.API
                 {
                     if (string.IsNullOrEmpty(response.Content))
                     {
-                        return (true, null, "创建成功");
+                        return (true, null, T("创建成功"));
                     }
 
                     try
@@ -227,23 +245,23 @@ namespace MSLX.Desktop.Utils.API
                         }
                         else
                         {
-                            return (false, null, message ?? "创建失败");
+                            return (false, null, message ?? T("创建失败"));
                         }
                     }
                     catch (Exception ex)
                     {
-                        return (false, null, $"解析响应失败: {ex.Message}");
+                        return (false, null, T("解析响应失败: {0}", ex.Message));
                     }
                 }
                 else
                 {
-                    var errorMsg = response.Exception?.Message ?? response.Content ?? "HTTP请求失败";
+                    var errorMsg = response.Exception?.Message ?? response.Content ?? T("HTTP请求失败");
                     return (false, null, errorMsg);
                 }
             }
             catch (Exception ex)
             {
-                return (false, null, $"请求异常: {ex.Message}");
+                return (false, null, T("请求异常: {0}", ex.Message));
             }
         }
 
@@ -276,15 +294,15 @@ namespace MSLX.Desktop.Utils.API
                     }
                     else
                     {
-                        return (false, message ?? "取消失败");
+                        return (false, message ?? T("取消失败"));
                     }
                 }
 
-                return (false, response.Exception?.Message ?? "请求失败");
+                return (false, response.Exception?.Message ?? T("请求失败"));
             }
             catch (Exception ex)
             {
-                return (false, $"异常: {ex.Message}");
+                return (false, T("异常: {0}", ex.Message));
             }
         }
 
@@ -318,15 +336,15 @@ namespace MSLX.Desktop.Utils.API
                     }
                     else
                     {
-                        return (false, null, message ?? "初始化失败");
+                        return (false, null, message ?? T("初始化失败"));
                     }
                 }
 
-                return (false, null, response.Exception?.Message ?? "请求失败");
+                return (false, null, response.Exception?.Message ?? T("请求失败"));
             }
             catch (Exception ex)
             {
-                return (false, null, $"异常: {ex.Message}");
+                return (false, null, T("异常: {0}", ex.Message));
             }
         }
 
@@ -372,15 +390,15 @@ namespace MSLX.Desktop.Utils.API
                     }
                     else
                     {
-                        return (false, message ?? "上传失败");
+                        return (false, message ?? T("上传失败"));
                     }
                 }
 
-                return (false, response.Exception?.Message ?? "请求失败");
+                return (false, response.Exception?.Message ?? T("请求失败"));
             }
             catch (Exception ex)
             {
-                return (false, $"异常: {ex.Message}");
+                return (false, T("异常: {0}", ex.Message));
             }
         }
 
@@ -417,15 +435,15 @@ namespace MSLX.Desktop.Utils.API
                     }
                     else
                     {
-                        return (false, message ?? "完成失败");
+                        return (false, message ?? T("完成失败"));
                     }
                 }
 
-                return (false, response.Exception?.Message ?? "请求失败");
+                return (false, response.Exception?.Message ?? T("请求失败"));
             }
             catch (Exception ex)
             {
-                return (false, $"异常: {ex.Message}");
+                return (false, T("异常: {0}", ex.Message));
             }
         }
 
@@ -457,15 +475,15 @@ namespace MSLX.Desktop.Utils.API
                     }
                     else
                     {
-                        return (false, message ?? "删除失败");
+                        return (false, message ?? T("删除失败"));
                     }
                 }
 
-                return (false, response.Exception?.Message ?? "请求失败");
+                return (false, response.Exception?.Message ?? T("请求失败"));
             }
             catch (Exception ex)
             {
-                return (false, $"异常: {ex.Message}");
+                return (false, T("异常: {0}", ex.Message));
             }
         }
 
@@ -499,15 +517,15 @@ namespace MSLX.Desktop.Utils.API
                     }
                     else
                     {
-                        return (false, null, null, message ?? "检查失败");
+                        return (false, null, null, message ?? T("检查失败"));
                     }
                 }
 
-                return (false, null, null, response.Exception?.Message ?? "请求失败");
+                return (false, null, null, response.Exception?.Message ?? T("请求失败"));
             }
             catch (Exception ex)
             {
-                return (false, null, null, $"异常: {ex.Message}");
+                return (false, null, null, T("异常: {0}", ex.Message));
             }
         }
 

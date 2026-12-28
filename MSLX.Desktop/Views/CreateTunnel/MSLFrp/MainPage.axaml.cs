@@ -92,8 +92,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("错误")
-                .WithContent("获取节点列表失败")
+                .WithTitle(T("错误"))
+                .WithContent(T("获取节点列表失败"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 return;
@@ -104,7 +104,7 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("获取节点列表失败")
+                .WithTitle(T("获取节点列表失败"))
                 .WithContent(json["msg"]?.Value<string>() ?? "Err")
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -127,8 +127,8 @@ public partial class MainPage : UserControl
                 {
                     Id = nodeId,
                     AllowUserGroup = nodeItem["allow_user_group"]?.Value<int>() ?? 0,
-                    Type = (nodeItem["allow_user_group"]?.Value<int>() ?? 0) == 0 ? "免费"
-                        : (nodeItem["allow_user_group"]?.Value<int>() ?? 1) == 1 ? "高级" : "超级",
+                    Type = (nodeItem["allow_user_group"]?.Value<int>() ?? 0) == 0 ? T("免费")
+                        : (nodeItem["allow_user_group"]?.Value<int>() ?? 1) == 1 ? T("高级") : T("超级"),
                     Bandwidth = nodeItem["bandwidth"]?.Value<int>() ?? 0,
                     HttpSupport = (nodeItem["http_support"]?.Value<int>() ?? 0) == 1,
                     UdpSupport = (nodeItem["udp_support"]?.Value<int>() ?? 0) == 1,
@@ -138,7 +138,7 @@ public partial class MainPage : UserControl
                     MinOpenPort = nodeItem["min_open_port"]?.Value<int>() ?? 0,
                     NeedRealName = (nodeItem["need_real_name"]?.Value<int>() ?? 0) == 1,
                     Name = nodeName,
-                    Status = (nodeItem["status"]?.Value<int>() ?? 0) == 1 ? "在线" : "离线",
+                    IsOnline = nodeItem["status"]?.Value<int>() == 1,
                     Remarks = nodeItem["remarks"]?.Value<string>() ?? string.Empty
                 });
             }
@@ -162,8 +162,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("错误")
-                .WithContent("获取隧道列表失败")
+                .WithTitle(T("错误"))
+                .WithContent(T("获取隧道列表失败"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 return;
@@ -174,7 +174,7 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("获取隧道列表失败")
+                .WithTitle(T("获取隧道列表失败"))
                 .WithContent(json["msg"]?.Value<string>() ?? "Err")
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -188,7 +188,7 @@ public partial class MainPage : UserControl
             foreach (var tunnel in data)
             {
                 int nodeId = tunnel["node_id"]?.Value<int>() ?? 0;
-                string nodeName = _nodeMap.ContainsKey(nodeId) ? _nodeMap[nodeId] : "未知节点";
+                string nodeName = _nodeMap.ContainsKey(nodeId) ? _nodeMap[nodeId] : T("未知节点");
                 string protocol = tunnel["protocol"]?.Value<string>()
                     ?? ((tunnel["use_kcp"]?.Value<int>() ?? 0) == 1 ? "kcp" : "tcp");
                 _vm.Tunnels.Add(new Tunnel
@@ -196,7 +196,7 @@ public partial class MainPage : UserControl
                     Id = tunnel["id"]?.Value<int>() ?? 0,
                     Name = tunnel["name"]?.Value<string>() ?? string.Empty,
                     Remarks = tunnel["remarks"]?.Value<string>() ?? string.Empty,
-                    Status = (tunnel["status"]?.Value<int>() ?? 0) == 0 ? "隧道未启动" : "隧道已在线",
+                    Status = (tunnel["status"]?.Value<int>() ?? 0) == 0 ? T("隧道未启动") : T("隧道已在线"),
                     LocalPort = tunnel["local_port"]?.Value<int>() ?? 0,
                     RemotePort = tunnel["remote_port"]?.Value<int>() ?? 0,
                     Node = nodeName,
@@ -223,8 +223,8 @@ public partial class MainPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("错误")
-                .WithContent("请选择一条隧道！")
+                .WithTitle(T("错误"))
+                .WithContent(T("请选择一条隧道！"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
             return;
@@ -241,8 +241,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("删除隧道")
-                .WithContent("隧道删除成功！")
+                .WithTitle(T("删除隧道"))
+                .WithContent(T("隧道删除成功！"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 await GetTunnels();
@@ -251,8 +251,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("删除隧道失败")
-                .WithContent(json["msg"]?.Value<string>() ?? "未知错误")
+                .WithTitle(T("删除隧道失败"))
+                .WithContent(json["msg"]?.Value<string>() ?? T("未知错误"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
             }
@@ -261,7 +261,7 @@ public partial class MainPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("删除隧道失败")
+                .WithTitle(T("删除隧道失败"))
                 .WithContent(ex.Message)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -274,8 +274,8 @@ public partial class MainPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("错误")
-                .WithContent("请选择一条隧道！")
+                .WithTitle(T("错误"))
+                .WithContent(T("请选择一条隧道！"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
             return;
@@ -287,8 +287,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("隧道配置失败")
-                .WithContent("获取隧道配置失败" + response.StatusCode)
+                .WithTitle(T("隧道配置失败"))
+                .WithContent(T("获取隧道配置失败: {0}", response.StatusCode))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 return;
@@ -298,7 +298,7 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("隧道配置失败")
+                .WithTitle(T("隧道配置失败"))
                 .WithContent(json["msg"]?.Value<string>() ?? "Err")
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -310,8 +310,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("隧道配置失败")
-                .WithContent("配置为空")
+                .WithTitle(T("隧道配置失败"))
+                .WithContent(T("配置为空"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 return;
@@ -325,8 +325,8 @@ public partial class MainPage : UserControl
             });
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Success)
-                .WithTitle("成功")
-                .WithContent("隧道配置已发送到守护进程！")
+                .WithTitle(T("成功"))
+                .WithContent(T("隧道配置已发送到守护进程！"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
             if (SideMenuHelper.Current.SideMenu.Items.Contains(PageStore.CreateMSLFrpTunnelMenuItem))
@@ -340,7 +340,7 @@ public partial class MainPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("隧道配置失败")
+                .WithTitle(T("隧道配置失败"))
                 .WithContent(ex.Message)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -357,8 +357,8 @@ public partial class MainPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("错误")
-                .WithContent("请选择一个节点！")
+                .WithTitle(T("错误"))
+                .WithContent(T("请选择一个节点！"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
             return;
@@ -401,8 +401,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Success)
-                .WithTitle("成功")
-                .WithContent("隧道创建成功！")
+                .WithTitle(T("成功"))
+                .WithContent(T("隧道创建成功！"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 await GetTunnels();
@@ -412,8 +412,8 @@ public partial class MainPage : UserControl
             {
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("创建隧道失败")
-                .WithContent(json["msg"]?.Value<string>() ?? "未知错误")
+                .WithTitle(T("创建隧道失败"))
+                .WithContent(json["msg"]?.Value<string>() ?? T("未知错误"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
             }
@@ -422,7 +422,7 @@ public partial class MainPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("创建隧道失败")
+                .WithTitle(T("创建隧道失败"))
                 .WithContent(ex.Message)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
@@ -441,8 +441,8 @@ public partial class MainPage : UserControl
                 ConfigService.Config.WriteConfigKey("MSLUserToken", string.Empty);
                 DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("退出登录")
-                .WithContent("退出登录成功！")
+                .WithTitle(T("退出登录"))
+                .WithContent(T("退出登录成功！"))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
                 _userToken = string.Empty;
@@ -453,7 +453,7 @@ public partial class MainPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Error)
-                .WithTitle("退出登录失败")
+                .WithTitle(T("退出登录失败"))
                 .WithContent(ex.Message)
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();

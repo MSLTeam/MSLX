@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { defineStore } from 'pinia';
 import {
   getWebpanelStyleSettings,
@@ -48,9 +49,9 @@ export const useWebpanelStore = defineStore('webpanel', {
       this.submitLoading = true;
       try {
         await updateWebpanelStyleSettings(this.settings);
-        MessagePlugin.success('面板样式保存成功');
+        MessagePlugin.success(t('面板样式保存成功'));
       } catch (e: any) {
-        MessagePlugin.error('保存失败: ' + e.message);
+        MessagePlugin.error(t('保存失败: {0}', [e.message]));
       } finally {
         this.submitLoading = false;
       }
@@ -59,18 +60,18 @@ export const useWebpanelStore = defineStore('webpanel', {
     async uploadImage(file: File): Promise<string | null> {
       // 增加安全检查
       if (!file) {
-        MessagePlugin.error('文件对象无效');
+        MessagePlugin.error(t('文件对象无效'));
         return null;
       }
       const isImage = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type);
       if (!isImage) {
-        MessagePlugin.error('仅支持 PNG, JPG, WEBP 格式的图片');
+        MessagePlugin.error(t('仅支持 PNG, JPG, WEBP 格式的图片'));
         return null;
       }
 
       const isLt10M = file.size / 1024 / 1024 < 10;
       if (!isLt10M) {
-        MessagePlugin.error('图片大小不能超过 10MB');
+        MessagePlugin.error(t('图片大小不能超过 10MB'));
         return null;
       }
 
@@ -80,10 +81,10 @@ export const useWebpanelStore = defineStore('webpanel', {
         await finishUpload(uploadId, 1);
         await uploadFilesToStaticImages(uploadId, file.name);
 
-        MessagePlugin.success(`上传成功: ${file.name}`);
+        MessagePlugin.success(t('上传成功: {0}', [file.name]));
         return file.name;
       } catch (e: any) {
-        MessagePlugin.error('上传失败: ' + (e.message || '网络错误'));
+        MessagePlugin.error(t('上传失败: {0}', [e.message || t('网络错误')]));
         return null;
       }
     },

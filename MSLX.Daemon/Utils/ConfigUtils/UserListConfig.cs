@@ -399,7 +399,7 @@ MSLX-Daemon 初始化成功 - 默认管理员凭据
         {
             var next = (JArray)_userListCache.DeepClone();
             var target = next.FirstOrDefault(u => u["Id"]?.ToString() == userId)
-                ?? throw new InvalidOperationException("用户不存在或已被删除");
+                ?? throw new InvalidOperationException(T("用户不存在或已被删除"));
             var user = target.ToObject<UserInfo>()!;
             mutation(user);
             target.Replace(JObject.FromObject(user));

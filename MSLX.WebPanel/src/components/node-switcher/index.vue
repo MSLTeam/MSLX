@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { t } from '@/i18n';
 import { onMounted, ref, watch, computed } from 'vue';
 import { useNodeStore, useSettingStore } from '@/store';
 import { request } from '@/utils/request';
@@ -23,7 +24,7 @@ const activeNodeId = computed({
   get: () => props.independent ? props.modelValue : nodeStore.activeNodeId,
   set: (val) => { void handleNodeChange(val); }
 });
-const nodeOptions = ref<any[]>([{ label: '主节点', value: 'local', status: 'online' }]);
+const nodeOptions = ref<any[]>([{ label: t('主节点'), value: 'local', status: 'online' }]);
 
 const checkNodeStatus = async (url: string, nodeId: string) => {
   try {
@@ -48,7 +49,7 @@ const checkNodeStatus = async (url: string, nodeId: string) => {
 const initNodes = async (nodes: any[]) => {
   try {
       const options: any[] = [
-        { label: '主节点', value: 'local', status: 'online', disabled: false }
+        { label: t('主节点'), value: 'local', status: 'online', disabled: false }
       ];
 
       // 填充已知节点，默认在线
@@ -115,7 +116,7 @@ watch(
     v-if="visible"
     v-model="activeNodeId"
     class="node-switcher cursor-pointer shrink-0"
-    placeholder="选择节点"
+    :placeholder="$t('选择节点')"
     :style="{ width: props.width }"
 
   >
@@ -144,7 +145,7 @@ watch(
             {{ tag }}
           </t-tag>
         </template>
-        <span v-if="option.status === 'offline'" class="text-[10px] text-amber-500/80 ml-auto">(离线)</span>
+        <span v-if="option.status === 'offline'" class="text-[10px] text-amber-500/80 ml-auto">{{ $t('(离线)') }}</span>
       </div>
     </t-option>
 
@@ -154,7 +155,7 @@ watch(
           class="w-2 h-2 rounded-full flex-shrink-0"
           :class="(nodeOptions.find(n => n.value === activeNodeId)?.status || 'online') === 'online' ? 'bg-emerald-500' : 'bg-amber-400'"
         ></span>
-        <span class="min-w-0 truncate">{{ nodeOptions.find(n => n.value === activeNodeId)?.label || '选择节点' }}</span>
+        <span class="min-w-0 truncate">{{ nodeOptions.find(n => n.value === activeNodeId)?.label || $t('选择节点') }}</span>
       </div>
     </template>
   </t-select>

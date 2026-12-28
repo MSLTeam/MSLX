@@ -30,19 +30,19 @@ internal partial class UpdateAvailableWindow : SukiWindow, IUpdateAvailable
         Icon = icon;
 
         AppCastItem item = CurrentItem;
-        string availableVersion = item.ShortVersion ?? item.Version ?? "未知版本";
-        string installedVersion = string.IsNullOrWhiteSpace(currentVersion) ? "未知版本" : currentVersion;
+        string availableVersion = item.ShortVersion ?? item.Version ?? T("未知版本");
+        string installedVersion = string.IsNullOrWhiteSpace(currentVersion) ? T("未知版本") : currentVersion;
 
         CurrentVersionText.Text = installedVersion;
         AvailableVersionText.Text = availableVersion;
         CriticalBadge.IsVisible = item.IsCriticalUpdate;
         PublicationDateText.Text = item.PublicationDate == DateTime.MinValue
             ? string.Empty
-            : item.PublicationDate.ToLocalTime().ToString("yyyy年M月d日");
+            : item.PublicationDate.ToLocalTime().ToString(T("yyyy年M月d日"));
         ReleaseNotesText.Text = string.IsNullOrWhiteSpace(item.Description)
-            ? "此版本暂无更新说明。"
+            ? T("此版本暂无更新说明。")
             : item.Description.Trim();
-        InstallButtonText.Text = isUpdateAlreadyDownloaded ? "立即安装" : "下载并安装";
+        InstallButtonText.Text = isUpdateAlreadyDownloaded ? T("立即安装") : T("下载并安装");
 
         Closed += OnWindowClosed;
     }

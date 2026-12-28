@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { request } from '@/utils/request';
@@ -43,7 +44,7 @@ const form = reactive({
   localPort: '25565',
   remotePort: '',
   name: '',
-  remarks: '无',
+  remarks: t('无'),
   bindDomains: [] as string[],
   domainDraft: '',
   autoTls: false,
@@ -98,15 +99,15 @@ function addDomain() {
   const domain = draftDomain.value;
   if (!domain) return true;
   if (!isDomain(domain)) {
-    domainError.value = '请输入完整域名，例如 site.example.com';
+    domainError.value = t('请输入完整域名，例如 site.example.com');
     return false;
   }
   if (form.bindDomains.includes(domain)) {
-    domainError.value = '该域名已添加';
+    domainError.value = t('该域名已添加');
     return false;
   }
   if (form.bindDomains.length >= maxDomains) {
-    domainError.value = `最多绑定 ${maxDomains} 个域名`;
+    domainError.value = t('最多绑定 {0} 个域名', [maxDomains]);
     return false;
   }
   form.bindDomains.push(domain);
@@ -162,24 +163,24 @@ async function copyDnsTarget() {
     } else if (!legacyCopy(dnsRecord.value.target)) {
       throw new Error('copy failed');
     }
-    MessagePlugin.success('记录值已复制');
-    announceCopy('记录值已复制');
+    MessagePlugin.success(t('记录值已复制'));
+    announceCopy(t('记录值已复制'));
   } catch {
     if (legacyCopy(dnsRecord.value.target)) {
-      MessagePlugin.success('记录值已复制');
-      announceCopy('记录值已复制');
+      MessagePlugin.success(t('记录值已复制'));
+      announceCopy(t('记录值已复制'));
       return;
     }
-    MessagePlugin.error('复制失败，请手动复制记录值');
-    announceCopy('复制失败');
+    MessagePlugin.error(t('复制失败，请手动复制记录值'));
+    announceCopy(t('复制失败'));
   }
 }
 
 const groupedNodes = computed(() => {
   const groups = [
-    { label: '免费节点', value: 0, children: [] as NodeInfo[] },
-    { label: '高级节点', value: 1, children: [] as NodeInfo[] },
-    { label: '超级节点', value: 2, children: [] as NodeInfo[] },
+    { label: t('免费节点'), value: 0, children: [] as NodeInfo[] },
+    { label: t('高级节点'), value: 1, children: [] as NodeInfo[] },
+    { label: t('超级节点'), value: 2, children: [] as NodeInfo[] },
   ];
   nodes.value.forEach((node) => {
     const group = groups.find((g) => g.value === node.allow_user_group);
@@ -225,7 +226,7 @@ const fetchNodes = async () => {
       }
     }
   } catch (e: any) {
-    MessagePlugin.error('加载节点失败' + e.message);
+    MessagePlugin.error(t('加载节点失败: {0}', [e.message]));
   } finally {
     loading.value = false;
   }
@@ -251,11 +252,11 @@ const handleConfirm = async () => {
   if (isWebTunnel.value) {
     if (!addDomain()) return;
     if (!form.bindDomains.length) {
-      domainError.value = '请至少绑定一个域名';
+      domainError.value = t('请至少绑定一个域名');
       return;
     }
     if (autoTlsEnabled.value && form.bindDomains.some((domain) => domain.startsWith('*.'))) {
-      domainError.value = 'AutoTLS 暂不支持通配符域名';
+      domainError.value = t('AutoTLS 暂不支持通配符域名');
       return;
     }
   }
@@ -285,16 +286,16 @@ const handleConfirm = async () => {
     if (res.code === 200) {
       MessagePlugin.success(
         autoTlsEnabled.value
-          ? '创建成功，请完成域名解析，并使用支持 AutoTLS 的 MSLFrp 启动隧道。'
-          : '创建成功',
+          ? t('创建成功，请完成域名解析，并使用支持 AutoTLS 的 MSLFrp 启动隧道。')
+          : t('创建成功'),
       );
       emit('success');
       emit('update:visible', false);
     } else {
-      MessagePlugin.error(res.msg || '创建失败');
+      MessagePlugin.error(res.msg || t('创建失败'));
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.response?.data?.msg || e?.responseData?.msg || e?.message || '隧道创建失败');
+    MessagePlugin.error(e?.response?.data?.msg || e?.responseData?.msg || e?.message || t('隧道创建失败'));
   } finally {
     submitting.value = false;
   }
@@ -313,10 +314,10 @@ onUnmounted(() => {
   <t-dialog
     attach="body"
     :visible="visible"
-    header="新建隧道"
+    :header="$t('新建隧道')"
     width="min(848px, calc(100vw - 24px))"
     placement="center"
-    :confirm-btn="{ content: '提交创建', loading: submitting }"
+    :confirm-btn="{ content: $t('提交创建'), loading: submitting }"
     @confirm="handleConfirm"
     @close="emit('update:visible', false)"
   >
@@ -325,12 +326,12 @@ onUnmounted(() => {
         <form class="m-0" @submit.prevent="handleConfirm">
           <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] items-start gap-5 md:gap-6">
             <section class="flex min-w-0 flex-col gap-3.5 text-left">
-              <h3 class="m-0 text-sm font-bold text-[var(--td-text-color-primary)]">基本设置</h3>
+              <h3 class="m-0 text-sm font-bold text-[var(--td-text-color-primary)]">{{ $t('基本设置') }}</h3>
 
               <div class="flex flex-col gap-1.5">
-                <label class="text-sm font-medium text-zinc-700 dark:text-zinc-300">选择节点</label>
+                <label class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('选择节点') }}</label>
                 <div class="flex items-center gap-2 w-full">
-                  <t-select v-model="form.nodeId" placeholder="请选择节点" class="min-w-0 flex-1" @change="generateRandomData">
+                  <t-select v-model="form.nodeId" :placeholder="$t('请选择节点')" class="min-w-0 flex-1" @change="generateRandomData">
                     <t-option-group v-for="group in groupedNodes" :key="group.value" :label="group.label">
                       <t-option v-for="node in group.children" :key="node.id" :value="node.id" :label="node.node">
                         <div class="flex justify-between items-center w-full">
@@ -338,7 +339,7 @@ onUnmounted(() => {
                           <div class="flex gap-1.5 shrink-0 ml-3">
                             <t-tag size="small" variant="outline" theme="primary">{{ node.bandwidth }}M</t-tag>
                             <t-tag size="small" :theme="node.status === 1 ? 'success' : 'danger'">
-                              {{ node.status === 1 ? '在线' : '离线' }}
+                              {{ node.status === 1 ? $t('在线') : $t('离线') }}
                             </t-tag>
                           </div>
                         </div>
@@ -351,39 +352,39 @@ onUnmounted(() => {
                     class="shrink-0"
                     @click="changeUrl('https://user.mslmc.net/frp/createTunnel')"
                   >
-                    前往源站创建
+                    {{ $t('前往源站创建') }}
                   </t-button>
                 </div>
               </div>
 
               <div v-if="selectedNode" class="flex flex-col gap-1.5">
-                <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">节点详情</span>
+                <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('节点详情') }}</span>
                 <div class="w-full flex flex-col gap-2">
                   <div class="flex gap-1.5 flex-wrap">
                     <t-tag size="small" variant="outline" theme="primary">{{ selectedNode.bandwidth }}Mbps</t-tag>
                     <t-tag v-if="remotePortRange" size="small" variant="outline" theme="default">
-                      端口 {{ remotePortRange }}
+                      {{ $t('端口 {0}', [remotePortRange]) }}
                     </t-tag>
                     <t-tag size="small" variant="light" :theme="selectedNode.is_non_mainland === 1 ? 'primary' : 'success'">
-                      {{ selectedNode.is_non_mainland === 1 ? '非大陆' : '大陆节点' }}
+                      {{ selectedNode.is_non_mainland === 1 ? $t('非大陆') : $t('大陆节点') }}
                     </t-tag>
                     <t-tag v-if="selectedNode.kcp_support === 1" size="small" variant="outline" theme="primary">KCP</t-tag>
                     <t-tag v-if="selectedNode.wss_support === 1" size="small" variant="outline" theme="success">WSS</t-tag>
                     <t-tag size="small" :theme="selectedNode.need_real_name ? 'success' : 'warning'">
-                      {{ selectedNode.need_real_name ? '需要实名认证' : '无需实名认证' }}
+                      {{ selectedNode.need_real_name ? $t('需要实名认证') : $t('无需实名认证') }}
                     </t-tag>
                     <t-tag size="small" :theme="selectedNode.status === 1 ? 'success' : 'danger'">
-                      节点状态：{{ selectedNode.status === 1 ? '在线' : '离线' }}
+                      {{ $t('节点状态：{0}', [selectedNode.status === 1 ? $t('在线') : $t('离线')]) }}
                     </t-tag>
                   </div>
                   <div class="max-h-32 overflow-y-auto bg-[var(--td-bg-color-secondarycontainer)] rounded-[var(--td-radius-medium)] p-2.5 border border-dashed border-[var(--td-component-border)]">
-                    <pre class="m-0 whitespace-pre-wrap break-all text-xs text-[var(--td-text-color-primary)] leading-relaxed">{{ selectedNode.remarks || '此节点暂无备注' }}</pre>
+                    <pre class="m-0 whitespace-pre-wrap break-all text-xs text-[var(--td-text-color-primary)] leading-relaxed">{{ selectedNode.remarks || $t('此节点暂无备注') }}</pre>
                   </div>
                 </div>
               </div>
 
               <div class="flex flex-col gap-1.5">
-                <label class="text-sm font-medium text-zinc-700 dark:text-zinc-300">隧道类型</label>
+                <label class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('隧道类型') }}</label>
                 <t-select v-model="form.type" class="w-full">
                   <t-option label="TCP" value="tcp" />
                   <t-option v-if="selectedNode?.udp_support" label="UDP" value="udp" />
@@ -393,12 +394,12 @@ onUnmounted(() => {
               </div>
 
               <div class="flex flex-col gap-1.5">
-                <label for="tunnel-name" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">隧道名称</label>
+                <label for="tunnel-name" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('隧道名称') }}</label>
                 <t-input id="tunnel-name" v-model="form.name" />
               </div>
 
               <div class="flex flex-col gap-1.5">
-                <label for="tunnel-remarks" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">备注说明</label>
+                <label for="tunnel-remarks" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('备注说明') }}</label>
                 <t-input id="tunnel-remarks" v-model="form.remarks" />
               </div>
 
@@ -414,48 +415,48 @@ onUnmounted(() => {
                   >
                     <path stroke-linecap="round" stroke-linejoin="round" d="m6 4 4 4-4 4" />
                   </svg>
-                  额外参数
+                  {{ $t('额外参数') }}
                 </summary>
                 <div class="mt-2">
                   <t-textarea
                     v-model="form.extra_config"
                     :autosize="{ minRows: 2 }"
-                    placeholder="选填，高级配置参数（不懂请留空！！！）"
+                    :placeholder="$t('选填，高级配置参数（不懂请留空！！！）')"
                   />
                 </div>
               </details>
             </section>
 
             <section class="flex min-w-0 flex-col gap-3.5 rounded-xl border border-[var(--td-component-border)] bg-[var(--td-bg-color-secondarycontainer)]/50 p-4 sm:p-5 text-left">
-              <h3 class="m-0 text-sm font-bold text-[var(--td-text-color-primary)]">连接配置</h3>
+              <h3 class="m-0 text-sm font-bold text-[var(--td-text-color-primary)]">{{ $t('连接配置') }}</h3>
 
               <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)] gap-3.5">
                 <div class="flex min-w-0 flex-col gap-1.5">
-                  <label for="tunnel-local-ip" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">本地 IP</label>
+                  <label for="tunnel-local-ip" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('本地 IP') }}</label>
                   <t-input id="tunnel-local-ip" v-model="form.localIP" />
                 </div>
                 <div class="flex min-w-0 flex-col gap-1.5">
-                  <label for="tunnel-local-port" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">本地端口</label>
+                  <label for="tunnel-local-port" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('本地端口') }}</label>
                   <t-input id="tunnel-local-port" v-model="form.localPort" />
                 </div>
               </div>
 
               <div v-if="!isWebTunnel" class="flex flex-col gap-1.5">
                 <div class="flex items-baseline justify-between gap-2">
-                  <label for="tunnel-remote-port" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">远程端口</label>
+                  <label for="tunnel-remote-port" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('远程端口') }}</label>
                   <span v-if="remotePortRange" class="text-xs font-mono text-[var(--td-text-color-secondary)]">
-                    允许范围：{{ remotePortRange }}
+                    {{ $t('允许范围：{0}', [remotePortRange]) }}
                   </span>
                 </div>
                 <t-input id="tunnel-remote-port" v-model="form.remotePort">
                   <template #suffix>
-                    <t-button type="button" variant="text" size="small" @click="generateRandomData">随机</t-button>
+                    <t-button type="button" variant="text" size="small" @click="generateRandomData">{{ $t('随机') }}</t-button>
                   </template>
                 </t-input>
               </div>
 
               <div v-else class="flex flex-col gap-1.5">
-                <label for="tunnel-bind-domain" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">绑定域名</label>
+                <label for="tunnel-bind-domain" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('绑定域名') }}</label>
                 <div
                   class="flex min-h-9 flex-wrap items-center gap-1.5 rounded-xl border border-black/10 dark:border-zinc-600 bg-white dark:bg-zinc-900 px-2.5 py-1.5 transition-colors focus-within:border-[var(--color-primary)]"
                 >
@@ -467,7 +468,7 @@ onUnmounted(() => {
                     <span class="[overflow-wrap:anywhere]">{{ domain }}</span>
                     <button
                       type="button"
-                      :aria-label="`移除 ${domain}`"
+                      :aria-label="$t('移除 {0}', [domain])"
                       class="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-[var(--color-primary)] hover:bg-black/5 dark:hover:bg-white/10"
                       @click="removeDomain(domain)"
                     >
@@ -477,7 +478,7 @@ onUnmounted(() => {
                   <input
                     id="tunnel-bind-domain"
                     v-model="form.domainDraft"
-                    placeholder="例如 site.example.com"
+                    :placeholder="$t('例如 site.example.com')"
                     spellcheck="false"
                     autocomplete="off"
                     autocapitalize="none"
@@ -494,11 +495,11 @@ onUnmounted(() => {
                     class="ml-auto min-h-6 shrink-0 cursor-pointer rounded border-0 bg-transparent px-1.5 text-xs font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] disabled:cursor-default disabled:opacity-50"
                     @click="addDomain"
                   >
-                    添加
+                    {{ $t('添加') }}
                   </button>
                 </div>
                 <p id="tunnel-domain-help" class="m-0 text-xs text-[var(--td-text-color-secondary)]">
-                  输入后按回车添加，最多 32 个域名。
+                  {{ $t('输入后按回车添加，最多 32 个域名。') }}
                 </p>
                 <p v-if="domainError" id="tunnel-domain-error" role="alert" class="m-0 text-xs text-[var(--color-error)]">
                   {{ domainError }}
@@ -507,18 +508,18 @@ onUnmounted(() => {
                   class="my-0.5 rounded-xl border border-[var(--td-component-border)] bg-[var(--td-bg-color-container)] px-3 py-2.5 text-left text-xs leading-relaxed text-[var(--td-text-color-secondary)]"
                 >
                   <template v-if="dnsRecord">
-                    <p class="m-0">请为每个绑定域名添加以下解析记录。</p>
+                    <p class="m-0">{{ $t('请为每个绑定域名添加以下解析记录。') }}</p>
                     <dl class="my-1 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5">
-                      <dt>记录名称</dt>
+                      <dt>{{ $t('记录名称') }}</dt>
                       <dd class="m-0 [overflow-wrap:anywhere]">
                         <ul v-if="domainsForDns.length" class="m-0 list-none p-0">
                           <li v-for="name in domainsForDns" :key="name">{{ name }}</li>
                         </ul>
-                        <span v-else>您要绑定的域名</span>
+                        <span v-else>{{ $t('您要绑定的域名') }}</span>
                       </dd>
-                      <dt>记录类型</dt>
+                      <dt>{{ $t('记录类型') }}</dt>
                       <dd class="m-0 font-mono font-semibold text-[var(--td-text-color-primary)]">{{ dnsRecord.type }}</dd>
-                      <dt>记录值</dt>
+                      <dt>{{ $t('记录值') }}</dt>
                       <dd class="m-0 flex flex-wrap items-baseline gap-x-2">
                         <code class="min-w-0 [overflow-wrap:anywhere] text-[var(--td-text-color-primary)]">{{
                           dnsRecord.target
@@ -528,57 +529,57 @@ onUnmounted(() => {
                           class="min-h-6 min-w-6 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-xs text-[var(--color-primary)] hover:underline"
                           @click="copyDnsTarget"
                         >
-                          复制记录值
+                          {{ $t('复制记录值') }}
                         </button>
                         <span class="sr-only" role="status">{{ copyStatus }}</span>
                       </dd>
                     </dl>
                   </template>
-                  <p v-else class="m-0">当前无法获取节点的解析地址，请检查节点是否可用。</p>
+                  <p v-else class="m-0">{{ $t('当前无法获取节点的解析地址，请检查节点是否可用。') }}</p>
                   <p v-if="autoTlsEnabled" class="m-0">
-                    请使用「仅 DNS」模式，让公网 443 端口直达节点。解析生效后启动隧道，frpc 会按本地服务协议处理证书。
+                    {{ $t('请使用「仅 DNS」模式，让公网 443 端口直达节点。解析生效后启动隧道，frpc 会按本地服务协议处理证书。') }}
                   </p>
                 </div>
                 <p
                   v-if="selectedNode?.is_non_mainland !== 1"
                   class="m-0 text-xs text-[var(--td-text-color-secondary)] leading-relaxed"
                 >
-                  大陆节点建站需提前添加域名白名单。
+                  {{ $t('大陆节点建站需提前添加域名白名单。') }}
                 </p>
                 <p v-else class="m-0 text-xs text-[var(--color-success)] leading-relaxed">
-                  非大陆节点建站无需域名白名单。
+                  {{ $t('非大陆节点建站无需域名白名单。') }}
                 </p>
               </div>
 
               <div v-if="form.type === 'https'" class="border-t border-[var(--td-component-border)] pt-3 flex flex-col gap-1.5">
                 <div class="flex items-center justify-between gap-3">
                   <label for="tunnel-auto-tls" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
-                    自动申请证书
+                    {{ $t('自动申请证书') }}
                   </label>
                   <t-switch id="tunnel-auto-tls" v-model="form.autoTls" class="!w-auto shrink-0" />
                 </div>
                 <p class="m-0 text-xs text-[var(--td-text-color-secondary)] leading-relaxed">
-                  开启即同意
+                  {{ $t('开启即同意') }}
                   <a
                     href="https://letsencrypt.org/repository/"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="text-[var(--color-primary)] underline"
-                    >Let's Encrypt 服务条款</a
-                  >。本地是 HTTP 时自动申请证书，已经提供 HTTPS 时直接使用本地证书。
+                    >{{ $t('Let\'s Encrypt 服务条款') }}</a
+                  >{{ $t('。本地是 HTTP 时自动申请证书，已经提供 HTTPS 时直接使用本地证书。') }}
                 </p>
               </div>
 
               <div class="flex flex-col gap-1.5">
-                <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">加速协议</span>
+                <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ $t('加速协议') }}</span>
                 <div class="flex flex-col items-start gap-1.5 w-full text-left">
                   <t-radio-group v-model="form.protocol" variant="default-filled">
-                    <t-radio-button value="tcp">TCP (默认)</t-radio-button>
-                    <t-radio-button value="kcp" :disabled="selectedNode?.kcp_support !== 1">KCP 加速</t-radio-button>
-                    <t-radio-button value="wss" :disabled="selectedNode?.wss_support !== 1">WSS 加速</t-radio-button>
+                    <t-radio-button value="tcp">{{ $t('TCP (默认)') }}</t-radio-button>
+                    <t-radio-button value="kcp" :disabled="selectedNode?.kcp_support !== 1">{{ $t('KCP 加速') }}</t-radio-button>
+                    <t-radio-button value="wss" :disabled="selectedNode?.wss_support !== 1">{{ $t('WSS 加速') }}</t-radio-button>
                   </t-radio-group>
                   <span class="text-xs text-[var(--td-text-color-secondary)] leading-relaxed">
-                    如果不明白请勿修改，若无法连接，请切换回tcp。
+                    {{ $t('如果不明白请勿修改，若无法连接，请切换回tcp。') }}
                   </span>
                 </div>
               </div>

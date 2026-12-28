@@ -11,7 +11,7 @@ public partial class PlayerConnectionPageViewModel : ViewModelBase
     private bool _isTunnelRunning;
 
     [ObservableProperty]
-    private string _statusText = "正在检查...";
+    private string _statusText = T("正在检查...");
 
     [ObservableProperty]
     private string _statusColor = "#ff9800";

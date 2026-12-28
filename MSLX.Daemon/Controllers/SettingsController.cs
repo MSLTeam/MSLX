@@ -28,11 +28,11 @@ public class SettingsController : ControllerBase
             {
                 var selected = NodeSettingsSync.Select(current, request.Values.Properties().Select(p => p.Name));
                 if (string.IsNullOrEmpty(request.ExpectedRevision) || NodeSettingsSync.Revision(selected) != request.ExpectedRevision)
-                    throw new SyncConflictException("目标设置已变化，请重新预览");
+                    throw new SyncConflictException(T("目标设置已变化，请重新预览"));
                 foreach (var property in request.Values.Properties()) current[property.Name] = property.Value.DeepClone();
                 return current;
             });
-            return Ok(new ApiResponse<object> { Code = 200, Message = "所选设置已同步" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("所选设置已同步") });
         }
         catch (SyncConflictException ex) { return Conflict(new ApiResponse<object> { Code = 409, Message = ex.Message }); }
         catch (InvalidDataException ex) { return BadRequest(new ApiResponse<object> { Code = 400, Message = ex.Message }); }
@@ -50,7 +50,7 @@ public class SettingsController : ControllerBase
         return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = new
                 {
                     AllowNormalUserChangeUserName = IConfigBase.Config.ReadConfig()["allowNormalUserChangeUserName"] ?? true,
@@ -89,7 +89,7 @@ public class SettingsController : ControllerBase
 
         if (User?.Identity?.AuthenticationType == "NodeAuth" &&
             (request.IsSlaveMode.HasValue || request.SlaveLinkKey != null))
-            return StatusCode(403, new ApiResponse<object> { Code = 403, Message = "运行模式和配对密钥仅允许本机管理员修改" });
+            return StatusCode(403, new ApiResponse<object> { Code = 403, Message = T("运行模式和配对密钥仅允许本机管理员修改") });
 
         try
         {
@@ -130,7 +130,7 @@ public class SettingsController : ControllerBase
         return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "更新成功",
+                Message = T("更新成功"),
             }
         );
     }
@@ -153,7 +153,7 @@ public class SettingsController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = new
             {
                 WebPanelStyleLightBackground = IConfigBase.Config.ReadConfig()["webPanelStyleLightBackground"] ?? "",
@@ -209,7 +209,7 @@ public class SettingsController : ControllerBase
         return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "更新成功",
+                Message = T("更新成功"),
             }
         );
     }
@@ -242,7 +242,7 @@ public class SettingsController : ControllerBase
         return Ok(new ApiResponse<SslSettingsResponse>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = new SslSettingsResponse
             {
                 EnableSsl = (bool?)IConfigBase.Config.ReadConfig()["enableSsl"] ?? false,
@@ -305,7 +305,7 @@ public class SettingsController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "无法开启 SSL：请提交完整的证书和私钥，或生成自签名证书。"
+                    Message = T("无法开启 SSL：请提交完整的证书和私钥，或生成自签名证书。")
                 });
             }
 
@@ -323,7 +323,7 @@ public class SettingsController : ControllerBase
                     return BadRequest(new ApiResponse<object>
                     {
                         Code = 400,
-                        Message = $"无法加载 SSL 证书和私钥，请检查证书与私钥是否匹配。{ex.Message}"
+                        Message = T("无法加载 SSL 证书和私钥，请检查证书与私钥是否匹配。{0}", ex.Message)
                     });
                 }
             }
@@ -349,7 +349,7 @@ public class SettingsController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "SSL 配置已更新，请重启面板以应用网络协议更改"
+                Message = T("SSL 配置已更新，请重启面板以应用网络协议更改")
             });
         }
         catch (Exception ex)
@@ -357,7 +357,7 @@ public class SettingsController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"保存 SSL 配置失败: {ex.Message}"
+                Message = T("保存 SSL 配置失败: {0}", ex.Message)
             });
         }
         finally

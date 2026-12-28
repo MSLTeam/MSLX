@@ -24,7 +24,7 @@ public sealed class NodeAuthorization(IMemoryCache cache)
         var modeLifetime = NodeModeService.CaptureAuthorization();
         var master = IConfigBase.MasterNodes.GetMasterById(nodeId);
         if (master == null || master.NodeId != nodeId)
-            throw new HttpRequestException("节点关系已解除或不存在", null, HttpStatusCode.Unauthorized);
+            throw new HttpRequestException(T("节点关系已解除或不存在"), null, HttpStatusCode.Unauthorized);
         var key = "NODE_AUTH_" + nodeId + "_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
         if (!refresh && cache.TryGetValue(key, out Lease? cached) && cached != null &&
             !cached.ModeChanged.IsCancellationRequested && cached.Until > DateTimeOffset.UtcNow)
@@ -38,13 +38,13 @@ public sealed class NodeAuthorization(IMemoryCache cache)
             request.Content = JsonContent.Create(new { Token = token });
             using var response = await Client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException("主节点拒绝节点凭据", null, response.StatusCode);
+                throw new HttpRequestException(T("主节点拒绝节点凭据"), null, response.StatusCode);
             var body = JObject.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-            var data = body["data"] ?? throw new HttpRequestException("主节点鉴权响应无效");
+            var data = body["data"] ?? throw new HttpRequestException(T("主节点鉴权响应无效"));
             var expiry = DateTimeOffset.FromUnixTimeSeconds(data["expiresAt"]!.Value<long>());
             until = until < expiry ? until : expiry;
             if (until <= DateTimeOffset.UtcNow)
-                throw new HttpRequestException("节点凭据已到期", null, HttpStatusCode.Unauthorized);
+                throw new HttpRequestException(T("节点凭据已到期"), null, HttpStatusCode.Unauthorized);
             var uid = $"node:{nodeId}:{data["userId"]}";
             var resources = (JArray?)data["resources"] ?? [];
             var claims = new List<Claim>
@@ -97,9 +97,9 @@ public sealed class NodeAuthorizationHubFilter(NodeAuthorization authorization) 
                 var lease = await VerifyAsync(http, context.Context.ConnectionAborted);
                 Apply(context.Context, http, lease);
                 if (context.Context.User?.HasClaim(c => c.Type == "Scope") == true)
-                    throw new HubException("降权凭据不允许控制实时连接");
+                    throw new HubException(T("降权凭据不允许控制实时连接"));
             }
-            catch { context.Context.Abort(); throw new HubException("节点授权已失效或主节点不可用"); }
+            catch { context.Context.Abort(); throw new HubException(T("节点授权已失效或主节点不可用")); }
         }
         return await next(context);
     }
@@ -119,7 +119,7 @@ public sealed class NodeAuthorizationHubFilter(NodeAuthorization authorization) 
         if (caller.User?.FindFirst(ClaimTypes.Role)?.Value != lease.Principal.FindFirst(ClaimTypes.Role)?.Value ||
             !caller.User.FindAll("Resource").Select(c => c.Value).Order().SequenceEqual(
                 lease.Principal.FindAll("Resource").Select(c => c.Value).Order()))
-            throw new UnauthorizedAccessException("节点权限已变化，请重新连接");
+            throw new UnauthorizedAccessException(T("节点权限已变化，请重新连接"));
         NodeAuthorization.Apply(http, lease);
     }
 

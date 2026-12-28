@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, watch, computed } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { changeFileMode } from '@/api/files'; // 确保你的 API 定义了这个方法
@@ -20,16 +21,16 @@ const loading = ref(false);
 
 // 常用权限预设
 const presets = [
-  { label: '755 (推荐: 所有者读写执/他人读执)', value: '755' },
-  { label: '777 (全开: 所有权限)', value: '777' },
-  { label: '644 (普通文件: 读写/读)', value: '644' },
+  { label: t('755 (推荐: 所有者读写执/他人读执)'), value: '755' },
+  { label: t('777 (全开: 所有权限)'), value: '777' },
+  { label: t('644 (普通文件: 读写/读)'), value: '644' },
 ];
 
 const title = computed(() => {
   if (props.targets.length === 1) {
-    return `修改权限 - ${props.targets[0].name}`;
+    return t('修改权限 - {0}', [props.targets[0].name]);
   }
-  return `批量修改权限 (${props.targets.length} 项)`;
+  return t('批量修改权限 ({0} 项)', [props.targets.length]);
 });
 
 // 初始化数据
@@ -54,7 +55,7 @@ const handleClose = () => {
 
 const handleConfirm = async () => {
   if (!formData.value.mode || !/^[0-7]{3}$/.test(formData.value.mode)) {
-    MessagePlugin.warning('请输入正确的3位八进制权限码 (如 755)');
+    MessagePlugin.warning(t('请输入正确的3位八进制权限码 (如 755)'));
     return;
   }
 
@@ -75,15 +76,15 @@ const handleConfirm = async () => {
     }
 
     if (failCount === 0) {
-      MessagePlugin.success('权限修改成功');
+      MessagePlugin.success(t('权限修改成功'));
     } else {
-      MessagePlugin.warning(`完成: 成功 ${successCount} 个, 失败 ${failCount} 个`);
+      MessagePlugin.warning(t('完成: 成功 {0} 个, 失败 {1} 个', [successCount, failCount]));
     }
 
     emit('success');
     handleClose();
   } catch (err: any) {
-    MessagePlugin.error(err.message || '请求失败');
+    MessagePlugin.error(err.message || t('请求失败'));
   } finally {
     loading.value = false;
   }
@@ -96,24 +97,24 @@ const instanceId = props.instanceId;
   <t-dialog
     :visible="visible"
     :header="title"
-    :confirm-btn="{ content: '保存修改', loading: loading }"
+    :confirm-btn="{ content: $t('保存修改'), loading: loading }"
     :on-close="handleClose"
     :on-confirm="handleConfirm"
     width="480px"
   >
     <div class="py-1 md:py-2">
 
-      <t-form-item label="权限代码" required-mark>
+      <t-form-item :label="$t('权限代码')" required-mark>
         <t-input
           v-model="formData.mode"
-          placeholder="例如: 755"
-          tips="请输入3位八进制数字 (Linux Chmod)"
+          :placeholder="$t('例如: 755')"
+          :tips="$t('请输入3位八进制数字 (Linux Chmod)')"
           class="[&_.t-input__inner]:!font-mono [&_.t-input__inner]:!text-[15px]"
         />
       </t-form-item>
 
       <div class="mt-5 p-4 bg-zinc-50 dark:bg-zinc-800/40 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 shadow-inner">
-        <div class="text-xs text-[var(--td-text-color-secondary)] mb-3 font-medium">快捷设置：</div>
+        <div class="text-xs text-[var(--td-text-color-secondary)] mb-3 font-medium">{{ $t('快捷设置：') }}</div>
 
         <div class="flex gap-2 flex-wrap mb-2.5">
           <t-tag
@@ -130,16 +131,16 @@ const instanceId = props.instanceId;
 
         <div class="min-h-[16px] flex items-center">
           <div v-if="formData.mode === '755'" class="text-xs text-[var(--td-text-color-secondary)]">
-            适合可执行程序、脚本或文件夹
+            {{ $t('适合可执行程序、脚本或文件夹') }}
           </div>
           <div v-else-if="formData.mode === '644'" class="text-xs text-[var(--td-text-color-secondary)]">
-            适合普通配置文件、日志等
+            {{ $t('适合普通配置文件、日志等') }}
           </div>
           <div v-else-if="formData.mode === '777'" class="text-xs text-amber-600 dark:text-amber-500 font-medium">
-            ⚠️ 允许任何人读写执行 (极其不安全)
+            {{ $t('⚠️ 允许任何人读写执行 (极其不安全)') }}
           </div>
           <div v-else class="text-xs text-[var(--td-text-color-secondary)] italic opacity-60">
-            自定义权限
+            {{ $t('自定义权限') }}
           </div>
         </div>
       </div>

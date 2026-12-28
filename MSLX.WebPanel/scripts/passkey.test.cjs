@@ -12,6 +12,7 @@ const bytes = (value) => new Uint8Array(value).buffer;
 function load(credentials = {}) {
   const exports = {};
   const context = {
+    require: name => name === '@/i18n' ? require('./load-i18n.cjs')() : require(name),
     exports,
     URL,
     ArrayBuffer,

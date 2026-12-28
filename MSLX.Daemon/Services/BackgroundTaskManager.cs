@@ -21,16 +21,19 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     }
 
     public (BackgroundTaskItem, CancellationToken) CreateTask(string userId, uint instanceId, TaskType type, string title, string targetName)
+        => CreateTask(userId, instanceId, type, (TaskText)title, targetName);
+
+    internal (BackgroundTaskItem, CancellationToken) CreateTask(string userId, uint instanceId, TaskType type, TaskText title, TaskText targetName)
     {
         var task = new BackgroundTaskItem
         {
             UserId = userId,
             InstanceId = instanceId,
             Type = type,
-            Title = title,
-            TargetName = targetName,
+            TitleText = title,
+            TargetNameText = targetName,
             State = TaskState.Pending,
-            Message = "任务已排队，准备开始...",
+            MessageText = Msg("任务已排队，准备开始..."),
             CreatedAt = DateTime.Now
         };
 
@@ -42,6 +45,9 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     }
 
     public void UpdateProgress(string taskId, int progress, string message, TaskState state = TaskState.Running)
+        => UpdateProgress(taskId, progress, (TaskText)message, state);
+
+    internal void UpdateProgress(string taskId, int progress, TaskText message, TaskState state = TaskState.Running)
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
@@ -49,7 +55,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
             {
                 if (task.State == TaskState.Canceled) return;
                 task.Progress = progress;
-                task.Message = message;
+                task.MessageText = message;
                 task.State = state;
                 if (state == TaskState.Canceled)
                 {
@@ -60,7 +66,10 @@ public class BackgroundTaskManager : IBackgroundTaskManager
         }
     }
 
-    public void SetSuccess(string taskId, string message = "已完成")
+    public void SetSuccess(string taskId, string? message = null)
+        => SetSuccess(taskId, message == null ? Msg("已完成") : (TaskText)message);
+
+    internal void SetSuccess(string taskId, TaskText message)
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
@@ -68,7 +77,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
             {
                 if (task.State == TaskState.Canceled) return;
                 task.Progress = 100;
-                task.Message = message;
+                task.MessageText = message;
                 task.FinishedAt = DateTime.Now;
                 task.State = TaskState.Success;
                 if (_ctsMap.TryRemove(taskId, out var cts)) cts.Dispose();
@@ -77,13 +86,16 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     }
 
     public void SetFailed(string taskId, string error)
+        => SetFailed(taskId, (TaskText)error);
+
+    internal void SetFailed(string taskId, TaskText error)
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
             lock (task)
             {
                 if (task.State == TaskState.Canceled) return;
-                task.Message = error;
+                task.MessageText = error;
                 task.FinishedAt = DateTime.Now;
                 task.State = TaskState.Failed;
                 if (_ctsMap.TryRemove(taskId, out var cts)) cts.Dispose();
@@ -93,7 +105,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
 
     internal void CommitIfNotCanceled(string taskId, Action publish)
     {
-        if (!_tasks.TryGetValue(taskId, out var task)) throw new InvalidOperationException("后台任务已不存在");
+        if (!_tasks.TryGetValue(taskId, out var task)) throw new InvalidOperationException(T("后台任务已不存在"));
         lock (task)
         {
             if (task.State == TaskState.Canceled) throw new OperationCanceledException();
@@ -117,7 +129,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
                     !_ctsMap.TryRemove(taskId, out cancellation))
                     return false;
 
-                task.Message = "任务已取消";
+                task.MessageText = Msg("任务已取消");
                 task.FinishedAt = DateTime.Now;
                 task.State = TaskState.Canceled;
             }

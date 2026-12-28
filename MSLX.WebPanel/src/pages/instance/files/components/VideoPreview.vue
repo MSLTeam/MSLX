@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { locale, t } from '@/i18n';
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import Artplayer from 'artplayer';
+import zhTW from 'artplayer/i18n/zh-tw';
 import { DownloadIcon } from 'tdesign-icons-vue-next';
 
 const props = defineProps<{
@@ -61,19 +63,20 @@ const initPlayer = () => {
     backdrop: true,
     playsInline: true,
     theme: '#0052d9',
-    lang: 'zh-cn',
+    lang: locale.startsWith('zh-') ? locale.toLowerCase() : locale.split('-')[0],
+    i18n: { 'zh-tw': zhTW },
     hotkey: true,
     fastForward: true,
     lock: true,
     icons: {
-      loading: '<div class="art-loading-indicator">加载中...</div>',
+      loading: `<div class="art-loading-indicator">${t('加载中...')}</div>`,
     },
   });
 
   artInstance.on('error', (error) => {
     console.error('Artplayer playback error:', error);
     playError.value = true;
-    errorMessage.value = '视频无法在此浏览器中直接播放（可能是格式或编码不兼容，如 H.265/HEVC、AVI 或特定 MKV 编码），建议下载到本地使用专用播放器播放。';
+    errorMessage.value = t('视频无法在此浏览器中直接播放（可能是格式或编码不兼容，如 H.265/HEVC、AVI 或特定 MKV 编码），建议下载到本地使用专用播放器播放。');
   });
 };
 
@@ -99,7 +102,7 @@ onBeforeUnmount(() => {
 <template>
   <t-dialog
     :visible="visible"
-    :header="fileName || '视频预览'"
+    :header="fileName || $t('视频预览')"
     :footer="false"
     :draggable="true"
     width="850px"
@@ -112,10 +115,10 @@ onBeforeUnmount(() => {
       
       <div v-if="playError" class="flex flex-col items-center justify-center p-6 text-center max-w-lg text-white/90">
         <div class="text-amber-400 text-3xl mb-3">⚠️</div>
-        <div class="font-medium text-base mb-2">播放失败</div>
+        <div class="font-medium text-base mb-2">{{ $t('播放失败') }}</div>
         <p class="text-xs text-zinc-400 mb-4 leading-relaxed">{{ errorMessage }}</p>
         <t-link theme="primary" :href="videoUrl" target="_blank" download class="!text-white flex items-center gap-1 bg-[var(--color-primary)] px-4 py-1.5 rounded">
-          <download-icon class="mr-1" /> 下载此文件
+          <download-icon class="mr-1" /> {{ $t('下载此文件') }}
         </t-link>
       </div>
     </div>

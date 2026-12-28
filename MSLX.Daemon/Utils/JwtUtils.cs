@@ -149,19 +149,19 @@ public static class JwtUtils
     public static string? GetTokenRejectionReason(ClaimsPrincipal principal, UserInfo user)
     {
         if (!NodeCallerAuthorization.IsCurrentNodeGrant(principal, user))
-            return "APIKey 或节点访问权限已失效，请重新获取节点凭据";
+            return T("APIKey 或节点访问权限已失效，请重新获取节点凭据");
         var jti = principal.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
         var parentJti = principal.FindFirst("ParentJti")?.Value;
         var tokenVersionStr = principal.FindFirst("TokenVersion")?.Value;
 
         if (!string.IsNullOrEmpty(jti) && user.RevokedTokens != null && user.RevokedTokens.TryGetValue(jti, out var exp) && exp > DateTime.UtcNow)
         {
-            return "登录状态已失效，请重新登录";
+            return T("登录状态已失效，请重新登录");
         }
 
         if (!string.IsNullOrEmpty(parentJti) && user.RevokedTokens != null && user.RevokedTokens.TryGetValue(parentJti, out var parentExp) && parentExp > DateTime.UtcNow)
         {
-            return "登录状态已失效，请重新登录";
+            return T("登录状态已失效，请重新登录");
         }
 
         if (int.TryParse(tokenVersionStr, out int tokenVersion) && tokenVersion == user.TokenVersion)
@@ -169,7 +169,7 @@ public static class JwtUtils
             return null; // 有效
         }
 
-        return "登录状态已失效，请重新登录";
+        return T("登录状态已失效，请重新登录");
     }
 
     // 验证token合法性但过期的情况

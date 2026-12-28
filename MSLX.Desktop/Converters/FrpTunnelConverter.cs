@@ -11,8 +11,7 @@ namespace MSLX.Desktop.Converters
     {
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
-            string status = value?.ToString() ?? string.Empty;
-            if (status == "在线")
+            if (value is true)
             {
                 return SolidColorBrush.Parse("#4CAF50"); // 绿色
             }

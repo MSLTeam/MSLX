@@ -696,6 +696,8 @@ public class InstanceLauncherService
             }
 
             var process = new Process { StartInfo = startInfo };
+            var commandPrefix = new ConsoleCommandPrefix(serverInfo);
+            context.CommandPrefix = commandPrefix;
 
             process.EnableRaisingEvents = true;
 
@@ -728,6 +730,7 @@ public class InstanceLauncherService
                 }
                 else
                 {
+                    commandPrefix.ObserveStartup(e.Data);
                     _console.RecordLog(instanceId, context, e.Data);
                 }
             };
@@ -905,6 +908,7 @@ public class InstanceLauncherService
                                     {
                                         string line = lineSb.ToString().TrimEnd('\r');
                                         lineSb.Clear();
+                                        commandPrefix.ObserveStartup(line);
                                         _console.RecordLog(instanceId, context, line);
                                     }
                                     else

@@ -1,6 +1,7 @@
+import { t } from '@/i18n';
 import { MessagePlugin } from 'tdesign-vue-next';
 
-export const copyText = (text: string, showMsg = true,msg: string = '复制成功') => {
+export const copyText = (text: string, showMsg = true,msg: string = t('复制成功')) => {
   return new Promise<void>((resolve, reject) => {
     // 摩登！
     if (navigator.clipboard && window.isSecureContext) {
@@ -37,11 +38,11 @@ function fallbackCopy(text: string, showMsg: boolean,msg: string, resolve: any, 
       if (showMsg) MessagePlugin.success(msg);
       resolve();
     } else {
-      if (showMsg) MessagePlugin.error('复制失败');
+      if (showMsg) MessagePlugin.error(t('复制失败'));
       reject(new Error('execCommand returned false'));
     }
   } catch (err) {
-    if (showMsg) MessagePlugin.error('复制出错');
+    if (showMsg) MessagePlugin.error(t('复制出错'));
     reject(err);
   }
 }

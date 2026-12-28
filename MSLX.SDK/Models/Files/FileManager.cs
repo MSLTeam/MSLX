@@ -106,7 +106,8 @@ public class TaskStatusResponse
 {
     public string Status { get; set; } = "pending"; 
     public int Progress { get; set; } 
-    public string Message { get; set; } = "";
+    internal Localization.TaskText MessageText { get; set; } = string.Empty;
+    public string Message { get => MessageText.ToString(); set => MessageText = value; }
 }
 
 public class CreateDirectoryRequest

@@ -38,7 +38,7 @@ public class AppInfoController : ControllerBase
         // 获取中间件截取的用户名
         var currentUserId = User.FindFirst("UserId")?.Value;
 
-        string displayName = "未登录用户";
+        string displayName = T("未登录用户");
         string displayAvatar = "https://www.mslmc.cn/logo.png";
         var roles = new List<string>();
 
@@ -113,7 +113,7 @@ public class AppInfoController : ControllerBase
             var response = new ApiResponse<JObject>
             {
                 Code = 200,
-                Message = "MSLX Daemon 状态正常",
+                Message = T("MSLX Daemon 状态正常"),
                 Data = statusData
             };
             return Ok(response);
@@ -123,7 +123,7 @@ public class AppInfoController : ControllerBase
             return BadRequest(new ApiResponse<object>()
             {
                 Code = 400,
-                Message = "用户信息错误",
+                Message = T("用户信息错误"),
             });
         }
     }
@@ -140,7 +140,7 @@ public class AppInfoController : ControllerBase
                 return Ok(new ApiResponse<object>()
                 {
                     Code = 200,
-                    Message = "内置守护进程由应用更新机制统一管理。",
+                    Message = T("内置守护进程由应用更新机制统一管理。"),
                     Data = new
                     {
                         needUpdate = false,
@@ -215,7 +215,7 @@ public class AppInfoController : ControllerBase
                 return Ok(new ApiResponse<object>()
                 {
                     Code = 200,
-                    Message = "获取更新信息成功",
+                    Message = T("获取更新信息成功"),
                     Data = responseData
                 });
             }
@@ -224,7 +224,7 @@ public class AppInfoController : ControllerBase
                 return BadRequest(new ApiResponse<object>()
                 {
                     Code = 500,
-                    Message = "获取更新信息失败: " + res.StatusCode,
+                    Message = T("获取更新信息失败: {0}", res.StatusCode),
                 });
             }
         }
@@ -233,7 +233,7 @@ public class AppInfoController : ControllerBase
             return BadRequest(new ApiResponse<object>()
             {
                 Code = 400,
-                Message = "获取更新信息失败: " + ex.Message,
+                Message = T("获取更新信息失败: {0}", ex.Message),
             });
         }
     }
@@ -260,7 +260,7 @@ public class AppInfoController : ControllerBase
                 return BadRequest(new ApiResponse<object>()
                 {
                     Code = 400,
-                    Message = "内置守护进程由应用更新机制统一管理，不能单独下载更新。",
+                    Message = T("内置守护进程由应用更新机制统一管理，不能单独下载更新。"),
                 });
             }
 
@@ -273,7 +273,7 @@ public class AppInfoController : ControllerBase
                 return Ok(new ApiResponse<object>()
                 {
                     Code = 200,
-                    Message = "获取更新下载链接成功",
+                    Message = T("获取更新下载链接成功"),
                     Data = new
                     {
                         web = remoteJObj["data"]?["web"]?.ToString() ?? "",
@@ -286,7 +286,7 @@ public class AppInfoController : ControllerBase
                 return BadRequest(new ApiResponse<object>()
                 {
                     Code = 400,
-                    Message = "获取更新下载链接失败: " + res.StatusCode,
+                    Message = T("获取更新下载链接失败: {0}", res.StatusCode),
                 });
             }
         }
@@ -295,7 +295,7 @@ public class AppInfoController : ControllerBase
             return BadRequest(new ApiResponse<object>()
             {
                 Code = 400,
-                Message = "获取更新下载链接失败: " + ex.Message,
+                Message = T("获取更新下载链接失败: {0}", ex.Message),
             });
         }
     }
@@ -331,7 +331,7 @@ public class AppInfoController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = "内置守护进程由应用更新机制统一管理，不能单独更新。",
+                Message = T("内置守护进程由应用更新机制统一管理，不能单独更新。"),
             });
         }
 
@@ -341,7 +341,8 @@ public class AppInfoController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = "守护进程运行在虚拟容器内，无法通过此方式更新，请使用 Docker Pull 命令更新镜像！",
+                Message = T("守护进程运行在虚拟容器内，无法通过此方式更新，请使用 Docker Pull 命令更新镜像！"),
+                Data = new { reason = "container" }
             });
         }
 
@@ -364,7 +365,7 @@ public class AppInfoController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "更新请求已接收，后台正在执行下载与安装，请留意更新进度通知。",
+            Message = T("更新请求已接收，后台正在执行下载与安装，请留意更新进度通知。"),
         });
     }
 
@@ -381,7 +382,7 @@ public class AppInfoController : ControllerBase
                 return;
             }
 
-            await SendUpdateProgressAsync(0, "0 KB/s", "downloading", "正在获取版本信息...");
+            await SendUpdateProgressAsync(0, "0 KB/s", "downloading", T("正在获取版本信息..."));
 
             // 获取系统信息
             string osParam = PlatFormServices.GetOs().Replace("MacOS", "macOS");
@@ -392,13 +393,13 @@ public class AppInfoController : ControllerBase
                 await MSLApi.GetAsync($"/download/update?software=MSLX&system={osParam}&arch={archParam}", null);
 
             if (!res.IsSuccessStatusCode)
-                throw new Exception($"获取下载地址失败: {res.StatusCode}");
+                throw new Exception(T("获取下载地址失败: {0}", res.StatusCode));
 
             JObject remoteJObj = JObject.Parse(res.Content ?? "{}");
             string downloadUrl = remoteJObj["data"]?["file"]?.ToString() ?? string.Empty;
 
             if (string.IsNullOrEmpty(downloadUrl))
-                throw new Exception("更新服务器返回的下载地址为空");
+                throw new Exception(T("更新服务器返回的下载地址为空"));
 
             // 准备路径
             bool isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
@@ -419,14 +420,14 @@ public class AppInfoController : ControllerBase
             var (success, errorMsg) = await downloader.DownloadFileAsync(downloadUrl, archivePath,
                 async (progress, speed) =>
                 {
-                    await SendUpdateProgressAsync(Math.Round(progress, 2), speed, "downloading", "正在下载更新包...");
+                    await SendUpdateProgressAsync(Math.Round(progress, 2), speed, "downloading", T("正在下载更新包..."));
                 }
             );
 
-            if (!success) throw new Exception($"下载失败: {errorMsg}");
+            if (!success) throw new Exception(T("下载失败: {0}", errorMsg));
 
             //解压
-            await SendUpdateProgressAsync(100, "0 KB/s", "extracting", "下载完成，正在解压核心文件...");
+            await SendUpdateProgressAsync(100, "0 KB/s", "extracting", T("下载完成，正在解压核心文件..."));
             // 启动更新脚本并自动重启
             await ExtractCoreFile(archivePath, newFilePath, isWindows);
 
@@ -434,19 +435,19 @@ public class AppInfoController : ControllerBase
             {
                 await StopInstancesForUpdateAsync(100);
 
-                await SendUpdateProgressAsync(100, "0 KB/s", "preparing", "准备重启守护进程...");
+                await SendUpdateProgressAsync(100, "0 KB/s", "preparing", T("准备重启守护进程..."));
                 await StartUpdateScriptAndExitAsync(newFileTempName, isWindows);
             }
             else
             {
                 // 不自动重启，只通知前端更新完成
-                await SendUpdateProgressAsync(100, "0 KB/s", "completed", "更新文件准备完成，等待重启...");
+                await SendUpdateProgressAsync(100, "0 KB/s", "completed", T("更新文件准备完成，等待重启..."));
 
                 // 发送更新完成通知
                 await _updateHubContext.Clients.All.SendAsync("UpdateCompleted", new
                 {
                     newFilePath = newFileTempName,
-                    message = "更新文件已准备完成，请手动重启守护进程以应用更新。",
+                    message = T("更新文件已准备完成，请手动重启守护进程以应用更新。"),
                     autoRestart = false
                 });
             }
@@ -466,10 +467,10 @@ public class AppInfoController : ControllerBase
         string? brewPath = PlatFormServices.GetHomebrewBrewPath(RuntimeInformation.ProcessArchitecture);
         if (string.IsNullOrEmpty(brewPath) || !System.IO.File.Exists(brewPath))
         {
-            throw new FileNotFoundException("未找到当前架构对应的 Homebrew 可执行文件。", brewPath);
+            throw new FileNotFoundException(T("未找到当前架构对应的 Homebrew 可执行文件。"), brewPath);
         }
 
-        await SendUpdateProgressAsync(0, "0 KB/s", "updating_tap", "正在更新 Homebrew 软件源信息...");
+        await SendUpdateProgressAsync(0, "0 KB/s", "updating_tap", T("正在更新 Homebrew 软件源信息..."));
 
         // 先更新软件源信息，确保后续升级使用最新的 Formula 元数据。
         var updateResult = await RunProcessAsync(brewPath, "update");
@@ -485,7 +486,7 @@ public class AppInfoController : ControllerBase
             "brew trust --formula mslteam/tap/mslx-daemon",
             trustResult);
 
-        await SendUpdateProgressAsync(25, "0 KB/s", "upgrading", "正在通过 Homebrew 更新 MSLX-Daemon...");
+        await SendUpdateProgressAsync(25, "0 KB/s", "upgrading", T("正在通过 Homebrew 更新 MSLX-Daemon..."));
 
         var upgradeResult = await RunProcessAsync(
             brewPath,
@@ -497,7 +498,7 @@ public class AppInfoController : ControllerBase
 
         await StopInstancesForUpdateAsync(90);
 
-        await SendUpdateProgressAsync(100, "0 KB/s", "restarting", "Homebrew 更新完成，正在重启服务...");
+        await SendUpdateProgressAsync(100, "0 KB/s", "restarting", T("Homebrew 更新完成，正在重启服务..."));
         await Task.Delay(1000);
 
         // Homebrew service 配置启用了 keep_alive。终止当前进程后，由 launchd 自动拉起新版本。
@@ -505,7 +506,7 @@ public class AppInfoController : ControllerBase
             CreateProcessStartInfo("/bin/kill", "-TERM", Environment.ProcessId.ToString()));
         if (killProcess == null)
         {
-            throw new Exception("无法重启服务。请手动执行 brew services restart mslx-daemon");
+            throw new Exception(T("无法重启服务。请手动执行 brew services restart mslx-daemon"));
         }
     }
 
@@ -518,7 +519,7 @@ public class AppInfoController : ControllerBase
         string errorMessage = string.IsNullOrWhiteSpace(result.StandardError)
             ? result.StandardOutput
             : result.StandardError;
-        throw new Exception($"{command} 执行失败（退出代码 {result.ExitCode}）：{errorMessage.Trim()}");
+        throw new Exception(T("{0} 执行失败（退出代码 {1}）：{2}", command, result.ExitCode, errorMessage.Trim()));
     }
 
     private static async Task<(int ExitCode, string StandardOutput, string StandardError)> RunProcessAsync(
@@ -532,7 +533,7 @@ public class AppInfoController : ControllerBase
         using var process = new Process { StartInfo = startInfo };
         if (!process.Start())
         {
-            throw new Exception($"无法启动命令：{fileName}");
+            throw new Exception(T("无法启动命令：{0}", fileName));
         }
 
         Task<string> standardOutputTask = process.StandardOutput.ReadToEndAsync();
@@ -573,7 +574,7 @@ public class AppInfoController : ControllerBase
                                 e.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                             ?? archive.Entries.FirstOrDefault();
 
-                if (entry == null) throw new Exception("更新包为空或格式错误");
+                if (entry == null) throw new Exception(T("更新包为空或格式错误"));
 
                 await entry.ExtractToFileAsync(destinationPath, overwrite: true);
             }
@@ -616,7 +617,7 @@ public class AppInfoController : ControllerBase
         if (isWindows)
         {
             // === Windows 逻辑 ===
-            await SendUpdateProgressAsync(100, "0 KB/s", "restarting", "解压完成，即将重启应用...");
+            await SendUpdateProgressAsync(100, "0 KB/s", "restarting", T("解压完成，即将重启应用..."));
             await Task.Delay(2000);
 
             scriptPath = Path.Combine(appPath, "update_script.bat");
@@ -652,7 +653,7 @@ del ""%~f0"" & exit
         else if (isMacOS)
         {
             // === macOS 逻辑 ===
-            await SendUpdateProgressAsync(100, "0 KB/s", "permission_check", "正在请求终端控制权限，请在服务端确认...");
+            await SendUpdateProgressAsync(100, "0 KB/s", "permission_check", T("正在请求终端控制权限，请在服务端确认..."));
 
             scriptPath = Path.Combine(appPath, "update_script.sh");
             string executionCmd = isDotnetDll
@@ -717,7 +718,7 @@ end tell
                 osaProc?.WaitForExit();
 
                 // 权限确认完毕，发送重启信号
-                await SendUpdateProgressAsync(100, "0 KB/s", "restarting", "权限已确认，正在重启...");
+                await SendUpdateProgressAsync(100, "0 KB/s", "restarting", T("权限已确认，正在重启..."));
                 await Task.Delay(2000);
             }
             catch (Exception ex)
@@ -738,7 +739,7 @@ end tell
         else
         {
             // === Linux 逻辑 ===
-            await SendUpdateProgressAsync(100, "0 KB/s", "restarting", "解压完成，即将重启应用...");
+            await SendUpdateProgressAsync(100, "0 KB/s", "restarting", T("解压完成，即将重启应用..."));
             await Task.Delay(2000);
 
             scriptPath = Path.Combine(appPath, "update_script.sh");
@@ -800,7 +801,7 @@ rm -- ""$0""
                 return string.IsNullOrWhiteSpace(name) ? $"#{id}" : $"{name} (#{id})";
             });
             return SendUpdateProgressAsync(progress, "0 KB/s", "preparing",
-                $"正在关闭 {ids.Count} 个实例（{string.Join("、", instances)}）");
+                T("正在关闭 {0} 个实例（{1}）", ids.Count, string.Join(T("、"), instances)));
         });
 
     private async Task SendUpdateProgressAsync(double progress, object speed, string stage, string message)

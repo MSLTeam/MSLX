@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
 			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:loc="using:MSLX.Desktop.Localization"
 			 xmlns:sukiUi="clr-namespace:SukiUI;assembly=SukiUI"
 			 xmlns:micon="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
 			 xmlns:utils="clr-namespace:MSLX.Desktop.Utils"
@@ -10,13 +11,13 @@
 
 	<NativeMenu.Menu>
 		<NativeMenu>
-			<NativeMenuItem Header="关于 MSLX" Click="NativeMenuAbout_Click" />
+			<NativeMenuItem Header="{loc:Translate '关于 MSLX'}" Click="NativeMenuAbout_Click" />
 			<NativeMenuItemSeparator />
-			<NativeMenuItem Header="隐藏 MSLX" Gesture="Meta+H" Click="NativeMenuHide_Click" />
-			<NativeMenuItem Header="隐藏其他" Gesture="Meta+Alt+H" Click="NativeMenuHideOthers_Click" />
-			<NativeMenuItem Header="显示全部" Click="NativeMenuShowAll_Click" />
+			<NativeMenuItem Header="{loc:Translate '隐藏 MSLX'}" Gesture="Meta+H" Click="NativeMenuHide_Click" />
+			<NativeMenuItem Header="{loc:Translate '隐藏其他'}" Gesture="Meta+Alt+H" Click="NativeMenuHideOthers_Click" />
+			<NativeMenuItem Header="{loc:Translate '显示全部'}" Click="NativeMenuShowAll_Click" />
 			<NativeMenuItemSeparator />
-			<NativeMenuItem Header="退出 MSLX" Gesture="Meta+Q" Click="NativeMenuExit_Click" />
+			<NativeMenuItem Header="{loc:Translate '退出 MSLX'}" Gesture="Meta+Q" Click="NativeMenuExit_Click" />
 		</NativeMenu>
 	</NativeMenu.Menu>
 
@@ -36,8 +37,8 @@
 					  ToolTipText="MSLX">
 				<TrayIcon.Menu>
 					<NativeMenu>
-						<NativeMenuItem Header="打开 MSLX" Click="TrayOpen_Click" />
-						<NativeMenuItem Header="退出 MSLX" Click="TrayExit_Click" />
+						<NativeMenuItem Header="{loc:Translate '打开 MSLX'}" Click="TrayOpen_Click" />
+						<NativeMenuItem Header="{loc:Translate '退出 MSLX'}" Click="TrayExit_Click" />
 					</NativeMenu>
 				</TrayIcon.Menu>
 			</TrayIcon>
@@ -45,7 +46,7 @@
 	</TrayIcon.Icons>
 
 	<Application.Styles>
-		<sukiUi:SukiTheme Locale="zh-CN" ThemeColor="Blue" />
+		<sukiUi:SukiTheme Locale="{x:Static loc:DesktopI18n.Language}" ThemeColor="Blue" />
 		<micon:MaterialIconStyles />
 		<Style Selector="ScrollViewer">
 			<Setter Property="utils:SmoothScrollBehavior.EnableSmoothScroll" Value="True" />

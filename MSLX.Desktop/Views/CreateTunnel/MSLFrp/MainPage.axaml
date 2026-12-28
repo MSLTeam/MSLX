@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:MSLX.Desktop.ViewModels.CreateTunnel.MSLFrp"
@@ -18,7 +19,7 @@
   <Grid>
     <TabControl x:Name="MainTabControl">
       <!-- 隧道列表 -->
-      <TabItem Header="我的隧道">
+      <TabItem Header="{loc:Translate '我的隧道'}">
         <Grid Margin="10">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -28,7 +29,7 @@
           <!-- 左：隧道列表 -->
           <suki:GlassCard Margin="0,0,10,0">
             <Grid RowDefinitions="Auto * Auto">
-              <TextBlock Text="隧道列表：" FontWeight="Bold" FontSize="16"/>
+              <TextBlock Text="{loc:Translate '隧道列表：'}" FontWeight="Bold" FontSize="16"/>
               <ListBox x:Name="TunnelListBox" Margin="0,5,0,0" Grid.Row="1"
                        SelectedIndex="{Binding SelectedTunnelIndex}"
                        ItemsSource="{Binding Tunnels}">
@@ -46,8 +47,8 @@
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="刷新" Click="RefreshTunnels_Click"/>
-                <Button Grid.Column="1" Margin="5,0,5,0" Content="删除隧道"
+                <Button Grid.Column="0" Content="{loc:Translate '刷新'}" Click="RefreshTunnels_Click"/>
+                <Button Grid.Column="1" Margin="5,0,5,0" Content="{loc:Translate '删除隧道'}"
                         Classes="Flat Accent" Background="Red" Click="DeleteTunnel_Click"/>
               </Grid>
             </Grid>
@@ -62,28 +63,28 @@
                 <suki:GlassCard>
                   <Grid>
                     <StackPanel>
-                      <TextBlock Text="用户信息" Margin="3" FontWeight="Bold" FontSize="16"/>
+                      <TextBlock Text="{loc:Translate '用户信息'}" Margin="3" FontWeight="Bold" FontSize="16"/>
                       <TextBlock Margin="3">
-                        <Run Text="用户名："/>
+                        <Run Text="{loc:Translate '用户名：'}"/>
                         <Run x:Name="UsernameText"/>
                       </TextBlock>
                       <TextBlock Margin="3">
-                        <Run Text="用户组："/>
+                        <Run Text="{loc:Translate '用户组：'}"/>
                         <Run x:Name="UserGroupText"/>
                       </TextBlock>
                       <TextBlock Margin="3">
-                        <Run Text="最大隧道数："/>
+                        <Run Text="{loc:Translate '最大隧道数：'}"/>
                         <Run x:Name="UserMaxTunnelsText"/>
                       </TextBlock>
                       <TextBlock Margin="3">
-                        <Run Text="到期时间："/>
+                        <Run Text="{loc:Translate '到期时间：'}"/>
                         <Run x:Name="UserOutdatedText"/>
                       </TextBlock>
                     </StackPanel>
                     <Grid VerticalAlignment="Top" HorizontalAlignment="Right">
                       <StackPanel Spacing="5">
-                        <Button Content="打开官网" Click="OpenWebsite_Click"/>
-                        <Button Classes="Flat Accent" Content="退出登录" Click="ExitLogin_Click"/>
+                        <Button Content="{loc:Translate '打开官网'}" Click="OpenWebsite_Click"/>
+                        <Button Classes="Flat Accent" Content="{loc:Translate '退出登录'}" Click="ExitLogin_Click"/>
                       </StackPanel>
                     </Grid>
                   </Grid>
@@ -92,36 +93,36 @@
                 <!-- 隧道信息卡片 -->
                 <suki:GlassCard >
                   <StackPanel Spacing="10">
-                    <TextBlock Text="隧道信息" FontWeight="Bold" FontSize="16"/>
+                    <TextBlock Text="{loc:Translate '隧道信息'}" FontWeight="Bold" FontSize="16"/>
                     <TextBlock>
-                      <Run Text="名称："/>
+                      <Run Text="{loc:Translate '名称：'}"/>
                       <Run Text="{Binding SelectedTunnel.Name}"/>
                     </TextBlock>
                     <TextBlock>
-                      <Run Text="备注："/>
+                      <Run Text="{loc:Translate '备注：'}"/>
                       <Run Text="{Binding SelectedTunnel.Remarks}"/>
                     </TextBlock>
                     <TextBlock>
-                      <Run Text="状态："/>
+                      <Run Text="{loc:Translate '状态：'}"/>
                       <Run Text="{Binding SelectedTunnel.Status}"/>
                     </TextBlock>
                     <TextBlock>
-                      <Run Text="本地端口："/>
+                      <Run Text="{loc:Translate '本地端口：'}"/>
                       <Run Text="{Binding SelectedTunnel.LocalPort}"/>
                     </TextBlock>
                     <TextBlock>
-                      <Run Text="远程端口："/>
+                      <Run Text="{loc:Translate '远程端口：'}"/>
                       <Run Text="{Binding SelectedTunnel.RemotePort}"/>
                     </TextBlock>
                     <TextBlock>
-                      <Run Text="节点："/>
+                      <Run Text="{loc:Translate '节点：'}"/>
                       <Run Text="{Binding SelectedTunnel.Node}"/>
                     </TextBlock>
                     <TextBlock IsVisible="{Binding SelectedTunnel.HasAcceleration}">
-                      <Run Text="加速协议："/>
+                      <Run Text="{loc:Translate '加速协议：'}"/>
                       <Run Text="{Binding SelectedTunnel.Protocol}"/>
                     </TextBlock>
-                    <Button Content="使用该隧道" Height="50" Classes="Flat"
+                    <Button Content="{loc:Translate '使用该隧道'}" Height="50" Classes="Flat"
                             FontSize="18" Click="UseTunnel_Click"/>
                   </StackPanel>
                 </suki:GlassCard>
@@ -133,7 +134,7 @@
       </TabItem>
 
       <!-- 创建隧道 -->
-      <TabItem Header="创建隧道">
+      <TabItem Header="{loc:Translate '创建隧道'}">
         <Grid Grid.ColumnDefinitions="* *" Margin="10">
 
           <!-- 左：节点列表 -->
@@ -142,10 +143,10 @@
 					<Grid RowDefinitions="Auto,*">
 						<!-- 标题栏 -->
 						<StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
-							<TextBlock Text="节点列表" FontSize="18" FontWeight="SemiBold"/>
+							<TextBlock Text="{loc:Translate '节点列表'}" FontSize="18" FontWeight="SemiBold"/>
 							<TextBlock Text="{Binding Nodes.Count, StringFormat='({0})'}"
 									   FontSize="14" Foreground="{DynamicResource SukiLowText}" VerticalAlignment="Center"/>
-							<Button Content="刷新节点" Padding="0" Margin="10,0,0,0"
+							<Button Content="{loc:Translate '刷新节点'}" Padding="0" Margin="10,0,0,0"
 								HorizontalAlignment="Right"
 								Classes="Basic"
 								Click="RefreshNodes_Click"/>
@@ -173,7 +174,7 @@
 										<!-- 1. 左侧：在线状态指示灯 -->
 										<StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
 											<Border Width="10" Height="10" CornerRadius="5"
-													Background="{Binding Status, Converter={StaticResource FrpTunnelStatusToBrushConverter}, FallbackValue=#4CAF50}"
+													Background="{Binding IsOnline, Converter={StaticResource FrpTunnelStatusToBrushConverter}, FallbackValue=#4CAF50}"
 													VerticalAlignment="Center"/>
 										</StackPanel>
 
@@ -217,7 +218,7 @@
 
 											<!-- 需实名警告标签 -->
 											<Border CornerRadius="4" Padding="5,1" Background="#15FF5722" IsVisible="{Binding NeedRealName}">
-												<TextBlock Text="需实名" FontSize="11" Foreground="#FF5722" FontWeight="SemiBold"/>
+												<TextBlock Text="{loc:Translate '需实名'}" FontSize="11" Foreground="#FF5722" FontWeight="SemiBold"/>
 											</Border>
 										</StackPanel>
 									</Grid>
@@ -236,13 +237,13 @@
                 <!-- 节点信息卡片 -->
                 <suki:GlassCard>
                   <StackPanel Spacing="10">
-                    <TextBlock Text="节点信息：" FontSize="16" FontWeight="Bold"/>
+                    <TextBlock Text="{loc:Translate '节点信息：'}" FontSize="16" FontWeight="Bold"/>
                     <TextBlock>
-                      <Run Text="节点名称："/>
+                      <Run Text="{loc:Translate '节点名称：'}"/>
                       <Run Text="{Binding SelectedNode.Name}"/>
                     </TextBlock>
                     <TextBlock>
-                      <Run Text="信息："/>
+                      <Run Text="{loc:Translate '信息：'}"/>
                       <Run Text="{Binding SelectedNode.Remarks}"/>
                     </TextBlock>
                   </StackPanel>
@@ -251,13 +252,13 @@
                 <!-- 创建隧道表单卡片 -->
                 <suki:GlassCard>
                   <StackPanel Spacing="10">
-                    <TextBlock Text="填写隧道信息：" FontSize="16" FontWeight="Bold"/>
+                    <TextBlock Text="{loc:Translate '填写隧道信息：'}" FontSize="16" FontWeight="Bold"/>
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                      <TextBlock VerticalAlignment="Center" Text="隧道名称："/>
+                      <TextBlock VerticalAlignment="Center" Text="{loc:Translate '隧道名称：'}"/>
                       <TextBox x:Name="CreateNameBox" Text="MSLX_Tunnel" MinWidth="150"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                      <TextBlock VerticalAlignment="Center" Text="协议类型："/>
+                      <TextBlock VerticalAlignment="Center" Text="{loc:Translate '协议类型：'}"/>
                       <ComboBox x:Name="CreateTypeCombo" MinWidth="150" SelectedIndex="0">
                         <ComboBoxItem>tcp</ComboBoxItem>
                         <ComboBoxItem IsEnabled="{Binding SelectedNode.UdpSupport}">udp</ComboBoxItem>
@@ -266,27 +267,27 @@
                       </ComboBox>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                      <TextBlock VerticalAlignment="Center" Text="本地IP："/>
+                      <TextBlock VerticalAlignment="Center" Text="{loc:Translate '本地IP：'}"/>
                       <TextBox x:Name="CreateLocalIpBox" MinWidth="150"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                      <TextBlock VerticalAlignment="Center" Text="本地端口："/>
+                      <TextBlock VerticalAlignment="Center" Text="{loc:Translate '本地端口：'}"/>
                       <NumericUpDown x:Name="CreateLocalPortBox" MinWidth="150"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                      <TextBlock VerticalAlignment="Center" Text="远程端口："/>
+                      <TextBlock VerticalAlignment="Center" Text="{loc:Translate '远程端口：'}"/>
                       <NumericUpDown x:Name="CreateRemotePortBox" MinWidth="150"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                      <TextBlock VerticalAlignment="Center" Text="加速协议："/>
+                      <TextBlock VerticalAlignment="Center" Text="{loc:Translate '加速协议：'}"/>
                       <ComboBox x:Name="CreateProtocolCombo" MinWidth="150" SelectedIndex="0">
                         <ComboBoxItem>tcp</ComboBoxItem>
                         <ComboBoxItem IsEnabled="{Binding SelectedNode.KcpSupport}">kcp</ComboBoxItem>
                         <ComboBoxItem IsEnabled="{Binding SelectedNode.WssSupport}">wss</ComboBoxItem>
                       </ComboBox>
                     </StackPanel>
-                    <TextBlock Text="如果不明白请勿修改，若无法连接，请切换回tcp。" FontSize="11" Foreground="Gray"/>
-                    <Button Content="创建隧道" Height="50" Classes="Flat"
+                    <TextBlock Text="{loc:Translate '如果不明白请勿修改，若无法连接，请切换回tcp。'}" FontSize="11" Foreground="Gray"/>
+                    <Button Content="{loc:Translate '创建隧道'}" Height="50" Classes="Flat"
                             FontSize="18" Click="CreateTunnel_Click"/>
                   </StackPanel>
                 </suki:GlassCard>

@@ -46,7 +46,7 @@ public class CoreNameConverter : IValueConverter
 
             if (lower.Contains("neoforge")) return "NeoForge";
             if (lower.Contains("forge")) return "Forge";
-            if (lower == "none") return "自定义模式";
+            if (lower == "none") return T("自定义模式");
 
             return core;
         }

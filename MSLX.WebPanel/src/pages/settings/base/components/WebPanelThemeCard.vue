@@ -58,10 +58,10 @@ const changeColor = (hex: string) => {
             ></div>
             <div class="flex flex-col">
               <h2 class="text-lg font-bold text-[var(--td-text-color-primary)] m-0 leading-none tracking-tight">
-                面板默认主题样式
+                {{ $t('面板默认主题样式') }}
               </h2>
               <span class="text-[11px] sm:text-xs text-[var(--td-text-color-secondary)] mt-1.5 font-medium">
-                设置新访客首次进入面板时的默认外观样式。若访问者曾在右上角抽屉主动修改过样式，将优先遵循其本地设置。
+                {{ $t('设置新访客首次进入面板时的默认外观样式。若访问者曾在右上角抽屉主动修改过样式，将优先遵循其本地设置。') }}
               </span>
             </div>
           </div>
@@ -71,7 +71,7 @@ const changeColor = (hex: string) => {
           <!-- 1. 主题模式 -->
           <div class="flex items-center gap-3 mt-2 mb-6">
             <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest"
-              >主题模式</span
+              >{{ $t('主题模式') }}</span
             >
             <div class="h-px bg-zinc-200/60 dark:bg-zinc-700/60 flex-1"></div>
           </div>
@@ -81,8 +81,8 @@ const changeColor = (hex: string) => {
               class="flex items-center justify-between p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/30 border border-zinc-100 dark:border-zinc-700/50 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">跟随系统</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">默认自动根据系统外观切换明暗</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('跟随系统') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('默认自动根据系统外观切换明暗') }}</span>
               </div>
               <t-switch v-model="isAutoMode" size="large" />
             </div>
@@ -92,8 +92,8 @@ const changeColor = (hex: string) => {
               class="flex items-center justify-between p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/30 border border-zinc-100 dark:border-zinc-700/50 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600 animate-fade-in"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">暗黑模式</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">关闭跟随系统时默认开启或关闭</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('暗黑模式') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('关闭跟随系统时默认开启或关闭') }}</span>
               </div>
               <t-switch v-model="isDarkMode" size="large" />
             </div>
@@ -102,7 +102,7 @@ const changeColor = (hex: string) => {
           <!-- 2. 个性化 -->
           <div class="flex items-center gap-3 mt-8 mb-6">
             <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest"
-              >个性化</span
+              >{{ $t('个性化') }}</span
             >
             <div class="h-px bg-zinc-200/60 dark:bg-zinc-700/60 flex-1"></div>
           </div>
@@ -112,9 +112,9 @@ const changeColor = (hex: string) => {
               class="flex items-center justify-between p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/30 border border-zinc-100 dark:border-zinc-700/50 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">默认开启背景美化</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('默认开启背景美化') }}</span>
                 <span class="text-[11px] text-zinc-400 mt-0.5"
-                  >新访客默认启用毛玻璃卡片与上方配置的自定义壁纸</span
+                  >{{ $t('新访客默认启用毛玻璃卡片与上方配置的自定义壁纸') }}</span
                 >
               </div>
               <t-switch v-model="webpanelStore.settings.webPanelDefaultEnableCustomTheme" size="large" />
@@ -124,7 +124,7 @@ const changeColor = (hex: string) => {
           <!-- 3. 主题色 -->
           <div class="flex items-center gap-3 mt-8 mb-6">
             <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest"
-              >主题色</span
+              >{{ $t('主题色') }}</span
             >
             <div class="h-px bg-zinc-200/60 dark:bg-zinc-700/60 flex-1"></div>
           </div>
@@ -205,7 +205,7 @@ const changeColor = (hex: string) => {
           <!-- 4. 导航布局 -->
           <div class="flex items-center gap-3 mt-8 mb-6">
             <span class="text-xs font-extrabold text-[var(--td-text-color-secondary)] uppercase tracking-widest"
-              >导航布局</span
+              >{{ $t('导航布局') }}</span
             >
             <div class="h-px bg-zinc-200/60 dark:bg-zinc-700/60 flex-1"></div>
           </div>
@@ -215,8 +215,8 @@ const changeColor = (hex: string) => {
               class="flex items-center justify-between p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/30 border border-zinc-100 dark:border-zinc-700/50 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">默认导航布局</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">选择侧边栏或顶部导航</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('默认导航布局') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('选择侧边栏或顶部导航') }}</span>
               </div>
 
               <!-- 滑动底座 -->
@@ -239,7 +239,7 @@ const changeColor = (hex: string) => {
                   "
                   @click="webpanelStore.settings.webPanelDefaultLayout = 'side'"
                 >
-                  侧边栏
+                  {{ $t('侧边栏') }}
                 </div>
                 <!-- 顶栏按钮 -->
                 <div
@@ -251,7 +251,7 @@ const changeColor = (hex: string) => {
                   "
                   @click="webpanelStore.settings.webPanelDefaultLayout = 'top'"
                 >
-                  顶栏
+                  {{ $t('顶栏') }}
                 </div>
               </div>
             </div>
@@ -261,8 +261,8 @@ const changeColor = (hex: string) => {
               class="flex items-center justify-between p-4 rounded-xl bg-zinc-50/50 dark:bg-zinc-900/30 border border-zinc-100 dark:border-zinc-700/50 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600 animate-fade-in"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">自动折叠菜单</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">开启后仅允许展开一个菜单</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('自动折叠菜单') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('开启后仅允许展开一个菜单') }}</span>
               </div>
               <t-switch v-model="webpanelStore.settings.webPanelDefaultExpandMutex" size="large" />
             </div>
@@ -276,7 +276,7 @@ const changeColor = (hex: string) => {
               :loading="webpanelStore.submitLoading"
               class="!h-10 !w-full sm:!w-auto sm:!px-10 !font-bold tracking-widest !rounded-xl shadow-md shadow-[var(--color-primary-light)]/40 hover:shadow-[var(--color-primary-light)]/60 transition-shadow"
             >
-              保存默认主题设置
+              {{ $t('保存默认主题设置') }}
             </t-button>
           </div>
         </t-form>

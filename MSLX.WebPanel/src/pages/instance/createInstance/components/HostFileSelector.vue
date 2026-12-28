@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, t } from '@/i18n';
 import { computed, ref, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import {
@@ -40,9 +41,9 @@ const searchKey = ref('');
 const sortType = ref('name');
 
 const sortOptions = [
-  { label: '名称 (A-Z)', value: 'name' },
-  { label: '时间 (最新)', value: 'time' },
-  { label: '大小 (从大到小)', value: 'size' },
+  { label: t('名称 (A-Z)'), value: 'name' },
+  { label: t('时间 (最新)'), value: 'time' },
+  { label: t('大小 (从大到小)'), value: 'size' },
 ];
 
 // --- 计算属性 ---
@@ -57,7 +58,7 @@ const filteredFileList = computed(() => {
     if (a.type !== 'folder' && b.type === 'folder') return 1;
     switch (sortType.value) {
       case 'name':
-        return a.name.localeCompare(b.name, 'zh-CN', { numeric: true });
+        return a.name.localeCompare(b.name, locale, { numeric: true });
       case 'time':
         return new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime();
       case 'size':
@@ -77,7 +78,7 @@ const unifiedData = computed(() => {
 });
 
 const breadcrumbs = computed(() => {
-  const crumbs = [{ name: '我的电脑', path: 'ROOT', isRoot: true }];
+  const crumbs = [{ name: t('我的电脑'), path: 'ROOT', isRoot: true }];
   if (viewMode.value === 'drives' || !currentPath.value) return crumbs;
 
   // 分隔符
@@ -104,21 +105,21 @@ const columns = computed(() => {
     width: 40,
     disabled: (params: any) => params.row.isDrive || params.row.type === 'folder',
   };
-  const nameCol = { colKey: 'name', title: '名称', ellipsis: true, width: 'auto' };
+  const nameCol = { colKey: 'name', title: t('名称'), ellipsis: true, width: 'auto' };
 
   if (viewMode.value === 'drives') {
     return [
       nameCol,
-      { colKey: 'volumeLabel', title: '卷标', width: 120 },
-      { colKey: 'availableFreeSpace', title: '可用空间', width: 120, align: 'right' },
+      { colKey: 'volumeLabel', title: t('卷标'), width: 120 },
+      { colKey: 'availableFreeSpace', title: t('可用空间'), width: 120, align: 'right' },
     ];
   }
 
   return [
     selectionCol,
     nameCol,
-    { colKey: 'size', title: '大小', width: 100, align: 'right' },
-    { colKey: 'lastModified', title: '修改时间', width: 160, align: 'center' },
+    { colKey: 'size', title: t('大小'), width: 100, align: 'right' },
+    { colKey: 'lastModified', title: t('修改时间'), width: 160, align: 'center' },
   ];
 });
 
@@ -132,7 +133,7 @@ const fetchDrives = async () => {
     parentPath.value = null;
     selectedRowKeys.value = [];
   } catch (err: any) {
-    MessagePlugin.error('获取磁盘列表失败:' + err.msg);
+    MessagePlugin.error(t('获取磁盘列表失败: {0}', [err.msg]));
   } finally {
     loading.value = false;
   }
@@ -148,7 +149,7 @@ const fetchFiles = async (path?: string) => {
     viewMode.value = 'files';
     selectedRowKeys.value = [];
   } catch (error: any) {
-    MessagePlugin.error(error.message || '获取目录失败，可能是权限不足');
+    MessagePlugin.error(error.message || t('获取目录失败，可能是权限不足'));
     // 如果获取失败且当前在根目录之下，尝试回退到磁盘列表
     if (!parentPath.value) fetchDrives();
   } finally {
@@ -178,7 +179,7 @@ const goBack = () => {
 
 const handleConfirm = () => {
   if (selectedRowKeys.value.length === 0) {
-    MessagePlugin.warning('请先选择一个文件');
+    MessagePlugin.warning(t('请先选择一个文件'));
     return;
   }
   emit('select', selectedRowKeys.value[0]);
@@ -199,7 +200,7 @@ const formatSize = (size: number) => {
 
 const formatTime = (timeStr: string) => {
   if (!timeStr) return '-';
-  return new Date(timeStr).toLocaleString();
+  return new Date(timeStr).toLocaleString(locale);
 };
 
 const getIcon = (row: any) => {
@@ -221,10 +222,10 @@ watch(isVisible, (val) => {
 <template>
   <t-dialog
     v-model:visible="isVisible"
-    header="选择本机文件"
+    :header="$t('选择本机文件')"
     width="850px"
     placement="center"
-    :confirm-btn="{ content: '确认选择', disabled: selectedRowKeys.length === 0 }"
+    :confirm-btn="{ content: $t('确认选择'), disabled: selectedRowKeys.length === 0 }"
     @confirm="handleConfirm"
   >
     <div class="flex flex-col h-[60vh] min-h-[450px] -mx-6 -my-4 bg-zinc-50 dark:bg-[#1e1e1e]">
@@ -251,10 +252,10 @@ watch(isVisible, (val) => {
         </div>
 
         <div class="flex items-center gap-2 shrink-0" v-show="viewMode === 'files'">
-          <t-input v-model="searchKey" placeholder="搜索文件..." class="!w-36">
+          <t-input v-model="searchKey" :placeholder="$t('搜索文件...')" class="!w-36">
             <template #prefix-icon><search-icon /></template>
           </t-input>
-          <t-select v-model="sortType" :options="sortOptions" class="!w-32" placeholder="排序">
+          <t-select v-model="sortType" :options="sortOptions" class="!w-32" :placeholder="$t('排序')">
             <template #prefixIcon><filter-icon /></template>
           </t-select>
         </div>
@@ -296,7 +297,7 @@ watch(isVisible, (val) => {
           <template #empty>
             <div class="py-12 flex flex-col items-center justify-center text-[var(--td-text-color-secondary)]">
               <file-icon size="32px" class="opacity-40 mb-2" />
-              <span class="text-sm">空目录</span>
+              <span class="text-sm">{{ $t('空目录') }}</span>
             </div>
           </template>
         </t-table>

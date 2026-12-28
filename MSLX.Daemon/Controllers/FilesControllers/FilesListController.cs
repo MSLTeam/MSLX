@@ -72,7 +72,7 @@ public class FilesListController : ControllerBase
             return NotFound(new ApiResponse<object>
             {
                 Code = 404,
-                Message = "找不到指定的服务端实例"
+                Message = T("找不到指定的服务端实例")
             });
         }
 
@@ -81,7 +81,7 @@ public class FilesListController : ControllerBase
             return NotFound(new ApiResponse<object>
             {
                 Code = 404,
-                Message = "服务端根目录不存在或未配置"
+                Message = T("服务端根目录不存在或未配置")
             });
         }
 
@@ -98,7 +98,7 @@ public class FilesListController : ControllerBase
 
             if (!Directory.Exists(targetPath))
             {
-                return NotFound(new ApiResponse<object> { Code = 404, Message = "目录不存在" });
+                return NotFound(new ApiResponse<object> { Code = 404, Message = T("目录不存在") });
             }
 
             var directoryInfo = new DirectoryInfo(targetPath);
@@ -142,7 +142,7 @@ public class FilesListController : ControllerBase
                 return Ok(new ApiResponse<List<FileItem>>
                 {
                     Code = 200,
-                    Message = "获取成功",
+                    Message = T("获取成功"),
                     Data = sortedList
                 });
             }
@@ -236,7 +236,7 @@ public class FilesListController : ControllerBase
             return Ok(new ApiResponse<PagedFilesResult>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = new PagedFilesResult
                 {
                     Total = totalCount,
@@ -249,7 +249,7 @@ public class FilesListController : ControllerBase
             return StatusCode(403, new ApiResponse<object>
             {
                 Code = 403,
-                Message = "系统权限不足，无法访问该目录"
+                Message = T("系统权限不足，无法访问该目录")
             });
         }
         catch (Exception ex)
@@ -257,7 +257,7 @@ public class FilesListController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"读取目录失败: {ex.Message}"
+                Message = T("读取目录失败: {0}", ex.Message)
             });
         }
     }
@@ -271,11 +271,11 @@ public class FilesListController : ControllerBase
         
         if (PlatFormServices.GetOs() == "Windows")
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "当前操作系统不支持修改文件权限" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("当前操作系统不支持修改文件权限") });
         }
 
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         var check = FileUtils.GetSafePath(server.Base, request.Path);
         if (!check.IsSafe) return BadRequest(new ApiResponse<object> { Code = 403, Message = check.Message });
@@ -286,7 +286,7 @@ public class FilesListController : ControllerBase
             
             if (!Directory.Exists(fullPath) && !System.IO.File.Exists(fullPath))
             {
-                return NotFound(new ApiResponse<object> { Code = 404, Message = "文件或目录不存在" });
+                return NotFound(new ApiResponse<object> { Code = 404, Message = T("文件或目录不存在") });
             }
 
             int modeInt = Convert.ToInt32(request.Mode, 8);
@@ -302,15 +302,15 @@ public class FilesListController : ControllerBase
                 System.IO.File.SetUnixFileMode(fullPath, modeEnum);
             }
 
-            return Ok(new ApiResponse<object> { Code = 200, Message = "权限修改成功" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("权限修改成功") });
         }
         catch (FormatException)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "权限格式错误" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("权限格式错误") });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Code = 500, Message = $"修改权限失败: {ex.Message}" });
+            return StatusCode(500, new ApiResponse<object> { Code = 500, Message = T("修改权限失败: {0}", ex.Message) });
         }
     }
 
@@ -341,7 +341,7 @@ public class FilesListController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
         
         var checkSource = FileUtils.GetSafePath(server.Base, request.OldPath);
         if (!checkSource.IsSafe) return BadRequest(new ApiResponse<object> { Code = 403, Message = checkSource.Message });
@@ -361,14 +361,14 @@ public class FilesListController : ControllerBase
             }
             else
             {
-                return NotFound(new ApiResponse<object> { Code = 404, Message = "源文件或目录不存在" });
+                return NotFound(new ApiResponse<object> { Code = 404, Message = T("源文件或目录不存在") });
             }
 
-            return Ok(new ApiResponse<object> { Code = 200, Message = "重命名成功" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("重命名成功") });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<object> { Code = 500, Message = $"重命名失败: {ex.Message}" });
+            return StatusCode(500, new ApiResponse<object> { Code = 500, Message = T("重命名失败: {0}", ex.Message) });
         }
     }
 
@@ -380,7 +380,7 @@ public class FilesListController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         int successCount = 0;
         int failCount = 0;
@@ -420,7 +420,7 @@ public class FilesListController : ControllerBase
         return Ok(new ApiResponse<object> 
         { 
             Code = 200, 
-            Message = $"删除完成: 成功 {successCount} 个，失败 {failCount} 个" 
+            Message = T("删除完成: 成功 {0} 个，失败 {1} 个", successCount, failCount)
         });
     }
     
@@ -431,11 +431,11 @@ public class FilesListController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         if (!_uploadSessions.IsOwned(request.UploadId, User))
         {
-            return BadRequest(new ApiResponse<object> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
+            return BadRequest(new ApiResponse<object> { Code = 403, Message = T("上传会话不存在、已过期或无权访问") });
         }
 
         string tempBasePath = Path.Combine(IConfigBase.GetAppDataPath(), "Temp", "Uploads");
@@ -443,7 +443,7 @@ public class FilesListController : ControllerBase
 
         if (!System.IO.File.Exists(tempFilePath))
         {
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "上传会话已过期或文件不存在" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("上传会话已过期或文件不存在") });
         }
 
         string relativePath = string.IsNullOrEmpty(request.CurrentPath) 
@@ -478,7 +478,7 @@ public class FilesListController : ControllerBase
             return Ok(new ApiResponse<object> 
             { 
                 Code = 200, 
-                Message = "文件保存成功" 
+                Message = T("文件保存成功")
             });
         }
         catch (Exception ex)
@@ -486,7 +486,7 @@ public class FilesListController : ControllerBase
             return StatusCode(500, new ApiResponse<object> 
             { 
                 Code = 500, 
-                Message = $"文件移动失败: {ex.Message}" 
+                Message = T("文件移动失败: {0}", ex.Message)
             });
         }
     }
@@ -499,15 +499,15 @@ public class FilesListController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound("实例不存在");
+        if (server == null) return NotFound(T("实例不存在"));
 
         var check = FileUtils.GetSafePath(server.Base, path);
-        if (!check.IsSafe) return BadRequest("非法路径");
+        if (!check.IsSafe) return BadRequest(T("非法路径"));
 
         string targetPath = check.FullPath;
-        if (!System.IO.File.Exists(targetPath)) return NotFound("文件不存在");
+        if (!System.IO.File.Exists(targetPath)) return NotFound(T("文件不存在"));
 
-        if (Directory.Exists(targetPath)) return BadRequest("无法直接下载文件夹");
+        if (Directory.Exists(targetPath)) return BadRequest(T("无法直接下载文件夹"));
 
         if (inline)
         {
@@ -538,15 +538,15 @@ public class FilesListController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
 
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound("实例不存在");
+        if (server == null) return NotFound(T("实例不存在"));
 
-        if (string.IsNullOrEmpty(path)) return BadRequest("路径不能为空");
+        if (string.IsNullOrEmpty(path)) return BadRequest(T("路径不能为空"));
 
         var check = FileUtils.GetSafePath(server.Base, path);
-        if (!check.IsSafe) return BadRequest("非法路径");
+        if (!check.IsSafe) return BadRequest(T("非法路径"));
 
         string targetPath = check.FullPath;
-        if (!System.IO.File.Exists(targetPath)) return NotFound("文件不存在");
+        if (!System.IO.File.Exists(targetPath)) return NotFound(T("文件不存在"));
 
         string ext = Path.GetExtension(targetPath).ToLowerInvariant();
         if (ext == ".svg")
@@ -565,7 +565,7 @@ public class FilesListController : ControllerBase
         var supportedImageExts = new HashSet<string> { ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tga" };
         if (!supportedImageExts.Contains(ext))
         {
-            return BadRequest("不支持生成该格式的缩略图");
+            return BadRequest(T("不支持生成该格式的缩略图"));
         }
 
         size = Math.Clamp(size, 32, 1024);
@@ -622,7 +622,7 @@ public class FilesListController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"缩略图生成失败: {ex.Message}");
+            return StatusCode(500, T("缩略图生成失败: {0}", ex.Message));
         }
     }
 
@@ -634,16 +634,16 @@ public class FilesListController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         // 验证目标目录是否安全
         var checkTarget = FileUtils.GetSafePath(server.Base, request.TargetPath);
-        if (!checkTarget.IsSafe) return BadRequest(new ApiResponse<object> { Code = 403, Message = "目标路径非法: " + checkTarget.Message });
+        if (!checkTarget.IsSafe) return BadRequest(new ApiResponse<object> { Code = 403, Message = T("目标路径非法: {0}", checkTarget.Message) });
 
         string targetBaseDir = checkTarget.FullPath;
         if (!Directory.Exists(targetBaseDir))
         {
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "目标目录不存在" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("目标目录不存在") });
         }
 
         int successCount = 0;
@@ -657,7 +657,7 @@ public class FilesListController : ControllerBase
             if (!checkSource.IsSafe)
             {
                 failCount++;
-                errors.Add($"路径非法: {sourceRelPath}");
+                errors.Add(T("路径非法: {0}", sourceRelPath));
                 continue;
             }
 
@@ -678,7 +678,7 @@ public class FilesListController : ControllerBase
             if (destPath.StartsWith(sourcePath + Path.DirectorySeparatorChar))
             {
                 failCount++;
-                errors.Add($"无法将文件夹复制到其子目录: {fileName}");
+                errors.Add(T("无法将文件夹复制到其子目录: {0}", fileName));
                 continue;
             }
 
@@ -699,7 +699,7 @@ public class FilesListController : ControllerBase
                 else
                 {
                     failCount++;
-                    errors.Add($"源文件不存在: {fileName}");
+                    errors.Add(T("源文件不存在: {0}", fileName));
                 }
             }
             catch (Exception ex)
@@ -712,7 +712,7 @@ public class FilesListController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = $"复制完成: 成功 {successCount} 个，失败 {failCount} 个",
+            Message = T("复制完成: 成功 {0} 个，失败 {1} 个", successCount, failCount),
             Data = errors.Count > 0 ? errors : null
         });
     }
@@ -725,15 +725,15 @@ public class FilesListController : ControllerBase
             return NotFound(ApiResponseService.NotFound());
         
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+        if (server == null) return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
         var checkTarget = FileUtils.GetSafePath(server.Base, request.TargetPath);
-        if (!checkTarget.IsSafe) return BadRequest(new ApiResponse<object> { Code = 403, Message = "目标路径非法: " + checkTarget.Message });
+        if (!checkTarget.IsSafe) return BadRequest(new ApiResponse<object> { Code = 403, Message = T("目标路径非法: {0}", checkTarget.Message) });
 
         string targetBaseDir = checkTarget.FullPath;
         if (!Directory.Exists(targetBaseDir))
         {
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "目标目录不存在" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("目标目录不存在") });
         }
 
         int successCount = 0;
@@ -759,7 +759,7 @@ public class FilesListController : ControllerBase
             if (sourcePath == destPath)
             {
                 failCount++;
-                errors.Add("源路径与目标路径相同");
+                errors.Add(T("源路径与目标路径相同"));
                 continue;
             }
 
@@ -796,7 +796,7 @@ public class FilesListController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = $"移动完成: 成功 {successCount} 个，失败 {failCount} 个",
+            Message = T("移动完成: 成功 {0} 个，失败 {1} 个", successCount, failCount),
             Data = errors.Count > 0 ? errors : null
         });
     }

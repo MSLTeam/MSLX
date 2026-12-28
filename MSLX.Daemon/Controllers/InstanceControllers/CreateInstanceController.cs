@@ -48,7 +48,7 @@ public class CreateInstanceController : ControllerBase
         if ((!string.IsNullOrWhiteSpace(request.coreFileKey) && !_uploadSessions.IsOwned(request.coreFileKey, userId)) ||
             (!string.IsNullOrWhiteSpace(request.packageFileKey) && !_uploadSessions.IsOwned(request.packageFileKey, userId)))
         {
-            return BadRequest(new ApiResponse<object> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
+            return BadRequest(new ApiResponse<object> { Code = 403, Message = T("上传会话不存在、已过期或无权访问") });
         }
 
         var serverId = IConfigBase.ServerList.GenerateServerId();
@@ -58,13 +58,14 @@ public class CreateInstanceController : ControllerBase
             userId, 
             serverId, 
             MSLX.SDK.Models.Files.TaskType.CreateServer, 
-            $"创建实例 {request.name}", 
+            Msg("创建实例 {0}", request.name),
             request.core ?? request.name
         );
 
         // 创建一个任务对象
         var task = new CreateServerTask
         {
+            Language = CurrentLanguage,
             ServerId = serverId.ToString(), 
             Request = request,
             BackgroundTaskId = bgTask.Id,
@@ -76,7 +77,7 @@ public class CreateInstanceController : ControllerBase
         var response = new ApiResponse<JObject>
         {
             Code = 200,
-            Message = "创建任务已提交", 
+            Message = T("创建任务已提交"),
             Data = new JObject
             {
                 ["serverId"] = serverId
@@ -99,7 +100,7 @@ public class CreateInstanceController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "服务器实例正在运行，请先停止再删除！",
+                    Message = T("服务器实例正在运行，请先停止再删除！"),
                 });
             }
             suc = IConfigBase.ServerList.DeleteServer(request.Id, request.DeleteFiles ?? false);
@@ -107,7 +108,7 @@ public class CreateInstanceController : ControllerBase
         var response = new ApiResponse<object>
         {
             Code = suc ? 200 : 400,
-            Message = suc ? $"服务器实例 {request.Id} 删除成功！" : $"服务器实例 {request.Id} 删除失败！", 
+            Message = suc ? T("服务器实例 {0} 删除成功！", request.Id) : T("服务器实例 {0} 删除失败！", request.Id),
         };
 
         return suc ? Ok(response) : BadRequest(response);
@@ -121,7 +122,7 @@ public class CreateInstanceController : ControllerBase
         var response = new ApiResponse<object>
         {
             Code = cancelled ? 200 : 404,
-            Message = cancelled ? "取消信号已发送" : $"未找到正在执行的创建任务 (ServerId: {request.ServerId})"
+            Message = cancelled ? T("取消信号已发送") : T("未找到正在执行的创建任务 (ServerId: {0})", request.ServerId)
         };
 
         return cancelled ? Ok(response) : BadRequest(response);

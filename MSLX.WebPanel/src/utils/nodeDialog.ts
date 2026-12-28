@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next';
 import { getPageNodeId } from './nodeTarget';
 
@@ -10,7 +11,7 @@ export function confirmNodeAction(options: Parameters<typeof DialogPlugin.confir
     onConfirm: (...args) => {
       if (getPageNodeId() !== nodeId || window.location.pathname + window.location.search !== path) {
         dialog.destroy();
-        MessagePlugin.warning('页面目标已变化，请在当前页面重新操作');
+        MessagePlugin.warning(t('页面目标已变化，请在当前页面重新操作'));
         return;
       }
       return options.onConfirm?.(...args);

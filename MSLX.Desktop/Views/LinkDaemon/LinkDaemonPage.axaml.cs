@@ -29,8 +29,8 @@ public partial class LinkDaemonPage : UserControl
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                .WithTitle("错误")
-                .WithContent("请填写完整的Daemon地址和API Key。")
+                .WithTitle(T("错误"))
+                .WithContent(T("请填写完整的Daemon地址和API Key。"))
                 .Dismiss().After(TimeSpan.FromSeconds(5))
                 .Queue();
             return;
@@ -60,7 +60,7 @@ public partial class LinkDaemonPage : UserControl
         SideMenuHelper.Current?.NavigateRemove<LinkDaemonPage>();
         SideMenuHelper.Current?.NavigateTo(new SukiSideMenuItem
         {
-            Header = "下载守护程序",
+            Header = T("下载守护程序"),
             Icon = new MaterialIcon()
             {
                 Kind = MaterialIconKind.Download,

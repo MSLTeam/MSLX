@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { defineStore } from 'pinia';
 import { TOKEN_NAME, BASE_URL_NAME } from '@/config/global';
 import { store, usePermissionStore, useNodeStore } from '@/store';
@@ -101,7 +102,7 @@ export const useUserStore = defineStore('user', {
     },
 
     setSessionToken(token: string) {
-      if (!token) throw new Error('服务端未返回登录凭据');
+      if (!token) throw new Error(t('服务端未返回登录凭据'));
       clearMediaToken();
       this.token = token;
       localStorage.setItem(TOKEN_NAME, token);
@@ -114,7 +115,7 @@ export const useUserStore = defineStore('user', {
       localStorage.removeItem('ACTIVE_NODE_ID');
       localStorage.removeItem('ACTIVE_NODE_URL');
       await this.getUserInfo();
-      if (!this.token) throw new Error('无法初始化登录状态');
+      if (!this.token) throw new Error(t('无法初始化登录状态'));
     },
 
     // oauth 登录

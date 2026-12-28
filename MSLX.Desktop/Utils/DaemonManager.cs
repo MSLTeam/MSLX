@@ -50,9 +50,9 @@ namespace MSLX.Desktop.Utils
                 // 关闭先前对话框并显示验证中对话框
                 DialogService.DialogManager.DismissDialog();
                 DialogService.DialogManager.CreateDialog()
-                    .WithTitle("验证中...")
-                    .WithContent("请稍候，正在验证Daemon API Key的有效性。")
-                    .WithActionButton("取消", _ =>
+                    .WithTitle(T("验证中..."))
+                    .WithContent(T("请稍候，正在验证Daemon API Key的有效性。"))
+                    .WithActionButton(T("取消"), _ =>
                     {
                         cts.Cancel();
                     }, true, "Standard")
@@ -84,8 +84,8 @@ namespace MSLX.Desktop.Utils
                     {
                         DialogService.ToastManager.CreateToast()
                             .OfType(Avalonia.Controls.Notifications.NotificationType.Warning)
-                            .WithTitle("与守护程序的兼容性警告")
-                            .WithContent($"您的版本号({currentVersionTrimmed})与守护程序要求的版本号({targetVersionTrimmed})不一致，可能会出现兼容性问题！")
+                            .WithTitle(T("与守护程序的兼容性警告"))
+                            .WithContent(T("您的版本号({0})与守护程序要求的版本号({1})不一致，可能会出现兼容性问题！", currentVersionTrimmed, targetVersionTrimmed))
                             .Dismiss().After(TimeSpan.FromSeconds(10))
                             .Queue();
                     }
@@ -99,7 +99,7 @@ namespace MSLX.Desktop.Utils
                             {
                                 Text = $"Client Name: {clientName}\nVersion: {version}\nServer Time: {serverTime}",
                             })
-                            .WithActionButton("关闭", _ => { }, true)
+                            .WithActionButton(T("关闭"), _ => { }, true)
                             .Dismiss().After(TimeSpan.FromSeconds(5))
                             .Queue();
                     }
@@ -107,14 +107,14 @@ namespace MSLX.Desktop.Utils
                     // ConfigStore.DaemonVersion = Version.Parse(version.Contains('-') ? version.Substring(0, version.IndexOf('-')) : version);
                     ConfigStore.DaemonVersion = Version.Parse(version.Split('-')[0]);
                     Debug.WriteLine(ConfigStore.DaemonVersion);
-                    return (true, "连接成功！");
+                    return (true, T("连接成功！"));
                 }
                 else
                 {
                     // 验证失败，提示用户并让其重新输入
                     // API Key无效
                     ConfigStore.DaemonApiKey = string.Empty;
-                    return (false, "API Key无效");
+                    return (false, T("API Key无效"));
                 }
             }
             catch (OperationCanceledException)
@@ -126,7 +126,7 @@ namespace MSLX.Desktop.Utils
                     DialogService.DialogManager.DismissDialog();
                 }
 
-                return (false, "验证已取消");
+                return (false, T("验证已取消"));
             }
             catch (Exception ex)
             {
@@ -136,13 +136,13 @@ namespace MSLX.Desktop.Utils
                 {
                     DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                        .WithTitle("出现异常")
+                        .WithTitle(T("出现异常"))
                         .WithContent(ex.Message)
                         .Dismiss().After(TimeSpan.FromSeconds(5))
                         .Queue();
                 }
 
-                return (false, $"请检查MSLX守护进程端连接地址是否有效！" + ex.Message);
+                return (false, T("请检查MSLX守护进程端连接地址是否有效！{0}", ex.Message));
             }
         }
 
@@ -158,7 +158,7 @@ namespace MSLX.Desktop.Utils
                 // 验证文件是否存在
                 if (!File.Exists(archiveFilePath))
                 {
-                    return (false, "压缩包文件不存在！");
+                    return (false, T("压缩包文件不存在！"));
                 }
 
                 // 获取解压目标路径
@@ -206,7 +206,7 @@ namespace MSLX.Desktop.Utils
             }
             catch (Exception ex)
             {
-                return (false, $"解压或启动Daemon失败: {ex.Message}");
+                return (false, T("解压或启动Daemon失败: {0}", ex.Message));
             }
         }
 
@@ -240,12 +240,12 @@ namespace MSLX.Desktop.Utils
             string? executablePath = GetBundledDaemonPath();
             if (string.IsNullOrEmpty(executablePath))
             {
-                return (false, "当前程序未运行在 macOS .app 包内。");
+                return (false, T("当前程序未运行在 macOS .app 包内。"));
             }
 
             if (!File.Exists(executablePath))
             {
-                return (false, $"未找到内置 Daemon：{executablePath}");
+                return (false, T("未找到内置 Daemon：{0}", executablePath));
             }
 
             var stopHomebrewResult = await StopHomebrewDaemonServices();
@@ -267,7 +267,7 @@ namespace MSLX.Desktop.Utils
                 }
             }
 
-            string lastMessage = "尚未读取到内置 Daemon 的连接信息。";
+            string lastMessage = T("尚未读取到内置 Daemon 的连接信息。");
             for (int attempt = 0; attempt < 20; attempt++)
             {
                 ConfigStore.DaemonAddress = ConfigService.GetLocalDaemonAddress();
@@ -281,7 +281,7 @@ namespace MSLX.Desktop.Utils
                         ConfigService.Config.WriteConfigKey("DaemonAddress", ConfigStore.DaemonAddress);
                         ConfigService.Config.WriteConfigKey("DaemonApiKey", ConfigStore.DaemonApiKey);
                         ConfigService.Config.WriteConfigKey("AutoRunDaemon", true);
-                        return (true, "内置 Daemon 已启动并连接成功。");
+                        return (true, T("内置 Daemon 已启动并连接成功。"));
                     }
 
                     lastMessage = verifyResult.Message;
@@ -290,7 +290,7 @@ namespace MSLX.Desktop.Utils
                 await Task.Delay(500);
             }
 
-            return (false, $"无法连接内置 Daemon：{lastMessage}");
+            return (false, T("无法连接内置 Daemon：{0}", lastMessage));
         }
 
         /// <summary>
@@ -314,7 +314,7 @@ namespace MSLX.Desktop.Utils
                 var listResult = await RunHomebrewCommand(brewPath, "services", "list");
                 if (!listResult.Success)
                 {
-                    return (false, $"无法检查 Homebrew 服务：{listResult.Message}");
+                    return (false, T("无法检查 Homebrew 服务：{0}", listResult.Message));
                 }
 
                 string[]? serviceColumns = listResult.StandardOutput
@@ -331,7 +331,7 @@ namespace MSLX.Desktop.Utils
                     continue;
                 }
 
-                DaemonLogReceived?.Invoke($"[Desktop] 正在停止 Homebrew 服务：{brewPath} services stop {HomebrewFormulaName}");
+                DaemonLogReceived?.Invoke(T("[Desktop] 正在停止 Homebrew 服务：{0} services stop {1}", brewPath, HomebrewFormulaName));
                 var stopResult = await RunHomebrewCommand(
                     brewPath,
                     "services",
@@ -340,10 +340,10 @@ namespace MSLX.Desktop.Utils
 
                 if (!stopResult.Success)
                 {
-                    return (false, $"停止 Homebrew MSLX-Daemon 服务失败：{stopResult.Message}");
+                    return (false, T("停止 Homebrew MSLX-Daemon 服务失败：{0}", stopResult.Message));
                 }
 
-                DaemonLogReceived?.Invoke("[Desktop] Homebrew MSLX-Daemon 服务已停止。");
+                DaemonLogReceived?.Invoke(T("[Desktop] Homebrew MSLX-Daemon 服务已停止。"));
             }
 
             return (true, string.Empty);
@@ -408,7 +408,7 @@ namespace MSLX.Desktop.Utils
                 using var process = Process.Start(startInfo);
                 if (process == null)
                 {
-                    return (false, $"无法启动命令：{brewPath}", string.Empty);
+                    return (false, T("无法启动命令：{0}", brewPath), string.Empty);
                 }
 
                 Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
@@ -419,7 +419,7 @@ namespace MSLX.Desktop.Utils
                 {
                     process.Kill(entireProcessTree: true);
                     await process.WaitForExitAsync();
-                    return (false, "命令执行超时。", await outputTask);
+                    return (false, T("命令执行超时。"), await outputTask);
                 }
 
                 string standardOutput = await outputTask;
@@ -464,7 +464,7 @@ namespace MSLX.Desktop.Utils
                 if (string.IsNullOrEmpty(executablePath))
                 {
                     Debug.WriteLine($"[DaemonManager] 未找到Daemon可执行文件: {executableName}, 搜索目录: {daemonPath}");
-                    return (false, $"未找到Daemon可执行文件: {executableName}");
+                    return (false, T("未找到Daemon可执行文件: {0}", executableName));
                 }
 
                 Debug.WriteLine($"[DaemonManager] 找到Daemon可执行文件: {executablePath}");
@@ -508,7 +508,7 @@ namespace MSLX.Desktop.Utils
                 if (DaemonProcess == null)
                 {
                     Debug.WriteLine("[DaemonManager] Process.Start 返回 null");
-                    return (false, "无法启动Daemon进程");
+                    return (false, T("无法启动Daemon进程"));
                 }
 
                 Debug.WriteLine($"[DaemonManager] Daemon进程已启动, PID: {DaemonProcess.Id}");
@@ -575,23 +575,23 @@ namespace MSLX.Desktop.Utils
                 if (completedTask == readyTcs.Task && readyTcs.Task.Result)
                 {
                     Debug.WriteLine("[DaemonManager] 检测到Daemon就绪信号");
-                    return (true, "Daemon启动成功");
+                    return (true, T("Daemon启动成功"));
                 }
 
                 if (processRef.HasExited)
                 {
                     Debug.WriteLine($"[DaemonManager] Daemon进程已退出, ExitCode: {processRef.ExitCode}");
-                    return (false, $"Daemon进程启动后立即退出，退出代码: {processRef.ExitCode}");
+                    return (false, T("Daemon进程启动后立即退出，退出代码: {0}", processRef.ExitCode));
                 }
 
                 Debug.WriteLine("[DaemonManager] Daemon启动超时，未检测到就绪信号");
                 // 结束未就绪的进程，避免其残留占用端口和文件，导致重试时无法覆盖解压
                 await StopRunningDaemon();
-                return (false, "Daemon启动超时（30秒内未检测到就绪信号）");
+                return (false, T("Daemon启动超时（30秒内未检测到就绪信号）"));
             }
             catch (Exception ex)
             {
-                return (false, $"启动Daemon失败: {ex.Message}");
+                return (false, T("启动Daemon失败: {0}", ex.Message));
             }
         }
 
@@ -671,12 +671,12 @@ namespace MSLX.Desktop.Utils
                     {
                         new TextBlock
                         {
-                            Text="将使用以下信息链接守护程序：",
+                            Text=T("将使用以下信息链接守护程序："),
                             Margin=new Thickness(0,0,0,10)
                         },
                         new TextBlock
                         {
-                            Text=$"地址：",
+                            Text=T("地址："),
                             Margin=new Thickness(0,0,0,5)
                         },
                         addressBox,
@@ -690,15 +690,15 @@ namespace MSLX.Desktop.Utils
                     };
                     var dialogBuilder = DialogService.DialogManager.CreateDialog()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Information)
-                        .WithTitle("链接守护程序")
+                        .WithTitle(T("链接守护程序"))
                         .WithContent(dialogContent);
                     dialogBuilder.Completion = new TaskCompletionSource<bool>();
-                    dialogBuilder.WithActionButton("确认并链接", dialog =>
+                    dialogBuilder.WithActionButton(T("确认并链接"), dialog =>
                     {
                         dialogBuilder.Completion.TrySetResult(true);
                     }, true);
 
-                    dialogBuilder.WithActionButton("取消", dialog =>
+                    dialogBuilder.WithActionButton(T("取消"), dialog =>
                     {
                         dialogBuilder.Completion.TrySetResult(false);
                     }, true, "Standard");
@@ -725,22 +725,22 @@ namespace MSLX.Desktop.Utils
             }
             else
             {
-                errInfo = "未获取到Daemon API Key！";
+                errInfo = T("未获取到Daemon API Key！");
             }
 
             DialogService.DialogManager.DismissDialog();
             // 未获取到密钥或验证失败
             var dialogBuilder1 = DialogService.DialogManager.CreateDialog()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-                .WithTitle("验证失败！")
-                .WithContent($"验证失败：{errInfo}\n请重试！");
+                .WithTitle(T("验证失败！"))
+                .WithContent(T("验证失败：{0}\n请重试！", errInfo));
             dialogBuilder1.Completion = new TaskCompletionSource<bool>();
-            dialogBuilder1.WithActionButton("重试", dialog =>
+            dialogBuilder1.WithActionButton(T("重试"), dialog =>
             {
                 dialogBuilder1.Completion.TrySetResult(true);
             }, true);
 
-            dialogBuilder1.WithActionButton("取消", dialog =>
+            dialogBuilder1.WithActionButton(T("取消"), dialog =>
             {
                 dialogBuilder1.Completion.TrySetResult(false);
             }, true);

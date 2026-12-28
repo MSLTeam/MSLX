@@ -167,7 +167,7 @@ const getTarget = (path: string) => nodeNavigationUrl(path);
     <t-submenu
       v-if="isHorizontal && overflowList.length > 0"
       name="more-menu"
-      title="更多"
+      :title="$t('更多')"
       class="modern-submenu"
     >
       <template #icon>

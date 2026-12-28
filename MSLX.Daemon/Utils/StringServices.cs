@@ -15,7 +15,7 @@ public class StringServices
     {
         if (length < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(length), "长度不能为负数");
+            throw new ArgumentOutOfRangeException(nameof(length), T("长度不能为负数"));
         }
 
         const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -31,7 +31,7 @@ public class StringServices
     {
         if (start > end)
         {
-            throw new ArgumentOutOfRangeException(nameof(start), "起始值不能大于结束值");
+            throw new ArgumentOutOfRangeException(nameof(start), T("起始值不能大于结束值"));
         }
         return RandomNumberGenerator.GetInt32(start, end + 1);
     }

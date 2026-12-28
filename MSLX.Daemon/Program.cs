@@ -280,11 +280,11 @@ var mvcBuilder = builder.Services.AddControllers()
         {
             var firstErrorMessage = context.ModelState.Values
                 .SelectMany(v => v.Errors)
-                .FirstOrDefault()?.ErrorMessage ?? "请求参数验证失败";
+                .FirstOrDefault()?.ErrorMessage ?? T("请求参数验证失败");
             var response = new ApiResponse<object>
             {
                 Code = 400,
-                Message = firstErrorMessage
+                Message = MSLX.SDK.Localization.SdkMessages.T(firstErrorMessage)
             };
             return new BadRequestObjectResult(response);
         };
@@ -492,6 +492,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseRouting();
+app.UseMiddleware<RequestLanguageMiddleware>();
 
 // 自定义的中间件
 app.UseMiddleware<BlockLoopbackMiddleware>(); 

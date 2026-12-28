@@ -1,9 +1,10 @@
 <suki:SukiWindow xmlns="https://github.com/avaloniaui"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:loc="using:MSLX.Desktop.Localization"
                  xmlns:suki="clr-namespace:SukiUI.Controls;assembly=SukiUI"
                  xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
                  x:Class="MSLX.Desktop.Views.NetSparkle.DownloadProgressWindow"
-                 Title="下载更新"
+                 Title="{loc:Translate '下载更新'}"
                  Width="520"
                  Height="340"
                  CanResize="False"
@@ -32,7 +33,7 @@
         </Border>
 
         <Button x:Name="ActionButton" Grid.Row="4" HorizontalAlignment="Right" Classes="Flat Primary" Click="ActionButton_Click" Padding="20,8" Margin="0,20,0,0">
-            <TextBlock x:Name="ActionButtonText" Text="取消下载" FontWeight="SemiBold"/>
+            <TextBlock x:Name="ActionButtonText" Text="{loc:Translate '取消下载'}" FontWeight="SemiBold"/>
         </Button>
     </Grid>
 </suki:SukiWindow>

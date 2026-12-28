@@ -3,12 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
+const i18n = require('./load-i18n.cjs')();
 
 function readSource(relative) {
   return fs.readFileSync(path.resolve(__dirname, '../src', relative), 'utf8');
 }
 
 function evaluate(source, mocks = {}, bindings = {}) {
+  mocks = { '@/i18n': i18n, ...mocks };
   const output = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText;
@@ -184,6 +186,7 @@ function fileUploader(api = {}) {
   const source = scriptStatements('pages/instance/files/components/FileUploader.vue',
     ['uploadSingleFile', 'calcConcurrency', 'backoffDelay']);
   const bindings = {
+    t: i18n.t,
     ...setupChunkedUpload(api),
     targetNodeId: 'local', props: {},
     initUpload: async () => ({ uploadId: 'test-upload' }),
@@ -245,7 +248,7 @@ test('MCDR cancel button is visible during the core upload step', () => {
   const button = template.match(/<t-button\s+v-if="[^"]+"[^>]*@click="cancelCurrentUpload"[^>]*>[\s\S]*?<\/t-button\s*>/)[0];
   const code = compileTemplate({ source: button, filename: 'cancel.vue', id: 'cancel-test' }).code;
   const render = evaluate(code, { vue: { ...require('vue'), resolveComponent: () => 'button' } }).render;
-  const context = { currentStep: 2, isUploading: true, cancelCurrentUpload: () => {} };
+  const context = { $t: i18n.t, currentStep: 2, isUploading: true, cancelCurrentUpload: () => {} };
   assert.notEqual(render(context, []).type, require('vue').Comment);
   assert.equal(render({ ...context, isUploading: false }, []).type, require('vue').Comment);
 });

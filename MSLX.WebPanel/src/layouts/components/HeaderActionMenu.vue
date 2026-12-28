@@ -15,6 +15,7 @@ export interface HeaderMenuItem {
 </script>
 
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 
 const props = defineProps<{ label: string; icon: HeaderActionIcon; items: HeaderMenuItem[] }>();
@@ -25,7 +26,7 @@ const trigger = ref<InstanceType<typeof import('tdesign-vue-next').Button>>();
 const menu = ref<HTMLElement>();
 const group = computed(() => props.items.find(item => item.key === groupKey.value && item.items?.length));
 const rows = computed(() => group.value ? [
-  { key: '', label: '返回上一级', icon: 'chevron-left' }, ...group.value.items!,
+  { key: '', label: t('返回上一级'), icon: 'chevron-left' }, ...group.value.items!,
 ] : props.items);
 
 function triggerElement(): HTMLElement | null {

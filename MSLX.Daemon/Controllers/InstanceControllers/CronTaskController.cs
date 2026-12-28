@@ -52,7 +52,7 @@ public class CronTaskController : ControllerBase
             return Ok(new ApiResponse<List<ScheduleTask>>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = tasks
             });
         }
@@ -77,7 +77,7 @@ public class CronTaskController : ControllerBase
             return Ok(new ApiResponse<List<ScheduleTask>>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = tasks
             });
         }
@@ -107,7 +107,7 @@ public class CronTaskController : ControllerBase
             var currentUser = IConfigBase.UserList.GetUserById(userId);
             if (currentUser?.Role != "admin")
             {
-                return BadRequest(new ApiResponse<object> { Code = 403, Message = "仅管理员可创建 shell 类型的计划任务" });
+                return BadRequest(new ApiResponse<object> { Code = 403, Message = T("仅管理员可创建 shell 类型的计划任务") });
             }
         }
         
@@ -129,13 +129,13 @@ public class CronTaskController : ControllerBase
             bool success = IConfigBase.TaskList.CreateTask(newTask);
             if (!success)
             {
-                throw new Exception("创建任务失败，可能是 ID 冲突");
+                throw new Exception(T("创建任务失败，可能是 ID 冲突"));
             }
 
             return Ok(new ApiResponse<string>
             {
                 Code = 200,
-                Message = "任务创建成功",
+                Message = T("任务创建成功"),
                 Data = newTask.ID
             });
         }
@@ -165,7 +165,7 @@ public class CronTaskController : ControllerBase
             var currentUser = IConfigBase.UserList.GetUserById(userId);
             if (currentUser?.Role != "admin")
             {
-                return BadRequest(new ApiResponse<object> { Code = 403, Message = "仅管理员可更新为 shell 类型的计划任务" });
+                return BadRequest(new ApiResponse<object> { Code = 403, Message = T("仅管理员可更新为 shell 类型的计划任务") });
             }
         }
         
@@ -175,7 +175,7 @@ public class CronTaskController : ControllerBase
             var existingTask = IConfigBase.TaskList.GetTask(request.ID);
             if (existingTask == null)
             {
-                throw new Exception("未找到指定的任务");
+                throw new Exception(T("未找到指定的任务"));
             }
 
 
@@ -192,13 +192,13 @@ public class CronTaskController : ControllerBase
             bool success = IConfigBase.TaskList.UpdateTask(existingTask);
             if (!success)
             {
-                throw new Exception("更新任务失败");
+                throw new Exception(T("更新任务失败"));
             }
 
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "任务更新成功"
+                Message = T("任务更新成功")
             });
         }
         catch (Exception e)
@@ -220,7 +220,7 @@ public class CronTaskController : ControllerBase
         var existingTask = IConfigBase.TaskList.GetTask(id);
         if (existingTask == null)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "删除失败，未找到指定 ID 的任务" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("删除失败，未找到指定 ID 的任务") });
         }
 
         // 鉴权
@@ -234,13 +234,13 @@ public class CronTaskController : ControllerBase
             bool success = IConfigBase.TaskList.DeleteTask(id);
             if (!success)
             {
-                throw new Exception("删除过程中发生错误");
+                throw new Exception(T("删除过程中发生错误"));
             }
 
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "任务已删除"
+                Message = T("任务已删除")
             });
         }
         catch (Exception e)

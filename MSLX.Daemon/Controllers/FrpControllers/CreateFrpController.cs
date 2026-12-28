@@ -28,7 +28,7 @@ public class CreateFrpController : ControllerBase
         var response = new ApiResponse<JObject>
         {
             Code = suc ? 200 : 500,
-            Message = suc ? $"隧道 {request.name} 成功添加！" : "隧道创建失败！", 
+            Message = suc ? T("隧道 {0} 成功添加！", request.name) : T("隧道创建失败！"),
         };
 
         return Ok(response);
@@ -41,7 +41,7 @@ public class CreateFrpController : ControllerBase
         var response = new ApiResponse<object>
         {
             Code = suc ? 200 : 400,
-            Message = suc ? "隧道更新成功！" : "更新失败或隧道不存在！",
+            Message = suc ? T("隧道更新成功！") : T("更新失败或隧道不存在！"),
         };
         return suc ? Ok(response) : BadRequest(response);
     }
@@ -55,7 +55,7 @@ public class CreateFrpController : ControllerBase
             return BadRequest(new ApiResponse<JObject>
             {
                 Code = 400,
-                Message = "请先停止该隧道！"
+                Message = T("请先停止该隧道！")
             });
         }
 
@@ -86,7 +86,7 @@ public class CreateFrpController : ControllerBase
         var response = new ApiResponse<JObject>
         {
             Code = suc ? 200 : 400,
-            Message = suc ? $"隧道 {request.id} 删除成功！" : "删除失败！",
+            Message = suc ? T("隧道 {0} 删除成功！", request.id) : T("删除失败！"),
         };
         return suc ? Ok(response) : BadRequest(response);
     }

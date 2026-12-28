@@ -53,12 +53,12 @@ namespace MSLX.Daemon.Middleware
 
             if (!isLocalIp && _cache.TryGetValue(banKey, out _))
             {
-                await HandleErrorAsync(context, 403, $"您的 IP 已被暂时封禁，请于 {BanDuration.TotalMinutes} 分钟后再试。");
+                await HandleErrorAsync(context, 403, T("您的 IP 已被暂时封禁，请于 {0} 分钟后再试。", BanDuration.TotalMinutes));
                 return;
             }
 
             bool isAuthenticated = false;
-            string authErrorMessage = "未授权";
+            string authErrorMessage = T("未授权");
 
             // Token 验证
             if (!context.Request.Headers.TryGetValue(TokenHeaderName, out var extractedToken))
@@ -110,13 +110,13 @@ namespace MSLX.Daemon.Middleware
                         }
                         else
                         {
-                            authErrorMessage = "用户不存在或已被删除";
+                            authErrorMessage = T("用户不存在或已被删除");
                         }
                     }
                 }
                 else
                 {
-                    authErrorMessage = "无效的用户令牌";
+                    authErrorMessage = T("无效的用户令牌");
                 }
             }
 
@@ -160,13 +160,13 @@ namespace MSLX.Daemon.Middleware
                         }
                         else
                         {
-                            authErrorMessage = "无效的 API 密钥";
+                            authErrorMessage = T("无效的 API 密钥");
                         }
                     }
                 }
                 else if (string.IsNullOrEmpty(token))
                 {
-                    authErrorMessage = "未提供认证凭证";
+                    authErrorMessage = T("未提供认证凭证");
                 }
             }
 
@@ -186,7 +186,7 @@ namespace MSLX.Daemon.Middleware
                 {
                     var status = ex is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden }
                         ? 401 : 503;
-                    await HandleErrorAsync(context, status, status == 503 ? "主节点暂时不可用，请稍后重试" : "节点授权已失效，请重新登录或检查节点权限");
+                    await HandleErrorAsync(context, status, status == 503 ? T("主节点暂时不可用，请稍后重试") : T("节点授权已失效，请重新登录或检查节点权限"));
                     return;
                 }
             }
@@ -200,7 +200,7 @@ namespace MSLX.Daemon.Middleware
                     bool isAllowedMethod = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
                     if (!isAllowedMethod)
                     {
-                        await HandleErrorAsync(context, 403, "令牌权限不足：降权凭据仅支持读取操作（GET/HEAD）。");
+                        await HandleErrorAsync(context, 403, T("令牌权限不足：降权凭据仅支持读取操作（GET/HEAD）。"));
                         return;
                     }
 
@@ -211,7 +211,7 @@ namespace MSLX.Daemon.Middleware
                     {
                         if (!allowedScopeAttr.AllowedScopes.Contains(scope, StringComparer.OrdinalIgnoreCase))
                         {
-                            await HandleErrorAsync(context, 403, $"令牌权限不足：当前接口仅允许 [{string.Join(", ", allowedScopeAttr.AllowedScopes)}] 凭据访问。");
+                            await HandleErrorAsync(context, 403, T("令牌权限不足：当前接口仅允许 [{0}] 凭据访问。", string.Join(", ", allowedScopeAttr.AllowedScopes)));
                             return;
                         }
                     }
@@ -226,7 +226,7 @@ namespace MSLX.Daemon.Middleware
 
                             if (!isDownloadPath)
                             {
-                                await HandleErrorAsync(context, 403, "令牌权限不足：下载凭据仅允许用于文件下载（GET/HEAD）。");
+                                await HandleErrorAsync(context, 403, T("令牌权限不足：下载凭据仅允许用于文件下载（GET/HEAD）。"));
                                 return;
                             }
                         }
@@ -237,13 +237,13 @@ namespace MSLX.Daemon.Middleware
 
                             if (!isMediaPath)
                             {
-                                await HandleErrorAsync(context, 403, "令牌权限不足：媒体凭据仅允许用于媒体资源访问（GET/HEAD）。");
+                                await HandleErrorAsync(context, 403, T("令牌权限不足：媒体凭据仅允许用于媒体资源访问（GET/HEAD）。"));
                                 return;
                             }
                         }
                         else
                         {
-                            await HandleErrorAsync(context, 403, "未知或不受支持的凭据权限范围。");
+                            await HandleErrorAsync(context, 403, T("未知或不受支持的凭据权限范围。"));
                             return;
                         }
                     }
@@ -260,7 +260,7 @@ namespace MSLX.Daemon.Middleware
                     {
                         if (!allowedSettings && !path.StartsWithSegments("/api/user/logout"))
                         {
-                            await HandleErrorAsync(context, 403, "当前为子节点模式，禁止直接修改全局配置和用户数据。");
+                            await HandleErrorAsync(context, 403, T("当前为子节点模式，禁止直接修改全局配置和用户数据。"));
                             return;
                         }
                     }
@@ -280,7 +280,7 @@ namespace MSLX.Daemon.Middleware
                 if (JwtUtils.IsTokenExpiredButTrusted(token))
                 {
                     isExpiredSafe = true;
-                    authErrorMessage = "登录已过期，请重新登录~";
+                    authErrorMessage = T("登录已过期，请重新登录~");
                 }
             }
 

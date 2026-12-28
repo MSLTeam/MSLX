@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, t } from '@/i18n';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
@@ -170,10 +171,10 @@ const hasPermissionSupport = computed(() => {
 const columns = computed(() => {
   // 基础列配置
   const selectionCol = { colKey: 'row-select', type: 'multiple', width: isMobile.value ? 34 : 40 };
-  const nameCol = { colKey: 'name', title: '文件名', ellipsis: true, width: 'auto' };
+  const nameCol = { colKey: 'name', title: t('文件名'), ellipsis: true, width: 'auto' };
   const operationCol = {
     colKey: 'operation',
-    title: '操作',
+    title: t('操作'),
     className: 'whitespace-nowrap',
     width: isMobile.value ? 50 : 80,
     align: 'center',
@@ -189,9 +190,9 @@ const columns = computed(() => {
   return [
     selectionCol,
     nameCol,
-    { colKey: 'size', title: '大小', width: 100, align: 'right' },
-    ...(hasPermissionSupport.value ? [{ colKey: 'permission', title: '权限', width: 80, align: 'center' }] : []),
-    { colKey: 'lastModified', title: '修改时间', width: 180, align: 'center' },
+    { colKey: 'size', title: t('大小'), width: 100, align: 'right' },
+    ...(hasPermissionSupport.value ? [{ colKey: 'permission', title: t('权限'), width: 80, align: 'center' }] : []),
+    { colKey: 'lastModified', title: t('修改时间'), width: 180, align: 'center' },
     operationCol,
   ];
 });
@@ -217,7 +218,7 @@ const formatSize = (size: number) => {
 
 const formatTime = (timeStr: string) => {
   if (!timeStr) return '-';
-  return new Date(timeStr).toLocaleString();
+  return new Date(timeStr).toLocaleString(locale);
 };
 
 const fetchData = async (targetPath = currentPath.value) => {
@@ -270,17 +271,17 @@ const openPreview = async (fileName: string) => {
     previewUrl.value = '';
   }
   const fullPath = currentPath.value ? `${currentPath.value}/${fileName}` : fileName;
-  const msg = MessagePlugin.loading('正在加载图片...');
+  const msg = MessagePlugin.loading(t('正在加载图片...'));
   try {
     const blobData = await downloadFileStream(instanceId.value, fullPath);
-    if (!(blobData instanceof Blob)) throw new Error('无效数据');
+    if (!(blobData instanceof Blob)) throw new Error(t('无效数据'));
     previewUrl.value = window.URL.createObjectURL(blobData);
     previewFileName.value = fileName;
     showImagePreview.value = true;
     MessagePlugin.close(msg);
   } catch {
     MessagePlugin.close(msg);
-    MessagePlugin.error('加载失败');
+    MessagePlugin.error(t('加载失败'));
   }
 };
 
@@ -288,12 +289,12 @@ const openVideoPreview = async (fileName: string) => {
   try {
     const fullPath = currentPath.value ? `${currentPath.value}/${fileName}` : fileName;
     const dlToken = await getDownloadToken();
-    if (!dlToken) throw new Error('下载凭据获取失败，请重试');
+    if (!dlToken) throw new Error(t('下载凭据获取失败，请重试'));
     videoPreviewUrl.value = getVideoStreamUrl(instanceId.value, fullPath, dlToken);
     previewFileName.value = fileName;
     showVideoPreview.value = true;
   } catch (error) {
-    MessagePlugin.error(error instanceof Error ? error.message : '视频预览加载失败，请重试');
+    MessagePlugin.error(error instanceof Error ? error.message : t('视频预览加载失败，请重试'));
   }
 };
 
@@ -313,7 +314,7 @@ const openEditor = async (fileName: string, isNewFile = false) => {
     return;
   }
   const fullPath = currentPath.value ? `${currentPath.value}/${fileName}` : fileName;
-  const msg = MessagePlugin.loading('正在读取文件...');
+  const msg = MessagePlugin.loading(t('正在读取文件...'));
   try {
     const content = await getFileContent(instanceId.value, fullPath);
     editorFileName.value = fileName;
@@ -322,7 +323,7 @@ const openEditor = async (fileName: string, isNewFile = false) => {
     MessagePlugin.close(msg);
   } catch (err: any) {
     MessagePlugin.close(msg);
-    MessagePlugin.error('读取失败: ' + err.message);
+    MessagePlugin.error(t('读取失败: {0}', [err.message]));
   }
 };
 
@@ -332,7 +333,7 @@ const handleOpenCreateDialog = () => {
 };
 const handleConfirmCreate = () => {
   if (!newFileName.value.trim()) {
-    MessagePlugin.warning('请输入文件名');
+    MessagePlugin.warning(t('请输入文件名'));
     return;
   }
   showCreateDialog.value = false;
@@ -344,11 +345,11 @@ const handleSaveFile = async (newContent: string, closeDialog: boolean = true) =
     const fullPath = currentPath.value ? `${currentPath.value}/${editorFileName.value}` : editorFileName.value;
     await saveFileContent(instanceId.value, fullPath, newContent);
     editorSaveSuccess.value += 1;
-    MessagePlugin.success('保存成功');
+    MessagePlugin.success(t('保存成功'));
     if (closeDialog) showEditor.value = false;
     handleRefresh();
   } catch {
-    MessagePlugin.error('保存失败');
+    MessagePlugin.error(t('保存失败'));
   } finally {
     isSaving.value = false;
   }
@@ -361,16 +362,16 @@ const handleOpenCreateFolder = () => {
 
 const handleConfirmCreateFolder = async () => {
   if (!newFolderName.value.trim()) {
-    MessagePlugin.warning('请输入文件夹名称');
+    MessagePlugin.warning(t('请输入文件夹名称'));
     return;
   }
   try {
     await createDirectory(instanceId.value, currentPath.value, newFolderName.value);
-    MessagePlugin.success('文件夹创建成功');
+    MessagePlugin.success(t('文件夹创建成功'));
     showCreateFolderDialog.value = false;
     handleRefresh();
   } catch (error: any) {
-    MessagePlugin.error(`创建失败: ${error.message || '未知错误'}`);
+    MessagePlugin.error(t('创建失败: {0}', [error.message || t('未知错误')]));
   }
 };
 
@@ -387,11 +388,11 @@ const handleConfirmRename = async () => {
   const newPath = currentPath.value ? `${currentPath.value}/${renameNewName.value}` : renameNewName.value;
   try {
     await renameFile(instanceId.value, renameTargetObj.value.fullPath, newPath);
-    MessagePlugin.success('重命名成功');
+    MessagePlugin.success(t('重命名成功'));
     showRenameDialog.value = false;
     handleRefresh();
   } catch {
-    MessagePlugin.error('重命名失败');
+    MessagePlugin.error(t('重命名失败'));
   }
 };
 
@@ -405,22 +406,22 @@ const handleDelete = (row?: any) => {
   if (targets.length === 0) return;
 
   const confirmDialog = confirmNodeAction({
-    header: '确认删除',
-    body: `确定要永久删除这 ${targets.length} 项吗？`,
+    header: t('确认删除'),
+    body: t('确定要永久删除这 {0} 项吗？', [targets.length]),
     theme: 'danger',
     onConfirm: async () => {
       confirmDialog.hide();
 
-      const loadingMsg = MessagePlugin.loading('正在删除中...');
+      const loadingMsg = MessagePlugin.loading(t('正在删除中...'));
 
       try {
         const fullPaths = targets.map((name) => (currentPath.value ? `${currentPath.value}/${name}` : name));
         await deleteFiles(instanceId.value, fullPaths);
-        MessagePlugin.success('删除成功');
+        MessagePlugin.success(t('删除成功'));
         selectedRowKeys.value = [];
         handleRefresh();
       } catch {
-        MessagePlugin.error('删除失败');
+        MessagePlugin.error(t('删除失败'));
       } finally {
         MessagePlugin.close(loadingMsg);
       }
@@ -455,9 +456,9 @@ const navigateTo = (path: string) => {
 };
 const prepareMediaToken = async () => {
   try {
-    if (!await getMediaToken()) throw new Error('媒体凭据获取失败');
+    if (!await getMediaToken()) throw new Error(t('媒体凭据获取失败'));
   } catch {
-    MessagePlugin.warning('媒体凭据获取失败，缩略图暂不可用，请点击刷新重试');
+    MessagePlugin.warning(t('媒体凭据获取失败，缩略图暂不可用，请点击刷新重试'));
   }
 };
 const handleRefresh = () => Promise.all([fetchData(), prepareMediaToken()]);
@@ -476,7 +477,7 @@ const handleDownload = async (row?: any) => {
 
   for (const name of targets) {
     if (fileList.value.find((f) => f.name === name)?.type === 'folder') {
-      MessagePlugin.warning(`暂不支持下载文件夹: ${name} 请压缩后再下载！`);
+      MessagePlugin.warning(t('暂不支持下载文件夹: {0} 请压缩后再下载！', [name]));
       continue;
     }
 
@@ -498,7 +499,7 @@ const handleDownload = async (row?: any) => {
       document.body.removeChild(link);
     } catch (e) {
       console.error(e);
-      MessagePlugin.error(`创建下载链接失败: ${name}`);
+      MessagePlugin.error(t('创建下载链接失败: {0}', [name]));
     }
   }
 
@@ -623,16 +624,16 @@ const handleFileDrop = async (event: DragEvent) => {
       emptyDirectoryCount += await traverseDroppedEntry(entry, queue);
     }
   } catch {
-    MessagePlugin.error('读取拖入文件失败');
+    MessagePlugin.error(t('读取拖入文件失败'));
     return;
   }
 
   if (queue.length === 0) {
-    MessagePlugin.warning('未发现可上传文件，空文件夹暂不支持上传');
+    MessagePlugin.warning(t('未发现可上传文件，空文件夹暂不支持上传'));
     return;
   }
   if (emptyDirectoryCount > 0) {
-    MessagePlugin.warning(`检测到 ${emptyDirectoryCount} 个空文件夹，当前上传不支持创建空目录`);
+    MessagePlugin.warning(t('检测到 {0} 个空文件夹，当前上传不支持创建空目录', [emptyDirectoryCount]));
   }
 
   droppedUploadItems.value = queue;
@@ -662,7 +663,7 @@ const handleCopy = () => {
   clipboardSourcePath.value = currentPath.value;
 
   selectedRowKeys.value = [];
-  MessagePlugin.info(`已复制 ${paths.length} 项，请前往目标目录粘贴`);
+  MessagePlugin.info(t('已复制 {0} 项，请前往目标目录粘贴', [paths.length]));
 };
 
 // 处理剪切
@@ -676,21 +677,21 @@ const handleCut = () => {
   clipboardSourcePath.value = currentPath.value;
 
   selectedRowKeys.value = [];
-  MessagePlugin.info(`已剪切 ${paths.length} 项，请前往目标目录粘贴`);
+  MessagePlugin.info(t('已剪切 {0} 项，请前往目标目录粘贴', [paths.length]));
 };
 
 // 取消粘贴
 const handleCancelPaste = () => {
   clipboard.value = [];
   clipboardSourcePath.value = '';
-  MessagePlugin.info('已取消操作');
+  MessagePlugin.info(t('已取消操作'));
 };
 
 // 执行粘贴
 const handlePaste = async () => {
   if (clipboard.value.length === 0) return;
 
-  const loadingMsg = MessagePlugin.loading('正在粘贴中...');
+  const loadingMsg = MessagePlugin.loading(t('正在粘贴中...'));
   try {
     if (clipboardMode.value === 'copy') {
       await copyFiles(instanceId.value, clipboard.value, currentPath.value);
@@ -698,11 +699,11 @@ const handlePaste = async () => {
       await moveFiles(instanceId.value, clipboard.value, currentPath.value);
     }
 
-    MessagePlugin.success('粘贴成功');
+    MessagePlugin.success(t('粘贴成功'));
     clipboard.value = []; // 粘贴成功后清空剪贴板
     handleRefresh(); // 刷新当前列表
   } catch (error: any) {
-    MessagePlugin.error(`粘贴失败: ${error.message || '未知错误'}`);
+    MessagePlugin.error(t('粘贴失败: {0}', [error.message || t('未知错误')]));
   } finally {
     MessagePlugin.close(loadingMsg);
   }
@@ -714,9 +715,9 @@ const searchKey = ref('');
 const sortType = ref('name'); // 默认按名称排序
 
 const sortOptions = [
-  { label: '名称 (A-Z)', value: 'name' },
-  { label: '时间 (最新)', value: 'time' },
-  { label: '大小 (从大到小)', value: 'size' },
+  { label: t('名称 (A-Z)'), value: 'name' },
+  { label: t('时间 (最新)'), value: 'time' },
+  { label: t('大小 (从大到小)'), value: 'size' },
 ];
 
 // --- 计算属性 ---
@@ -772,7 +773,7 @@ watch(
       searchKey.value = '';
       await fetchData(targetPath);
     } catch (err: any) {
-      MessagePlugin.error('打开文件夹失败，请重试: ' + (err.message || ''));
+      MessagePlugin.error(t('打开文件夹失败，请重试: {0}', [err.message || '']));
       router.replace({
         query: { ...route.query, path: currentPath.value || undefined },
       });
@@ -803,11 +804,11 @@ onBeforeRouteLeave((to, _from, next) => {
   }
 
   const confirmDialog = confirmNodeAction({
-    header: '存在未保存的修改',
-    body: '离开文件管理将放弃编辑器中的未保存修改，是否继续？',
+    header: t('存在未保存的修改'),
+    body: t('离开文件管理将放弃编辑器中的未保存修改，是否继续？'),
     theme: 'default',
-    cancelBtn: '取消',
-    confirmBtn: '放弃修改',
+    cancelBtn: t('取消'),
+    confirmBtn: t('放弃修改'),
     onCancel: () => next(false),
     onConfirm: () => {
       confirmDialog.hide();
@@ -827,7 +828,7 @@ watch(instanceId, async () => {
   try {
     await fetchData();
   } catch {
-    MessagePlugin.error('加载实例根目录失败');
+    MessagePlugin.error(t('加载实例根目录失败'));
   }
 });
 onMounted(() => {
@@ -870,7 +871,7 @@ onUnmounted(() => {
               <t-dropdown trigger="click" :min-column-number="1" :max-height="300" class="flex items-center">
                 <span
                   class="flex items-center cursor-pointer transition-colors hover:text-[var(--color-primary)] text-zinc-500 dark:text-zinc-400 select-none"
-                  :title="`展开折叠路径（共 ${dynamicBreadcrumbs.foldedCrumbs.length} 项）`"
+                  :title="$t('展开折叠路径（共 {0} 项）', [dynamicBreadcrumbs.foldedCrumbs.length])"
                 >
                   <ellipsis-icon class="!block" />
                 </span>
@@ -908,7 +909,7 @@ onUnmounted(() => {
         <div class="flex flex-wrap items-center gap-2 min-w-0">
           <t-input
             v-model="searchKey"
-            placeholder="搜索文件..."
+            :placeholder="$t('搜索文件...')"
             class="!rounded-lg shadow-sm"
             :style="{ width: isMobile ? '120px' : '200px' }"
             clearable
@@ -921,7 +922,7 @@ onUnmounted(() => {
             :options="sortOptions"
             class="!rounded-lg shadow-sm"
             :style="{ width: isMobile ? '110px' : '140px' }"
-            placeholder="排序"
+            :placeholder="$t('排序')"
           >
             <template #prefixIcon><filter-icon class="text-zinc-400" /></template>
           </t-select>
@@ -948,24 +949,24 @@ onUnmounted(() => {
             @auxclick.middle.prevent="changeUrl(`/instance/console/${instanceId}`, true)"
           >
             <template #icon><rollback-icon /></template>
-            <span v-if="!isMobile">控制台</span>
+            <span v-if="!isMobile">{{ $t('控制台') }}</span>
           </t-button>
 
           <t-dropdown>
             <t-button variant="outline" size="medium" class="!rounded-lg !m-0">
               <template #icon><file-add-icon /></template>
-              <span v-if="!isMobile">新建</span>
+              <span v-if="!isMobile">{{ $t('新建') }}</span>
             </t-button>
             <template #dropdown>
               <t-dropdown-menu>
                 <t-dropdown-item value="file" @click="handleOpenCreateDialog">
-                  <file-icon class="mr-2" /> <span>新建文件</span>
+                  <file-icon class="mr-2" /> <span>{{ $t('新建文件') }}</span>
                 </t-dropdown-item>
                 <t-dropdown-item value="folder" @click="handleOpenCreateFolder">
-                  <folder-add-icon class="mr-2" /> <span>新建文件夹</span>
+                  <folder-add-icon class="mr-2" /> <span>{{ $t('新建文件夹') }}</span>
                 </t-dropdown-item>
                 <t-dropdown-item value="download" @click="showOfflineDownloader = true">
-                  <cloud-download-icon class="mr-2" /> <span>离线下载</span>
+                  <cloud-download-icon class="mr-2" /> <span>{{ $t('离线下载') }}</span>
                 </t-dropdown-item>
               </t-dropdown-menu>
             </template>
@@ -973,7 +974,7 @@ onUnmounted(() => {
 
           <t-button theme="primary" size="medium" class="!rounded-lg shadow-sm !m-0" @click="showBatchUploader = true">
             <template #icon><cloud-upload-icon /></template>
-            <span v-if="!isMobile">上传</span>
+            <span v-if="!isMobile">{{ $t('上传') }}</span>
           </t-button>
 
           <t-button variant="outline" size="medium" class="!rounded-lg shrink-0 !m-0" @click="handleRefresh">
@@ -1087,7 +1088,7 @@ onUnmounted(() => {
                       value="decompress"
                       @click="handleOpenDecompress(row)"
                     >
-                      <file-zip-icon class="mr-2" /> <span>解压</span>
+                      <file-zip-icon class="mr-2" /> <span>{{ $t('解压') }}</span>
                     </t-dropdown-item>
 
                     <t-dropdown-item
@@ -1098,19 +1099,19 @@ onUnmounted(() => {
                       <video-icon v-if="isVideo(row.name)" class="mr-2" />
                       <image-icon v-else-if="isImage(row.name)" class="mr-2" />
                       <edit-icon v-else class="mr-2" />
-                      <span>{{ isVideo(row.name) || isImage(row.name) ? '预览' : '编辑' }}</span>
+                      <span>{{ isVideo(row.name) || isImage(row.name) ? $t('预览') : $t('编辑') }}</span>
                     </t-dropdown-item>
 
                     <t-dropdown-item v-if="hasPermissionSupport" value="permission" @click="handleOpenPermission(row)">
-                      <lock-on-icon class="mr-2" /> <span>权限</span>
+                      <lock-on-icon class="mr-2" /> <span>{{ $t('权限') }}</span>
                     </t-dropdown-item>
 
                     <t-dropdown-item value="download" @click="handleDownload(row)">
-                      <download-icon class="mr-2" /> <span>下载</span>
+                      <download-icon class="mr-2" /> <span>{{ $t('下载') }}</span>
                     </t-dropdown-item>
 
                     <t-dropdown-item value="rename" @click="handleOpenRename(row)">
-                      <edit-icon class="mr-2" /> <span>重命名</span>
+                      <edit-icon class="mr-2" /> <span>{{ $t('重命名') }}</span>
                     </t-dropdown-item>
 
                     <t-dropdown-item
@@ -1118,7 +1119,7 @@ onUnmounted(() => {
                       class="danger-item !text-red-500 hover:!bg-red-50 dark:hover:!bg-red-500/10 transition-colors"
                       @click="handleDelete(row)"
                     >
-                      <delete-icon class="mr-2" /> <span>删除</span>
+                      <delete-icon class="mr-2" /> <span>{{ $t('删除') }}</span>
                     </t-dropdown-item>
                   </t-dropdown-menu>
                 </template>
@@ -1129,7 +1130,7 @@ onUnmounted(() => {
           <template #empty>
             <div class="py-16 flex flex-col items-center justify-center text-[var(--td-text-color-secondary)]">
               <file-icon size="40px" class="opacity-60 mb-3" />
-              <span class="text-sm font-medium">暂无文件</span>
+              <span class="text-sm font-medium">{{ $t('暂无文件') }}</span>
             </div>
           </template>
         </t-table>
@@ -1138,7 +1139,7 @@ onUnmounted(() => {
           class="absolute inset-0 z-20 flex flex-col items-center justify-center border-2 border-dashed border-[var(--color-primary)] bg-[var(--color-primary)]/10 pointer-events-none"
         >
           <cloud-upload-icon size="48px" class="text-[var(--color-primary)]" />
-          <span class="mt-3 text-sm font-medium text-[var(--td-text-color-primary)]">释放以上传文件或文件夹</span>
+          <span class="mt-3 text-sm font-medium text-[var(--td-text-color-primary)]">{{ $t('释放以上传文件或文件夹') }}</span>
         </div>
       </div>
     </div>
@@ -1149,9 +1150,9 @@ onUnmounted(() => {
         class="design-card fixed bottom-6 md:bottom-10 left-1/2 -translate-x-1/2 w-11/12 md:w-max min-w-[280px] bg-[var(--td-bg-color-container)] border border-zinc-200/60 dark:border-zinc-700/60 shadow-[0_8px_30px_rgba(0,0,0,0.12)] rounded-full px-4 py-2.5 flex justify-between items-center z-[500] gap-4"
       >
         <div class="text-sm font-medium text-zinc-700 dark:text-zinc-300 shrink-0">
-          <template v-if="!isMobile">已选 </template>
+          <template v-if="!isMobile">{{ $t('已选') }} </template>
           <span class="text-[var(--color-primary)] font-bold text-base mx-1">{{ selectedRowKeys.length }}</span>
-          <template v-if="!isMobile">项</template>
+          <template v-if="!isMobile">{{ $t('项') }}</template>
         </div>
 
         <div class="flex items-center gap-1 md:gap-1.5 overflow-x-auto hide-scrollbar">
@@ -1162,7 +1163,7 @@ onUnmounted(() => {
             class="!rounded-full hover:!bg-[var(--color-primary)]/10"
             @click="handleCopy()"
           >
-            <template #icon><file-copy-icon /></template><span v-if="!isMobile">复制</span>
+            <template #icon><file-copy-icon /></template><span v-if="!isMobile">{{ $t('复制') }}</span>
           </t-button>
 
           <t-button
@@ -1172,7 +1173,7 @@ onUnmounted(() => {
             class="!rounded-full hover:!bg-[var(--color-primary)]/10"
             @click="handleCut()"
           >
-            <template #icon><swap-icon /></template><span v-if="!isMobile">剪切</span>
+            <template #icon><swap-icon /></template><span v-if="!isMobile">{{ $t('剪切') }}</span>
           </t-button>
 
           <t-button
@@ -1182,7 +1183,7 @@ onUnmounted(() => {
             class="!rounded-full hover:!bg-[var(--color-primary)]/10"
             @click="handleCompress()"
           >
-            <template #icon><file-zip-icon /></template><span v-if="!isMobile">压缩</span>
+            <template #icon><file-zip-icon /></template><span v-if="!isMobile">{{ $t('压缩') }}</span>
           </t-button>
 
           <t-button
@@ -1192,7 +1193,7 @@ onUnmounted(() => {
             class="!rounded-full hover:!bg-[var(--color-primary)]/10"
             @click="handleDownload()"
           >
-            <template #icon><download-icon /></template><span v-if="!isMobile">下载</span>
+            <template #icon><download-icon /></template><span v-if="!isMobile">{{ $t('下载') }}</span>
           </t-button>
 
           <t-button
@@ -1203,7 +1204,7 @@ onUnmounted(() => {
             class="!rounded-full hover:!bg-[var(--color-primary)]/10"
             @click="handleOpenPermission()"
           >
-            <template #icon><lock-on-icon /></template><span v-if="!isMobile">权限</span>
+            <template #icon><lock-on-icon /></template><span v-if="!isMobile">{{ $t('权限') }}</span>
           </t-button>
 
           <t-button
@@ -1213,7 +1214,7 @@ onUnmounted(() => {
             class="!rounded-full hover:!bg-red-500/10"
             @click="handleDelete()"
           >
-            <template #icon><delete-icon /></template><span v-if="!isMobile">删除</span>
+            <template #icon><delete-icon /></template><span v-if="!isMobile">{{ $t('删除') }}</span>
           </t-button>
 
           <div class="w-[1px] h-4 bg-zinc-200 dark:bg-zinc-700 mx-1 shrink-0"></div>
@@ -1222,7 +1223,7 @@ onUnmounted(() => {
             variant="text"
             class="!rounded-full !text-zinc-500 hover:!bg-zinc-200 dark:hover:!bg-zinc-700 shrink-0"
             @click="selectedRowKeys = []"
-            >取消</t-button
+            >{{ $t('取消') }}</t-button
           >
         </div>
       </div>
@@ -1232,15 +1233,15 @@ onUnmounted(() => {
         class="design-card fixed bottom-6 md:bottom-10 left-1/2 -translate-x-1/2 w-11/12 md:w-max min-w-[280px] bg-[var(--td-bg-color-container)] border-2 border-[var(--color-primary)] shadow-[0_8px_30px_rgba(0,0,0,0.12)] shadow-[var(--color-primary)]/20 rounded-full px-5 py-3 flex justify-between items-center z-[501] gap-4"
       >
         <div class="text-sm font-medium text-zinc-700 dark:text-zinc-300 shrink-0">
-          <span v-if="clipboardMode === 'copy'">准备复制</span>
-          <span v-else>准备移动</span>
-          <span class="text-[var(--color-primary)] font-bold text-base mx-1">{{ clipboard.length }}</span> 项
+          <span v-if="clipboardMode === 'copy'">{{ $t('准备复制') }}</span>
+          <span v-else>{{ $t('准备移动') }}</span>
+          <span class="text-[var(--color-primary)] font-bold text-base mx-1">{{ clipboard.length }}</span> {{ $t('项') }}
         </div>
 
         <div class="flex items-center gap-2">
           <t-button theme="primary" :disabled="isPasteDisabled" class="!rounded-full shadow-sm" @click="handlePaste">
             <template #icon><file-paste-icon /></template>
-            粘贴在此处
+            {{ $t('粘贴在此处') }}
           </t-button>
 
           <t-button
@@ -1250,7 +1251,7 @@ onUnmounted(() => {
             @click="handleCancelPaste"
           >
             <template #icon><close-icon /></template>
-            取消
+            {{ $t('取消') }}
           </t-button>
         </div>
       </div>
@@ -1265,11 +1266,11 @@ onUnmounted(() => {
       @dirty-change="editorDirty = $event"
       @save="handleSaveFile"
     />
-    <t-dialog v-model:visible="showCreateDialog" header="新建文件" :on-confirm="handleConfirmCreate">
-      <t-input v-model="newFileName" placeholder="输入文件名" :autofocus="true" @enter="handleConfirmCreate" />
+    <t-dialog v-model:visible="showCreateDialog" :header="$t('新建文件')" :on-confirm="handleConfirmCreate">
+      <t-input v-model="newFileName" :placeholder="$t('输入文件名')" :autofocus="true" @enter="handleConfirmCreate" />
     </t-dialog>
-    <t-dialog v-model:visible="showRenameDialog" header="重命名" :on-confirm="handleConfirmRename">
-      <t-input v-model="renameNewName" placeholder="输入新名称" :autofocus="true" @enter="handleConfirmRename" />
+    <t-dialog v-model:visible="showRenameDialog" :header="$t('重命名')" :on-confirm="handleConfirmRename">
+      <t-input v-model="renameNewName" :placeholder="$t('输入新名称')" :autofocus="true" @enter="handleConfirmRename" />
     </t-dialog>
     <file-uploader
       :visible="showBatchUploader"
@@ -1309,10 +1310,10 @@ onUnmounted(() => {
       :targets="permissionTargets"
       @success="handlePermissionSuccess"
     />
-    <t-dialog v-model:visible="showCreateFolderDialog" header="新建文件夹" :on-confirm="handleConfirmCreateFolder">
+    <t-dialog v-model:visible="showCreateFolderDialog" :header="$t('新建文件夹')" :on-confirm="handleConfirmCreateFolder">
       <t-input
         v-model="newFolderName"
-        placeholder="输入文件夹名称"
+        :placeholder="$t('输入文件夹名称')"
         :autofocus="true"
         @enter="handleConfirmCreateFolder"
       />

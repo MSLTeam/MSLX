@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 			 xmlns:markdown="clr-namespace:Markdown.Avalonia;assembly=Markdown.Avalonia"
@@ -18,7 +19,7 @@
 											   Grid.Row="1"
 											   Classes="MSLXMarkdownStyle"
 											   MarkdownStyleName="None"
-											   Markdown="# 🎉 欢迎使用 MSLX 开服器软件!" >
+											   Markdown="{loc:Translate '# 🎉 欢迎使用 MSLX 开服器软件!'}" >
 					<markdown:MarkdownScrollViewer.Styles>
 						<Style Selector="ctxt|CTextBlock.Heading1">
 							<Setter Property="Foreground" Value="{DynamicResource SukiText}"/>

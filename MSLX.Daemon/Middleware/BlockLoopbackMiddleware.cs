@@ -32,7 +32,7 @@ public class BlockLoopbackMiddleware
             var response = new
             {
                 code = 403,
-                message = "Access from localhost is forbidden. (禁止本机回环访问)"
+                message = T("Access from localhost is forbidden. (禁止本机回环访问)")
             };
 
             await context.Response.WriteAsJsonAsync(response);

@@ -23,7 +23,7 @@ public class CustomAuthorizationResultHandler : IAuthorizationMiddlewareResultHa
             var response = new ApiResponse<object>
             {
                 Code = 403,
-                Message = "权限不足：您无权进行此操作",
+                Message = T("权限不足：您无权进行此操作"),
                 Data = null
             };
 
@@ -40,7 +40,7 @@ public class CustomAuthorizationResultHandler : IAuthorizationMiddlewareResultHa
             var response = new ApiResponse<object>
             {
                 Code = 401,
-                Message = "未授权：请先登录",
+                Message = T("未授权：请先登录"),
                 Data = null
             };
 

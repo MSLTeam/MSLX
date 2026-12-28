@@ -71,6 +71,8 @@ export interface InstanceInfoModel {
   };
 }
 
+export type ConsoleSlashMode = 'auto' | 'preserve' | 'strip';
+
 export interface UpdateInstanceModel {
   id: number;
   name: string;
@@ -107,6 +109,7 @@ export interface UpdateInstanceModel {
   expireTime?: string;
   bindFrpId?: string;
   rconMode?: string;
+  consoleSlashMode?: ConsoleSlashMode;
 
   // ====== Docker 配置字段 ======
   dockerImage: string;
@@ -170,6 +173,7 @@ export interface InstanceSettingsModel {
   expireTime?: string;
   bindFrpId?: string;
   rconMode?: string;
+  consoleSlashMode?: ConsoleSlashMode;
   // ====== Docker 配置字段 ======
   dockerImage: string;
   dockerWorkingDir: string;

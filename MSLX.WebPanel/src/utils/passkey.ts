@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 export function passkeySupported(baseUrl = window.location.origin) {
   try {
     return (
@@ -62,7 +63,7 @@ export async function createPasskey(options: any, signal: AbortSignal) {
         excludeCredentials: options.excludeCredentials?.map((c: any) => ({ ...c, id: decode(c.id) })),
       };
   const credential = await navigator.credentials.create({ publicKey, signal });
-  if (!credential) throw new Error('未创建通行密钥');
+  if (!credential) throw new Error(t('未创建通行密钥'));
   return credentialJSON(credential as PublicKeyCredential);
 }
 
@@ -76,7 +77,7 @@ export async function getPasskey(options: any, signal: AbortSignal) {
         allowCredentials: options.allowCredentials?.map((c: any) => ({ ...c, id: decode(c.id) })),
       };
   const credential = await navigator.credentials.get({ publicKey, signal });
-  if (!credential) throw new Error('未选择通行密钥');
+  if (!credential) throw new Error(t('未选择通行密钥'));
   return credentialJSON(credential as PublicKeyCredential);
 }
 

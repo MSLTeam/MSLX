@@ -31,7 +31,7 @@ public class HostFsController : ControllerBase
                 return NotFound(new ApiResponse<object> 
                 { 
                     Code = 404, 
-                    Message = "指定的目录不存在" 
+                    Message = T("指定的目录不存在")
                 });
             }
 
@@ -91,7 +91,7 @@ public class HostFsController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = new 
                 {
                     currentPath = targetPath,
@@ -105,7 +105,7 @@ public class HostFsController : ControllerBase
             return StatusCode(403, new ApiResponse<object>
             {
                 Code = 403,
-                Message = "系统权限不足，无法访问该目录"
+                Message = T("系统权限不足，无法访问该目录")
             });
         }
         catch (Exception ex)
@@ -113,7 +113,7 @@ public class HostFsController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"读取目录失败: {ex.Message}"
+                Message = T("读取目录失败: {0}", ex.Message)
             });
         }
     }
@@ -156,7 +156,7 @@ public class HostFsController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = drives
             });
         }
@@ -165,7 +165,7 @@ public class HostFsController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"获取挂载点列表失败: {ex.Message}"
+                Message = T("获取挂载点列表失败: {0}", ex.Message)
             });
         }
     }

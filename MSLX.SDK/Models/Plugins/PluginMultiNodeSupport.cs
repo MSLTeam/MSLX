@@ -13,7 +13,7 @@ public sealed class PluginMultiNodeSupportConverter : JsonConverter<PluginMultiN
             PluginMultiNodeSupport.NoTest => "no-test",
             PluginMultiNodeSupport.Supported => "true",
             PluginMultiNodeSupport.Unsupported => "false",
-            _ => throw new JsonSerializationException("插件多节点支持声明无效")
+            _ => throw new JsonSerializationException(T("插件多节点支持声明无效"))
         });
 
     public override PluginMultiNodeSupport ReadJson(JsonReader reader, Type objectType, PluginMultiNodeSupport existingValue, bool hasExistingValue, JsonSerializer serializer) =>
@@ -22,6 +22,6 @@ public sealed class PluginMultiNodeSupportConverter : JsonConverter<PluginMultiN
             "no-test" => PluginMultiNodeSupport.NoTest,
             "true" => PluginMultiNodeSupport.Supported,
             "false" => PluginMultiNodeSupport.Unsupported,
-            _ => throw new JsonSerializationException("插件多节点支持声明只能为 true、false 或 no-test 字符串")
-        } : throw new JsonSerializationException("插件多节点支持声明必须为字符串枚举");
+            _ => throw new JsonSerializationException(T("插件多节点支持声明只能为 true、false 或 no-test 字符串"))
+        } : throw new JsonSerializationException(T("插件多节点支持声明必须为字符串枚举"));
 }

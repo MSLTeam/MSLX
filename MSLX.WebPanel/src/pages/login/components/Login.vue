@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -44,14 +45,14 @@ const form = ref<FormInstanceFunctions>();
 // 动态校验规则
 const formRules = computed((): Record<string, FormRule[]> => {
   if (requiresTwoFactor.value)
-    return { twoFactorCode: [{ required: true, message: '请输入动态码或恢复码', type: 'error' }] };
+    return { twoFactorCode: [{ required: true, message: t('请输入动态码或恢复码'), type: 'error' }] };
   const rules: Record<string, FormRule[]> = {
-    username: [{ required: true, message: '请输入用户名', type: 'error' }],
-    password: [{ required: true, message: '请输入密码', type: 'error' }],
+    username: [{ required: true, message: t('请输入用户名'), type: 'error' }],
+    password: [{ required: true, message: t('请输入密码'), type: 'error' }],
   };
   // 只有非同源才校验 URL
   if (!isLocalBackend.value) {
-    rules.url = [{ required: true, message: '请输入服务器地址', type: 'error' }];
+    rules.url = [{ required: true, message: t('请输入服务器地址'), type: 'error' }];
   }
   return rules;
 });
@@ -106,7 +107,7 @@ const onSubmit = async ({ validateResult }) => {
       }
       finishLogin();
     } catch (e: any) {
-      MessagePlugin.error(e.message || '登录失败，请检查账号密码');
+      MessagePlugin.error(e.message || t('登录失败，请检查账号密码'));
     } finally {
       loading.value = false;
     }
@@ -119,7 +120,7 @@ const cancelTwoFactor = () => {
   formData.twoFactorCode = '';
 };
 const finishLogin = () => {
-  MessagePlugin.success('登录成功');
+  MessagePlugin.success(t('登录成功'));
 
   // 跳转逻辑
   const redirect = route.query.redirect as string;
@@ -127,8 +128,8 @@ const finishLogin = () => {
   router.push(redirectUrl);
 
   NotificationPlugin.success({
-    content: `欢迎回来！${userStore.userInfo.name}`,
-    title: 'MSLX 控制台',
+    content: t('欢迎回来！{0}', [userStore.userInfo.name]),
+    title: t('MSLX 控制台'),
     closeBtn: true,
   });
 
@@ -153,7 +154,7 @@ const handlePasskey = async () => {
     await userStore.completeLogin(result.token, '');
     finishLogin();
   } catch (error: any) {
-    if (!passkeyCancelled(error)) MessagePlugin.error(error.message || '通行密钥登录失败');
+    if (!passkeyCancelled(error)) MessagePlugin.error(error.message || t('通行密钥登录失败'));
   } finally {
     loading.value = false;
   }
@@ -187,10 +188,10 @@ const handleMSLLogin = async () => {
     if (res && res.url) {
       window.location.href = res.url;
     } else {
-      throw new Error(res.message || '获取授权地址失败');
+      throw new Error(res.message || t('获取授权地址失败'));
     }
   } catch (e: any) {
-    MessagePlugin.error(e.message || '无法连接到认证服务器');
+    MessagePlugin.error(e.message || t('无法连接到认证服务器'));
     loading.value = false;
   }
 };
@@ -214,12 +215,12 @@ onMounted(() => {
       @submit="onSubmit"
     >
       <div v-if="isChecking" class="loading-wrapper">
-        <t-loading text="正在连接服务..." size="small" />
+        <t-loading :text="$t('正在连接服务...')" size="small" />
       </div>
 
       <div v-else-if="!requiresTwoFactor" class="input-group">
         <t-form-item v-if="!isLocalBackend" name="url">
-          <t-input v-model="formData.url" size="large" placeholder="服务器地址 (如 localhost:1027)" class="glass-input">
+          <t-input v-model="formData.url" size="large" :placeholder="$t('服务器地址 (如 localhost:1027)')" class="glass-input">
             <template #prefix-icon><t-icon name="server" /></template>
           </t-input>
         </t-form-item>
@@ -232,7 +233,7 @@ onMounted(() => {
             :spellcheck="false"
             autocapitalize="none"
             size="large"
-            placeholder="请输入用户名"
+            :placeholder="$t('请输入用户名')"
             class="glass-input"
           >
             <template #prefix-icon><t-icon name="user" /></template>
@@ -245,7 +246,7 @@ onMounted(() => {
             name="password"
             size="large"
             :type="showPsw ? 'text' : 'password'"
-            placeholder="请输入密码"
+            :placeholder="$t('请输入密码')"
             class="glass-input"
             autocomplete="current-password"
           >
@@ -258,7 +259,7 @@ onMounted(() => {
       </div>
 
       <div v-else class="input-group">
-        <p>密码已验证，请输入验证器的动态码或一次性恢复码。</p>
+        <p>{{ $t('密码已验证，请输入验证器的动态码或一次性恢复码。') }}</p>
         <t-form-item name="twoFactorCode">
           <t-input
             v-model="formData.twoFactorCode"
@@ -271,54 +272,54 @@ onMounted(() => {
             autocomplete="one-time-code"
             :maxlength="64"
             size="large"
-            placeholder="动态码或恢复码"
+            :placeholder="$t('动态码或恢复码')"
           />
         </t-form-item>
       </div>
 
       <div v-if="!requiresTwoFactor" class="check-container">
-        <t-checkbox v-model="formData.checked">记住用户名</t-checkbox>
-        <t-link theme="primary" hover="color" @click="showForgetModal = true"> 忘记密码？ </t-link>
+        <t-checkbox v-model="formData.checked">{{ $t('记住用户名') }}</t-checkbox>
+        <t-link theme="primary" hover="color" @click="showForgetModal = true"> {{ $t('忘记密码？') }} </t-link>
       </div>
 
       <t-form-item class="btn-container">
         <div class="btn-wrapper">
           <t-button block size="large" type="submit" class="login-btn" :loading="loading">{{
-            requiresTwoFactor ? '验 证' : '登 录'
+            requiresTwoFactor ? $t('验 证') : $t('登 录')
           }}</t-button>
 
           <div v-if="requiresTwoFactor" class="alternative-login two-factor-return">
             <button type="button" class="msl-link-btn" :disabled="loading" @click="cancelTwoFactor">
-              <t-icon name="rollback" /><span>返回密码登录</span>
+              <t-icon name="rollback" /><span>{{ $t('返回密码登录') }}</span>
             </button>
           </div>
           <div v-else-if="canPasskey || allowOAuth" class="alternative-login">
             <button v-if="canPasskey" type="button" class="msl-link-btn" :disabled="loading" @click="handlePasskey">
-              <t-icon name="secured" /><span>使用通行密钥登录</span>
+              <t-icon name="secured" /><span>{{ $t('使用通行密钥登录') }}</span>
             </button>
             <button v-if="allowOAuth" type="button" class="msl-link-btn" :disabled="loading" @click="handleMSLLogin">
-              <t-icon name="user-transmit" /><span>使用 MSL 账户登录</span>
+              <t-icon name="user-transmit" /><span>{{ $t('使用 MSL 账户登录') }}</span>
             </button>
           </div>
         </div>
       </t-form-item>
     </t-form>
-    <t-dialog v-model:visible="showForgetModal" header="找回或重置密码" :footer="false" width="480px" attach="body">
+    <t-dialog v-model:visible="showForgetModal" :header="$t('找回或重置密码')" :footer="false" width="480px" attach="body">
       <div class="reset-guide">
         <div class="guide-item">
-          <div class="guide-title"><t-icon name="user-talk" /> 方式一：联系管理员</div>
-          <p class="guide-desc">如果系统中存在其他管理员账号，请联系对应人员协助您在后台重置密码。</p>
+          <div class="guide-title"><t-icon name="user-talk" /> {{ $t('方式一：联系管理员') }}</div>
+          <p class="guide-desc">{{ $t('如果系统中存在其他管理员账号，请联系对应人员协助您在后台重置密码。') }}</p>
         </div>
 
         <t-divider dashed style="margin: 16px 0" />
 
         <div class="guide-item">
-          <div class="guide-title"><t-icon name="refresh" /> 方式二：初始化默认账户</div>
-          <p class="guide-desc">若无法联系其他管理员，请先停止MSLX，然后在软件数据文件夹删除以下文件：</p>
+          <div class="guide-title"><t-icon name="refresh" /> {{ $t('方式二：初始化默认账户') }}</div>
+          <p class="guide-desc">{{ $t('若无法联系其他管理员，请先停止MSLX，然后在软件数据文件夹删除以下文件：') }}</p>
           <div class="code-block">DaemonData/Configs/UserList.json</div>
           <p>
             <t-alert style="margin-top: 10px"
-              >操作提示：删除该文件后，请<strong>重启MSLX</strong>。系统将自动重新创建包含默认账号密码信息的文件在软件数据目录。</t-alert
+              >{{ $t('操作提示：删除该文件后，请') }}<strong>{{ $t('重启MSLX') }}</strong>{{ $t('。系统将自动重新创建包含默认账号密码信息的文件在软件数据目录。') }}</t-alert
             >
           </p>
         </div>

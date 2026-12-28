@@ -18,6 +18,7 @@ function settingsForm(initial, target = 'local') {
   }).outputText;
   const exports = {};
   new Function('require', 'exports', code)(name => {
+    if (name === '@/i18n') return require('./load-i18n.cjs')();
     if (name === 'vue') return { ...vue, onMounted() {} };
     if (name === '@/utils/nodeTarget') return { getPageNodeId: () => target };
     if (name === '@/store') return { useUpdateStore: () => ({}) };

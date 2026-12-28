@@ -15,6 +15,7 @@ import '@/style/index.less';
 import './permission';
 import './config/markdown';
 import App from './App.vue';
+import { locale, t } from '@/i18n';
 import { request } from '@/utils/request';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { createPluginNodeContext, usePluginNodeContext } from '@/utils/pluginNodeContext';
@@ -33,6 +34,8 @@ Object.assign(TDesign.Drawer.props?.closeBtn ?? {}, { default: true });
 (window as any).useFileUpload = useFileUpload;
 
 const app = createApp(App);
+document.documentElement.lang = locale;
+app.config.globalProperties.$t = t;
 
 app.use(TDesign);
 app.use(store);

@@ -76,6 +76,10 @@ public class UpdateServerRequest : IValidatableObject
     [RegularExpression(@"^(off|mc|(6553[0-5]|655[0-2]\d|65[0-4]\d{2}|6[0-4]\d{3}|[1-5]\d{4}|[1-9]\d{0,3}):.+)$", ErrorMessage = "RconMode 必须为 'off'、'mc' 或 '合法的端口号:密码' 格式")]
     public string RconMode { get; set; } = "off";
 
+    [RegularExpression(@"^(auto|preserve|strip)$", ErrorMessage = "控制台命令前缀模式无效")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ConsoleSlashMode { get; set; }
+
     // ====== Docker 相关配置参数 ======
     public string DockerImage { get; set; } = "MSLX://DockerImage/Java/25";
 
@@ -149,7 +153,7 @@ public class UpdateServerRequest : IValidatableObject
         if (!string.IsNullOrWhiteSpace(CoreFileKey) && !string.IsNullOrWhiteSpace(CoreUrl))
         {
             yield return new ValidationResult(
-                "冲突：不能同时提供 '核心文件上传 (CoreFileKey)' 和 '远程下载地址 (CoreUrl)'，请只选择一种更新方式。",
+                T("冲突：不能同时提供 '核心文件上传 (CoreFileKey)' 和 '远程下载地址 (CoreUrl)'，请只选择一种更新方式。"),
                 new[] { nameof(CoreFileKey), nameof(CoreUrl) }
             );
         }
@@ -158,20 +162,20 @@ public class UpdateServerRequest : IValidatableObject
         if (MinM.HasValue && MaxM.HasValue && MaxM < MinM)
         {
             yield return new ValidationResult(
-                $"逻辑错误：最大内存 ({MaxM}) 不能小于 最小内存 ({MinM})。",
+                T("逻辑错误：最大内存 ({0}) 不能小于 最小内存 ({1})。", MaxM, MinM),
                 new[] { nameof(MaxM), nameof(MinM) }
             );
         }
 
-        foreach (var result in ValidateRelativeInstancePath(ServerPropertiesPath, "server.properties", "server.properties 路径必须是实例目录内的相对路径", nameof(ServerPropertiesPath)))
+        foreach (var result in ValidateRelativeInstancePath(ServerPropertiesPath, "server.properties", T("server.properties 路径必须是实例目录内的相对路径"), nameof(ServerPropertiesPath)))
             yield return result;
-        foreach (var result in ValidateRelativeInstancePath(PluginsPath, "plugins", "插件目录路径必须是实例目录内的相对路径", nameof(PluginsPath)))
+        foreach (var result in ValidateRelativeInstancePath(PluginsPath, "plugins", T("插件目录路径必须是实例目录内的相对路径"), nameof(PluginsPath)))
             yield return result;
-        foreach (var result in ValidateRelativeInstancePath(ModsPath, "mods", "模组目录路径必须是实例目录内的相对路径", nameof(ModsPath)))
+        foreach (var result in ValidateRelativeInstancePath(ModsPath, "mods", T("模组目录路径必须是实例目录内的相对路径"), nameof(ModsPath)))
             yield return result;
-        foreach (var result in ValidateRelativeInstancePath(WorldPath, "world", "地图目录路径必须是实例目录内的相对路径", nameof(WorldPath)))
+        foreach (var result in ValidateRelativeInstancePath(WorldPath, "world", T("地图目录路径必须是实例目录内的相对路径"), nameof(WorldPath)))
             yield return result;
-        foreach (var result in ValidateRelativeInstancePath(RegionPath, "region", "Region 目录路径必须是地图目录内的相对路径", nameof(RegionPath)))
+        foreach (var result in ValidateRelativeInstancePath(RegionPath, "region", T("Region 目录路径必须是地图目录内的相对路径"), nameof(RegionPath)))
             yield return result;
 
         // docker参数验证
@@ -183,7 +187,7 @@ public class UpdateServerRequest : IValidatableObject
             if (!string.IsNullOrWhiteSpace(DockerWorkingDir) && !DockerWorkingDir.StartsWith("/"))
             {
                 yield return new ValidationResult(
-                    "Docker 工作目录 (DockerWorkingDir) 必须是容器内部的绝对路径，且以 '/' 开头。",
+                    T("Docker 工作目录 (DockerWorkingDir) 必须是容器内部的绝对路径，且以 '/' 开头。"),
                     new[] { nameof(DockerWorkingDir) }
                 );
             }
@@ -195,7 +199,7 @@ public class UpdateServerRequest : IValidatableObject
                 if (normMode == "bridge" || normMode == "host" || normMode == "none")
                 {
                     yield return new ValidationResult(
-                        $"规范错误：网络别名 (DockerNetworkAlias) 仅支持在用户自定义网络中配置。当前网络模式为 '{normMode}'，属于 Docker 内置网络，强行配置会导致容器无法拉起。",
+                        T("规范错误：网络别名 (DockerNetworkAlias) 仅支持在用户自定义网络中配置。当前网络模式为 '{0}'，属于 Docker 内置网络，强行配置会导致容器无法拉起。", normMode),
                         new[] { nameof(DockerNetworkAlias), nameof(DockerNetworkMode) }
                     );
                 }
@@ -211,8 +215,8 @@ public class UpdateServerRequest : IValidatableObject
                 else if (DockerMaxSwapMb.Value != -1 && DockerMaxSwapMb.Value < DockerMaxMemoryMb.Value)
                 {
                     yield return new ValidationResult(
-                        $"逻辑错误：Docker 容器的交换内存限制 ({DockerMaxSwapMb}MB) 作为总内存上限，不能小于 最大物理内存限制 ({DockerMaxMemoryMb}MB)。" +
-                        $"如果您想彻底禁用 Swap，请将交换内存的值设置为与物理内存完全一致（即填入 {DockerMaxMemoryMb} 或者 0）。",
+                        T("逻辑错误：Docker 容器的交换内存限制 ({0}MB) 作为总内存上限，不能小于 最大物理内存限制 ({1}MB)。", DockerMaxSwapMb, DockerMaxMemoryMb) +
+                        T("如果您想彻底禁用 Swap，请将交换内存的值设置为与物理内存完全一致（即填入 {0} 或者 0）。", DockerMaxMemoryMb),
                         new[] { nameof(DockerMaxSwapMb), nameof(DockerMaxMemoryMb) }
                     );
                 }

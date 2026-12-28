@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using MSLX.Desktop.Models;
+using MSLX.Desktop.Utils.API;
 using MSLX.Desktop.Utils;
 using System;
 using System.Threading.Tasks;
@@ -40,10 +41,7 @@ public class UpdateProgressSignalRService : IAsyncDisposable
             await DisposeAsync();
 
         _connection = new HubConnectionBuilder()
-            .WithUrl($"{ConfigStore.DaemonAddress}/api/hubs/updateProgressHub", options =>
-            {
-                options.Headers.Add("x-api-key", ConfigStore.DaemonApiKey);
-            })
+            .WithUrl($"{ConfigStore.DaemonAddress}/api/hubs/updateProgressHub", DaemonAPIService.ConfigureHub)
             .WithAutomaticReconnect()
             .Build();
 

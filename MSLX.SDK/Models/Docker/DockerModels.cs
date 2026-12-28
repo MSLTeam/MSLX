@@ -168,7 +168,8 @@ public class DockerPullTaskStatus
 
     public int Progress { get; set; }
 
-    public string Message { get; set; } = string.Empty;
+    internal Localization.TaskText MessageText { get; set; } = string.Empty;
+    public string Message { get => MessageText.ToString(); set => MessageText = value; }
 
     /// <summary>实际拉取的镜像</summary>
     public string Image { get; set; } = string.Empty;

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { getPageNodeId } from '@/utils/nodeTarget';
 import { defineStore } from 'pinia';
 import { InstanceListModel } from '@/api/model/instance';
@@ -24,7 +25,7 @@ export const useInstanceListStore = defineStore('instanceList',()=> {
       totalInstanceCount.value = instanceList.value.length;
       onlineInstanceCount.value = instanceList.value.filter(item=>item.status).length;
     }catch (e){
-      MessagePlugin.error('获取实例列表失败:'+e.message);
+      MessagePlugin.error(t('获取实例列表失败: {0}', [e.message]));
     }
 
   }

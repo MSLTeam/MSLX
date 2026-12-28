@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, ref, watch, onUnmounted } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { getDockerPullTask, postPullDockerImage } from '@/api/docker';
@@ -46,24 +47,24 @@ const pollTask = async (taskId: string) => {
     }
 
     if (res.status === 'success') {
-      MessagePlugin.success(res.message || '拉取完成');
+      MessagePlugin.success(res.message || t('拉取完成'));
       emit('finished');
     } else {
-      MessagePlugin.error(res.message || '拉取失败');
+      MessagePlugin.error(res.message || t('拉取失败'));
     }
   } catch (error: any) {
     stopPolling();
     task.value = task.value
-      ? { ...task.value, status: 'error', message: `进度查询失败：${error?.message ?? error}` }
+      ? { ...task.value, status: 'error', message: t('进度查询失败：{0}', [error?.message ?? error]) }
       : null;
-    MessagePlugin.error(`进度查询失败：${error?.message ?? error}`);
+    MessagePlugin.error(t('进度查询失败：{0}', [error?.message ?? error]));
   }
 };
 
 const handleSubmit = async () => {
   const target = image.value.trim();
   if (!target) {
-    MessagePlugin.warning('请输入镜像名称');
+    MessagePlugin.warning(t('请输入镜像名称'));
     return;
   }
 
@@ -78,7 +79,7 @@ const handleSubmit = async () => {
     });
     await pollTask(res.taskId);
   } catch (error: any) {
-    MessagePlugin.error(`提交拉取任务失败：${error?.message ?? error}`);
+    MessagePlugin.error(t('提交拉取任务失败：{0}', [error?.message ?? error]));
   } finally {
     submitting.value = false;
   }
@@ -86,7 +87,7 @@ const handleSubmit = async () => {
 
 const handleClose = () => {
   if (isRunning.value) {
-    MessagePlugin.info('拉取任务会在后台继续执行，可稍后刷新列表查看结果');
+    MessagePlugin.info(t('拉取任务会在后台继续执行，可稍后刷新列表查看结果'));
   }
   stopPolling();
   emit('update:visible', false);
@@ -113,7 +114,7 @@ onUnmounted(stopPolling);
 <template>
   <t-dialog
     :visible="props.visible"
-    header="拉取 Docker 镜像"
+    :header="$t('拉取 Docker 镜像')"
     width="640px"
     :close-on-overlay-click="false"
     :footer="false"
@@ -121,28 +122,28 @@ onUnmounted(stopPolling);
   >
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">镜像名称</span>
+        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ $t('镜像名称') }}</span>
         <t-input
           v-model="image"
-          placeholder="例如 itzg/minecraft-server:latest，不填标签默认 latest"
+          :placeholder="$t('例如 itzg/minecraft-server:latest，不填标签默认 latest')"
           :disabled="isRunning"
           @enter="handleSubmit"
         />
         <span class="text-xs text-[var(--td-text-color-placeholder)]">
-          支持 MSLX 内置运行时伪协议（MSLX://DockerImage/Java/21），也支持私有仓库地址
+          {{ $t('支持 MSLX 内置运行时伪协议（MSLX://DockerImage/Java/21），也支持私有仓库地址') }}
         </span>
       </div>
 
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">平台（可选）</span>
-        <t-input v-model="platform" placeholder="例如 linux/amd64，留空由 Docker 自行判断" :disabled="isRunning" />
+        <span class="text-sm font-medium text-[var(--td-text-color-primary)]">{{ $t('平台（可选）') }}</span>
+        <t-input v-model="platform" :placeholder="$t('例如 linux/amd64，留空由 Docker 自行判断')" :disabled="isRunning" />
       </div>
 
       <div class="flex items-center gap-3">
         <t-button :loading="submitting || isRunning" @click="handleSubmit">
-          {{ isRunning ? '拉取中...' : '开始拉取' }}
+          {{ isRunning ? $t('拉取中...') : $t('开始拉取') }}
         </t-button>
-        <t-button variant="outline" @click="handleClose">关闭</t-button>
+        <t-button variant="outline" @click="handleClose">{{ $t('关闭') }}</t-button>
       </div>
 
       <div v-if="task" class="flex flex-col gap-2 pt-2 border-t border-dashed border-[var(--td-component-border)]">
@@ -155,7 +156,7 @@ onUnmounted(stopPolling);
             variant="light"
             :theme="task.status === 'error' ? 'danger' : task.status === 'success' ? 'success' : 'primary'"
           >
-            {{ task.status === 'success' ? '完成' : task.status === 'error' ? '失败' : '进行中' }}
+            {{ task.status === 'success' ? $t('完成') : task.status === 'error' ? $t('失败') : $t('进行中') }}
           </t-tag>
         </div>
 
