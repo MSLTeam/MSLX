@@ -426,3 +426,280 @@ test('a failing plugin component render does not crash the host application', as
   assert.equal(root.children[0].children.some(node => node.tag === 'span' && node.text === 'healthy'), true);
   app.unmount();
 });
+
+function createPluginManagerHarness({ plugins, isAdmin = true, routeConfigs, existingRouters = [] }) {
+  storage();
+  const slots = {};
+  const ui = {
+    nodeId: 'local', loading: false, error: '', extensionsByNode: slots,
+    registerExtension(slot, ext, node) { ((slots[node] ||= {})[slot] ||= []).push(ext); },
+    clear() { for (const key of Object.keys(slots)) delete slots[key]; },
+  };
+  const permission = { routers: existingRouters.map(item => ({ ...item, children: [...(item.children || [])] })), whiteListRouters: ['/login'] };
+  const routes = new Map();
+  const parentCalls = [];
+  const nodePages = new Set();
+  const router = {
+    hasRoute: name => routes.has(name),
+    addRoute: (...args) => {
+      const parentName = args.length === 2 ? args[0] : null;
+      const route = args.at(-1);
+      if (parentName) parentCalls.push({ parentName, childName: route.name, path: route.path });
+      const names = [route.name, ...(route.children || []).map(child => child.name)].filter(Boolean);
+      names.forEach(name => routes.set(name, { route, parentName }));
+      return () => names.forEach(name => routes.delete(name));
+    },
+  };
+  const { PluginMultiNodeSupport } = load('api/model/plugins', {});
+  const loader = load('utils/pluginManager', {
+    '@/router': { __esModule: true, default: router }, '@/layouts/index.vue': { name: 'HostLayout' }, '@/config/global': constants,
+    '@/store': { getPermissionStore: () => permission, usePluginUIStore: () => ui, useUserStore: () => ({ isAdmin }) },
+    '@/api/plugins': { getPluginList: async () => plugins },
+    '@/api/model/plugins': { PluginMultiNodeSupport },
+    './nodeTarget': { getPageNodeId: () => 'local', getNodeTarget: () => ({ baseUrl: 'http://master.test' }), pluginNodePages: nodePages },
+    './pluginNodeContext': { bindPluginComponent: (component, nodeId, pluginId) => ({ component, nodeId, pluginId }) },
+    './pluginHeaderActions': headerActions,
+    './request': { request: { get: async () => ({ features: { pluginMultiNode: true } }) } },
+    importer: url => routeConfigs[url],
+  });
+  return { loader, permission, routes, parentCalls, nodePages, ui };
+}
+
+test('multiple plugins merge into one shared menuGroup regardless of load order and backfill metadata', async () => {
+  const { loader, permission, routes, parentCalls, nodePages } = createPluginManagerHarness({
+    plugins: [
+      { id: 'mslx-plugin-log-analyzer', name: 'LogAnalyzer', status: '已启用', entryPath: '/log-analyzer.js' },
+      { id: 'mslx-plugin-perf-monitor', name: 'PerfMonitor', status: '已启用', entryPath: '/perf-monitor.js' },
+    ],
+    routeConfigs: {
+      'http://master.test/log-analyzer.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: 'mslx-toolbox',
+              path: 'log-analyzer',
+              name: 'MslxToolboxLogAnalyzer',
+              component: { name: 'LogAnalyzerPage' },
+              meta: { title: '日志分析', icon: 'file-search', roleCode: ['admin', 'user'] },
+            },
+          ],
+        },
+      },
+      'http://master.test/perf-monitor.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: { name: 'mslx-toolbox', title: 'MSLX 工具箱', icon: 'layers', orderNo: 100 },
+              path: 'perf-monitor',
+              name: 'MslxToolboxPerfMonitor',
+              component: { name: 'PerfMonitorPage' },
+              meta: { title: '性能监控', icon: 'chart-line', roleCode: ['admin', 'user'] },
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  await loader.loadAllPlugins('local');
+  assert.equal(permission.routers.length, 1);
+  const group = permission.routers[0];
+  assert.equal(group.name, '__mslx_plugin_group__:mslx-toolbox');
+  assert.equal(group.path, '/plugin-group-mslx-toolbox');
+  assert.equal(group.meta.title, 'MSLX 工具箱');
+  assert.equal(group.meta.icon, 'layers');
+  assert.equal(group.meta.orderNo, 100);
+  assert.equal(group.meta.pluginOwner, '__mslx_plugin_group__');
+  assert.equal(group.meta.isPluginMenuGroup, true);
+  assert.deepEqual(group.children.map(child => child.path), ['/plugin-group-mslx-toolbox/log-analyzer', '/plugin-group-mslx-toolbox/perf-monitor']);
+  assert.deepEqual(parentCalls.map(call => call.parentName), ['__mslx_plugin_group__:mslx-toolbox', '__mslx_plugin_group__:mslx-toolbox']);
+  assert.equal(routes.has('MslxToolboxLogAnalyzer'), true);
+  assert.equal(routes.has('MslxToolboxPerfMonitor'), true);
+  assert.equal(nodePages.has('/plugin-group-mslx-toolbox/log-analyzer'), true);
+  assert.equal(nodePages.has('/plugin-group-mslx-toolbox/perf-monitor'), true);
+
+  loader.resetPluginRuntime();
+  assert.equal(permission.routers.length, 0);
+  assert.equal(routes.size, 0);
+  assert.equal(nodePages.size, 0);
+});
+
+test('menuGroup respects role filtering and avoids creating empty groups', async () => {
+  const { loader, permission } = createPluginManagerHarness({
+    isAdmin: false,
+    plugins: [
+      { id: 'mslx-plugin-log-analyzer', name: 'LogAnalyzer', status: '已启用', entryPath: '/log-analyzer.js' },
+      { id: 'mslx-plugin-perf-monitor', name: 'PerfMonitor', status: '已启用', entryPath: '/perf-monitor.js' },
+    ],
+    routeConfigs: {
+      'http://master.test/log-analyzer.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: { name: 'mslx-toolbox', title: 'MSLX 工具箱', icon: 'layers' },
+              path: 'log-analyzer',
+              name: 'MslxToolboxLogAnalyzer',
+              component: {},
+              meta: { title: '日志分析', roleCode: ['admin', 'user'] },
+            },
+            {
+              menuGroup: { name: 'mslx-admin-tools', title: '管理员工具', icon: 'secured' },
+              path: 'audit',
+              name: 'MslxAdminAudit',
+              component: {},
+              meta: { title: '审计', roleCode: ['admin'] },
+            },
+          ],
+        },
+      },
+      'http://master.test/perf-monitor.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: 'mslx-toolbox',
+              path: 'perf-monitor',
+              name: 'MslxToolboxPerfMonitor',
+              component: {},
+              meta: { title: '性能监控', roleCode: ['admin'] },
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  await loader.loadAllPlugins('local');
+  assert.equal(permission.routers.length, 1);
+  assert.equal(permission.routers[0].name, '__mslx_plugin_group__:mslx-toolbox');
+  assert.deepEqual(permission.routers[0].children.map(child => child.name), ['MslxToolboxLogAnalyzer']);
+});
+
+test('menuGroup rolls back atomically on failure without affecting healthy groups', async () => {
+  const { loader, permission, routes } = createPluginManagerHarness({
+    plugins: [
+      { id: 'mslx-plugin-log-analyzer', name: 'LogAnalyzer', status: '已启用', entryPath: '/log-analyzer.js' },
+      { id: 'mslx-plugin-broken-shared', name: 'BrokenShared', status: '已启用', entryPath: '/broken-shared.js' },
+      { id: 'mslx-plugin-broken-sole', name: 'BrokenSole', status: '已启用', entryPath: '/broken-sole.js' },
+    ],
+    routeConfigs: {
+      'http://master.test/log-analyzer.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: 'mslx-toolbox',
+              path: 'log-analyzer',
+              name: 'MslxToolboxLogAnalyzer',
+              component: {},
+              meta: { title: '日志分析' },
+            },
+          ],
+        },
+      },
+      'http://master.test/broken-shared.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: { name: 'mslx-toolbox', title: '不应该覆盖', icon: 'error' },
+              path: 'broken',
+              name: 'MslxToolboxBroken',
+              component: {},
+              meta: { title: '损坏子项' },
+            },
+            {
+              menuGroup: 'mslx-toolbox',
+              path: 'conflict',
+              name: 'MslxToolboxLogAnalyzer',
+              component: {},
+              meta: { title: '冲突子项' },
+            },
+          ],
+        },
+      },
+      'http://master.test/broken-sole.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: { name: 'mslx-broken-group', title: '应被回滚', icon: 'error' },
+              path: 'first',
+              name: 'BrokenSoleFirst',
+              component: {},
+              meta: { title: '第一项' },
+            },
+            {
+              menuGroup: 'mslx-broken-group',
+              path: 'second',
+              name: 'MslxToolboxLogAnalyzer',
+              component: {},
+              meta: { title: '冲突' },
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  await loader.loadAllPlugins('local');
+  assert.equal(permission.routers.length, 1);
+  const group = permission.routers[0];
+  assert.equal(group.name, '__mslx_plugin_group__:mslx-toolbox');
+  assert.equal(group.meta.title, 'mslx-toolbox');
+  assert.equal(group.meta.icon, 'app');
+  assert.deepEqual(group.children.map(child => child.name), ['MslxToolboxLogAnalyzer']);
+  assert.equal(routes.has('MslxToolboxBroken'), false);
+  assert.equal(routes.has('BrokenSoleFirst'), false);
+  assert.equal(routes.has('__mslx_plugin_group__:mslx-broken-group'), false);
+});
+
+test('menuGroup handles absolute child paths, non-ASCII group names, parentName precedence and hidden-only groups', async () => {
+  const { loader, permission } = createPluginManagerHarness({
+    existingRouters: [{ path: '/instance', name: 'instance', children: [] }],
+    plugins: [
+      { id: 'mslx-plugin-extras', name: 'Extras', status: '已启用', entryPath: '/extras.js' },
+    ],
+    routeConfigs: {
+      'http://master.test/extras.js': {
+        pluginConfig: {
+          routes: [
+            {
+              menuGroup: { name: '运维工具箱', title: '运维工具箱', icon: 'tools' },
+              path: '/custom-toolbox-page',
+              name: 'MslxOpsToolboxAbs',
+              component: {},
+              meta: { title: '绝对路径页' },
+            },
+            {
+              parentName: 'instance',
+              menuGroup: 'ignored-group',
+              path: 'extra-tab',
+              name: 'MslxInstanceExtraTab',
+              component: {},
+              meta: { title: '实例扩展' },
+            },
+            {
+              menuGroup: { name: 'hidden-group', title: '全隐藏组' },
+              path: 'secret',
+              name: 'MslxHiddenSecret',
+              component: {},
+              meta: { title: '隐藏页', hidden: true },
+            },
+          ],
+        },
+      },
+    },
+  });
+
+  await loader.loadAllPlugins('local');
+  const instanceMenu = permission.routers.find(item => item.name === 'instance');
+  assert.deepEqual(instanceMenu.children.map(child => child.name), ['MslxInstanceExtraTab']);
+  assert.equal(permission.routers.some(item => item.name === '__mslx_plugin_group__:ignored-group'), false);
+
+  const opsGroup = permission.routers.find(item => item.name === '__mslx_plugin_group__:运维工具箱');
+  assert.ok(opsGroup);
+  assert.match(opsGroup.path, /^\/plugin-group-[a-z0-9]+$/);
+  assert.equal(opsGroup.children[0].path, '/custom-toolbox-page');
+  assert.equal(opsGroup.meta.hidden, undefined);
+
+  const hiddenGroup = permission.routers.find(item => item.name === '__mslx_plugin_group__:hidden-group');
+  assert.ok(hiddenGroup);
+  assert.equal(hiddenGroup.meta.hidden, true);
+});

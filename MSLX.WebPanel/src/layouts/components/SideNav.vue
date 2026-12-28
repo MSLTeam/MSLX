@@ -96,8 +96,9 @@ const active = computed(() => getActive());
 const defaultExpanded = computed(() => {
   const path = getActive();
   const parentPath = path.substring(0, path.lastIndexOf('/'));
+  const matchedParents = router.currentRoute.value.matched.slice(0, -1).map((item) => item.path).filter(Boolean);
   const expanded = getRoutesExpanded();
-  return union(expanded, parentPath === '' ? [] : [parentPath]);
+  return union(expanded, matchedParents, parentPath === '' ? [] : [parentPath]);
 });
 
 const sideNavCls = computed(() => {

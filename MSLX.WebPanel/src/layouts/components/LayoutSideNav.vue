@@ -27,8 +27,14 @@ const sideMenu = computed(() => {
   let newMenuRouters = menuRouters.value;
   if (layout === 'mix' && splitMenu) {
     newMenuRouters.forEach((menu) => {
-      if (route.path.indexOf(menu.path) === 0) {
-        newMenuRouters = menu.children.map((subMenu) => ({ ...subMenu, path: `${menu.path}/${subMenu.path}` }));
+      const matchedChild = menu.children?.some(
+        (subMenu) => subMenu.path.startsWith('/') && (route.path === subMenu.path || route.path.startsWith(`${subMenu.path}/`)),
+      );
+      if (route.path.indexOf(menu.path) === 0 || matchedChild) {
+        newMenuRouters = menu.children.map((subMenu) => ({
+          ...subMenu,
+          path: subMenu.path.startsWith('/') ? subMenu.path : `${menu.path}/${subMenu.path}`,
+        }));
       }
     });
   }

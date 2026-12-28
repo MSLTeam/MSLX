@@ -52,6 +52,56 @@ function findMenu(menus: any[], name: string): any {
   }
 }
 
+interface NormalizedMenuGroup {
+  key: string;
+  title: string;
+  hasTitle: boolean;
+  icon: any;
+  hasIcon: boolean;
+  orderNo: number | undefined;
+  hasOrder: boolean;
+}
+
+interface MenuGroupEntry {
+  key: string;
+  route: any;
+  hasTitle: boolean;
+  hasIcon: boolean;
+  hasOrder: boolean;
+}
+
+function normalizeMenuGroup(rawGroup: any): NormalizedMenuGroup | null {
+  if (typeof rawGroup === 'string') {
+    const key = rawGroup.trim();
+    if (!key) return null;
+    return { key, title: key, hasTitle: false, icon: 'app', hasIcon: false, orderNo: undefined, hasOrder: false };
+  }
+  if (rawGroup && typeof rawGroup === 'object') {
+    const key = typeof rawGroup.name === 'string' ? rawGroup.name.trim() : '';
+    if (!key) return null;
+    const hasTitle = typeof rawGroup.title === 'string' && rawGroup.title.trim().length > 0;
+    const title = hasTitle ? rawGroup.title.trim() : key;
+    const hasIcon = Boolean(rawGroup.icon);
+    const icon = hasIcon ? (typeof rawGroup.icon === 'object' ? markRaw(rawGroup.icon) : rawGroup.icon) : 'app';
+    const hasOrder = typeof rawGroup.orderNo === 'number' && Number.isFinite(rawGroup.orderNo);
+    const orderNo = hasOrder ? rawGroup.orderNo : undefined;
+    return { key, title, hasTitle, icon, hasIcon, orderNo, hasOrder };
+  }
+  return null;
+}
+
+function buildGroupPath(key: string): string {
+  const slug = key.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  if (slug && slug === key) return `/plugin-group-${slug}`;
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const suffix = (hash >>> 0).toString(36);
+  return slug ? `/plugin-group-${slug}-${suffix}` : `/plugin-group-${suffix}`;
+}
+
 function install(configs: Array<{ id: string; name?: string; config: any }>, nodeId: string): string[] {
   clearRegistrations();
   const permission = getPermissionStore();
@@ -60,11 +110,14 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
   const role = useUserStore().isAdmin ? 'admin' : 'user';
   const allowed = (route: any) => !route.meta?.roleCode || route.meta.roleCode.includes(role);
   const failed: string[] = [];
+  const menuGroups = new Map<string, MenuGroupEntry>();
   for (const { id, name, config } of configs) {
     const pluginRemovers: Array<() => void> = [];
     const addedMenus: Array<{ parent: any; route: any }> = [];
     const addedAnon: string[] = [];
     const addedNodePages: string[] = [];
+    const createdGroups: MenuGroupEntry[] = [];
+    const groupMetaUpdates: Array<{ entry: MenuGroupEntry; spec: NormalizedMenuGroup }> = [];
     try {
       const wrapRoute = (raw: any): any => {
         let component = raw.component;
@@ -83,16 +136,62 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
       for (const raw of config.routes || []) {
         if (!allowed(raw)) continue;
         const route = wrapRoute(raw);
-        const parent = raw.parentName ? findMenu(permission.routers || [], raw.parentName) : null;
-        if (raw.parentName && !parent) { console.warn(`插件 ${id} 的父菜单 ${raw.parentName} 不可用，已跳过该路由`); continue; }
+        let parent: any = null;
+        let parentRouteName: string | null = null;
+        if (raw.parentName) {
+          if (raw.menuGroup !== undefined) {
+            console.warn(`插件 ${id} 的路由同时配置了 parentName 与 menuGroup，已优先使用 parentName`);
+          }
+          parent = findMenu(permission.routers || [], raw.parentName);
+          if (!parent) { console.warn(`插件 ${id} 的父菜单 ${raw.parentName} 不可用，已跳过该路由`); continue; }
+          parentRouteName = raw.parentName;
+        } else if (raw.menuGroup !== undefined) {
+          const spec = normalizeMenuGroup(raw.menuGroup);
+          if (!spec) { console.warn(`插件 ${id} 的 menuGroup 配置无效，已跳过该路由`); continue; }
+          let entry = menuGroups.get(spec.key);
+          if (!entry) {
+            const groupRouteName = `__mslx_plugin_group__:${spec.key}`;
+            const groupRoute = {
+              path: buildGroupPath(spec.key),
+              name: groupRouteName,
+              component: Layout,
+              meta: {
+                title: spec.title,
+                icon: spec.icon,
+                ...(spec.hasOrder ? { orderNo: spec.orderNo } : {}),
+                pluginOwner: '__mslx_plugin_group__',
+                isPluginMenuGroup: true,
+                nodeScoped: true,
+              },
+              children: [] as any[],
+            };
+            pluginRemovers.push(router.addRoute(groupRoute));
+            entry = {
+              key: spec.key,
+              route: groupRoute,
+              hasTitle: spec.hasTitle,
+              hasIcon: spec.hasIcon,
+              hasOrder: spec.hasOrder,
+            };
+            menuGroups.set(spec.key, entry);
+            createdGroups.push(entry);
+          } else {
+            groupMetaUpdates.push({ entry, spec });
+          }
+          parent = entry.route;
+          parentRouteName = entry.route.name;
+        }
         delete route.parentName;
-        if (parent && !route.path.startsWith('/')) route.path = `${parent.path}/${route.path}`;
+        delete route.menuGroup;
+        if (parent && !route.path.startsWith('/')) {
+          route.path = route.path ? `${parent.path}/${route.path}` : parent.path;
+        }
         const ensureUnique = (item: any) => {
           if (item.name && router.hasRoute(item.name)) throw new Error(t('插件路由名称冲突: {0}', [item.name]));
           (item.children || []).forEach(ensureUnique);
         };
         ensureUnique(route);
-        pluginRemovers.push(parent ? router.addRoute(raw.parentName, route) : router.addRoute(route));
+        pluginRemovers.push(parentRouteName ? router.addRoute(parentRouteName, route) : router.addRoute(route));
         addedMenus.push({ parent, route });
         const collect = (item: any, base = '') => {
           const full = item.path.startsWith('/') ? item.path : `${base}/${item.path}`.replace(/\/$/, '');
@@ -113,9 +212,21 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
           ...(ext.icon && typeof ext.icon === 'object' ? { icon: markRaw(ext.icon) } : {}),
         }));
       removers.push(...pluginRemovers);
+      for (const entry of createdGroups) {
+        permission.routers = [...(permission.routers || []), entry.route];
+      }
+      for (const { entry, spec } of groupMetaUpdates) {
+        if (!entry.hasTitle && spec.hasTitle) { entry.route.meta.title = spec.title; entry.hasTitle = true; }
+        if (!entry.hasIcon && spec.hasIcon) { entry.route.meta.icon = spec.icon; entry.hasIcon = true; }
+        if (!entry.hasOrder && spec.hasOrder) { entry.route.meta.orderNo = spec.orderNo; entry.hasOrder = true; }
+      }
       for (const { parent, route } of addedMenus) {
-        if (parent) parent.children = [...(parent.children || []), route];
-        else permission.routers = [...(permission.routers || []), route];
+        if (parent) {
+          if (parent.meta?.isPluginMenuGroup && (parent.children || []).some((c: any) => c.path === route.path)) {
+            console.warn(`插件 ${id} 在菜单分组 ${parent.meta.title} 中注册了重复路径: ${route.path}`);
+          }
+          parent.children = [...(parent.children || []), route];
+        } else permission.routers = [...(permission.routers || []), route];
       }
       addedNodePages.forEach(root => pluginNodePages.add(root));
       for (const full of addedAnon) {
@@ -127,8 +238,14 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
       for (const ext of slotExtensions) ui.registerExtension(ext.slot, ext, nodeId);
     } catch (error) {
       pluginRemovers.forEach(remove => remove());
+      createdGroups.forEach(entry => menuGroups.delete(entry.key));
       failed.push(name || id);
       console.error(`[MSLX Plugin] 插件 ${name || id} 注册失败:`, error);
+    }
+  }
+  for (const entry of menuGroups.values()) {
+    if (!entry.route.children.some((child: any) => child.meta?.hidden !== true)) {
+      entry.route.meta.hidden = true;
     }
   }
   permission.routers = [...permission.routers];

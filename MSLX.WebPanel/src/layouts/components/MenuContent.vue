@@ -55,7 +55,11 @@ const getMenuList = (list: MenuRoute[], basePath?: string): ListItemType[] => {
   });
   return list
     .map((item) => {
-      const path = basePath && !item.path.includes(basePath) ? `${basePath}/${item.path}` : item.path;
+      const path = item.path.startsWith('/')
+        ? item.path
+        : basePath && !item.path.includes(basePath)
+          ? `${basePath}/${item.path}`
+          : item.path;
       return {
         path,
         title: item.meta?.title,
