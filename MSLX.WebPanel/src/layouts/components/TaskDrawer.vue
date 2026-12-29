@@ -157,7 +157,7 @@ const handleClearFinished = async () => {
           <details v-if="task.syncResults?.length" class="text-xs text-[var(--td-text-color-secondary)]">
             <summary class="cursor-pointer">{{ $t('同步明细') }}</summary>
             <div v-for="(item, index) in task.syncResults" :key="index" class="mt-1 break-words">
-              {{ item.nodeId }} · {{ item.item === 'settings' ? $t('设置') : item.item }}：{{ item.message || item.status }}
+              {{ item.nodeId }} · {{ item.item === 'settings' ? $t('设置') : item.item }}{{ $t('：') }}{{ item.message || item.status }}
             </div>
           </details>
           <div class="flex items-center gap-2 mt-1">

@@ -3074,5 +3074,9 @@
   "退出失败: {0}": "Sign-out failed: {0}",
   "部分任务删除失败，请重试: {0}": "Could not delete some tasks. Try again: {0}",
   "部分文件删除失败，请重试: {0}": "Could not delete some files. Try again: {0}",
-  "验证失败: {0}": "Verification failed: {0}"
+  "验证失败: {0}": "Verification failed: {0}",
+  "。": ".",
+  "、": ", ",
+  "！": "!",
+  "：": ": "
 }

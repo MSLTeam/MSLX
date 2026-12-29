@@ -1403,7 +1403,7 @@ const goToHome = () => {
                     class="!mb-6 !rounded-xl !bg-[var(--color-success)]/10 !border-[var(--color-success)]/20"
                   >
                     <template #message
-                      >{{ $t('我们在压缩包中发现了以下服务端核心文件，请选择哪一个作为') }}<b>{{ $t('启动核心') }}</b>。</template
+                      >{{ $t('我们在压缩包中发现了以下服务端核心文件，请选择哪一个作为') }}<b>{{ $t('启动核心') }}</b>{{ $t('。') }}</template
                     >
                   </t-alert>
 

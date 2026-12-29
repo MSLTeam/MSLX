@@ -136,7 +136,7 @@ async function cancel() {
           <div v-for="target in preview.targets" :key="target.nodeId" class="rounded-xl border border-[var(--td-component-border)] p-4 flex flex-col gap-2">
             <strong>{{ target.nodeName }}</strong>
             <div v-for="setting in target.settings" :key="setting.key" class="text-sm break-words">
-              {{ fieldName(setting.key) }}：{{ display(setting.target) }} → {{ display(setting.source) }}{{ setting.changed ? '' : $t('（已一致）') }}
+              {{ fieldName(setting.key) }}{{ $t('：') }}{{ display(setting.target) }} → {{ display(setting.source) }}{{ setting.changed ? '' : $t('（已一致）') }}
             </div>
             <div v-for="plugin in target.plugins" :key="plugin.id" class="text-sm break-words">
               {{ $t('{0}：{1} → {2}；状态 {3} → {4}', [plugin.id, plugin.targetVersion || $t('未安装'), plugin.sourceVersion, plugin.targetVersion ? plugin.targetEnabled ? $t('启用') : $t('禁用') : $t('未安装'), plugin.sourceEnabled ? $t('启用') : $t('禁用')]) }}
@@ -151,7 +151,7 @@ async function cancel() {
           <p>{{ task?.message || $t('等待任务状态…') }}</p>
           <div v-for="(item, index) in task?.syncResults || []" :key="index" class="text-sm break-words">
             <t-tag :theme="item.status === 'failed' ? 'danger' : item.status === 'success' ? 'success' : 'default'" variant="light">{{ ({ pending: $t('等待'), running: $t('执行中'), success: $t('成功'), failed: $t('失败'), skipped: $t('跳过') } as any)[item.status] }}</t-tag>
-            {{ nodeName(item.nodeId) }} · {{ item.item === 'settings' ? $t('所选设置') : item.item }}：{{ item.message }}
+            {{ nodeName(item.nodeId) }} · {{ item.item === 'settings' ? $t('所选设置') : item.item }}{{ $t('：') }}{{ item.message }}
           </div>
         </section>
       </div>

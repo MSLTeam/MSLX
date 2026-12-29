@@ -835,7 +835,7 @@ watch([onlineGameVersion, () => formData.value.core], () => updateJavaSelectionB
                   <div class="text-sm leading-relaxed">
                     <b>MCDReforged (MCDR)</b> {{ $t('是基于 Python 的服务端包装器。此模式会自动搭建') }}
                     <code class="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 rounded">{{ $t('MCDR + 真实服务端') }}</code>
-                    {{ $t('的目录结构(真实服务端位于') }} <code class="font-mono">server/</code> {{ $t('子目录)，并生成 config.yml。 需要本机已安装') }} <b>Python 3.8+</b>。
+                    {{ $t('的目录结构(真实服务端位于') }} <code class="font-mono">server/</code> {{ $t('子目录)，并生成 config.yml。 需要本机已安装') }} <b>Python 3.8+</b>{{ $t('。') }}
                   </div>
                 </template>
               </t-alert>

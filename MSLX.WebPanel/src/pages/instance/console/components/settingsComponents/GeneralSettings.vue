@@ -1587,7 +1587,7 @@ onUnmounted(() => {
                         {{ $t('容器磁盘容量上限限制') }} <b>{{ $t('(仅Linux)') }}</b>
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        {{ $t('强行截断当前容器内部最大可膨胀的物理空间，如') }} <code class="font-mono text-xs">15g</code>。
+                        {{ $t('强行截断当前容器内部最大可膨胀的物理空间，如') }} <code class="font-mono text-xs">15g</code>{{ $t('。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">
@@ -1607,10 +1607,10 @@ onUnmounted(() => {
                         {{ $t('网络出口最高上传吞吐限速') }}
                       </div>
                       <div class="text-xs text-[var(--td-text-color-secondary)] mt-1 leading-relaxed">
-                        {{ $t('限制本实例的最高网络实时上传速率，支持格式如') }} <code class="font-mono text-xs">500k</code>、<code
+                        {{ $t('限制本实例的最高网络实时上传速率，支持格式如') }} <code class="font-mono text-xs">500k</code>{{ $t('、') }}<code
                           class="font-mono text-xs"
                           >500kb</code
-                        >、<code class="font-mono text-xs">2mb</code> {{ $t('或') }} <code class="font-mono text-xs">2mbps</code>。
+                        >{{ $t('、') }}<code class="font-mono text-xs">2mb</code> {{ $t('或') }} <code class="font-mono text-xs">2mbps</code>{{ $t('。') }}
                       </div>
                     </div>
                     <div class="w-full md:w-[340px] shrink-0">

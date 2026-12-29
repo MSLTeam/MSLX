@@ -394,7 +394,7 @@ const getSpecificOptions = (unit: string) => {
         <t-alert theme="info" class="!mt-8 !rounded-lg !bg-blue-50/50 dark:!bg-blue-900/10 !border-blue-100 dark:!border-blue-800/30">
           <template #message>
             <span class="text-[var(--td-text-color-secondary)] text-xs leading-relaxed">
-              {{ $t('此模式适用于简单的周期性任务。如果需要“每周五上午 10 点”等复杂规则，请切换到') }} <b class="text-[var(--td-text-color-primary)]">{{ $t('专业模式') }}</b>。
+              {{ $t('此模式适用于简单的周期性任务。如果需要“每周五上午 10 点”等复杂规则，请切换到') }} <b class="text-[var(--td-text-color-primary)]">{{ $t('专业模式') }}</b>{{ $t('。') }}
             </span>
           </template>
         </t-alert>

@@ -16,11 +16,25 @@ export const languages = Array.from(packs.keys(), value => ({
 
 const storageKey = 'mslx-locale';
 function resolveLocale(preference: string | null) {
-  const tag = preference?.trim().replaceAll('_', '-').toLowerCase() ?? '';
-  const exact = languages.find(({ value }) => value.toLowerCase() === tag);
-  if (exact) return exact.value;
-  if (/^zh-(hant|tw|hk|mo)(-|$)/.test(tag) && packs.has('zh-TW')) return 'zh-TW';
-  return defaultLocale;
+  // 未设置偏好时默认保持简体中文，避免改变既有面板用户的初始界面语言。
+  let tag = preference?.trim().replaceAll('_', '-').toLowerCase() ?? '';
+  if (!tag) return defaultLocale;
+  // 繁体标签应先匹配繁体资源，不能按通用 zh 前缀选中简体。
+  if (tag.startsWith('zh-')) {
+    const exact = languages.find(({ value }) => value.toLowerCase() === tag);
+    if (exact) return exact.value;
+    if (/^zh-(hant|tw|hk|mo)(-|$)/.test(tag) && packs.has('zh-TW')) return 'zh-TW';
+  }
+  // 与后端 MessageCatalog.SupportedLanguage 对齐：先匹配完整标签，再逐级去掉子标签回退。
+  while (true) {
+    const prefix = tag + '-';
+    const match = languages.find(({ value }) => value.toLowerCase() === tag)
+      ?? languages.find(({ value }) => value.toLowerCase().startsWith(prefix));
+    if (match) return match.value;
+    const split = tag.lastIndexOf('-');
+    if (split < 1) return defaultLocale;
+    tag = tag.slice(0, split);
+  }
 }
 
 export const locale = resolveLocale(globalThis.localStorage?.getItem(storageKey));

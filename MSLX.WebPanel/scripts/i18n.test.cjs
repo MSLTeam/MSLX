@@ -40,6 +40,14 @@ test('an additional catalog is selectable and missing keys use the Chinese sourc
   assert.equal(t('节点 {0} · 实例 {1}', ['A', 1]), '节点 A · 实例 1');
 });
 
+test('language subtags fall back consistently with backend MessageCatalog', () => {
+  assert.equal(loadI18n('en').locale, 'en-US');
+  assert.equal(loadI18n('en-GB').locale, 'en-US');
+  assert.equal(loadI18n('fr', catalogs).locale, 'fr-CA');
+  assert.equal(loadI18n('fr-BE', catalogs).locale, 'fr-CA');
+  assert.equal(loadI18n('de-DE', catalogs).locale, 'zh-CN');
+});
+
 test('all translation catalogs preserve interpolation arguments', () => {
   const slots = text => (text.match(/\{\d+\}/g) || []).sort();
   for (const { value: locale } of loadI18n().languages) {

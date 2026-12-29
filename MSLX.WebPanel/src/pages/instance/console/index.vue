@@ -216,7 +216,7 @@ onMounted(async () => {
     >
       <div class="leading-relaxed text-sm">
         <p class="mb-3">
-          {{ $t('开启 Minecraft 服务器需要您同意') }} <strong>EULA</strong> ！
+          {{ $t('开启 Minecraft 服务器需要您同意') }} <strong>EULA</strong>{{ $t('！') }}
           <t-link theme="primary" underline href="https://aka.ms/minecrafteula" target="_blank" class="font-mono">
             (https://aka.ms/minecrafteula)
           </t-link>
