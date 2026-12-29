@@ -64,7 +64,7 @@ export function useHeaderPluginActions() {
 
   async function runAction(entry: Extract<RegisteredHeaderLeaf, { type: 'action' }>) {
     if (pending.has(entry) || !leaves.value.has(entry)) return;
-    const context = createPluginNodeContext(entry.nodeId, entry.pluginId);
+    const context = createPluginNodeContext(entry.nodeId, entry.pluginId, entry.i18n);
     pending.set(entry, context);
     try {
       await entry.run(context);

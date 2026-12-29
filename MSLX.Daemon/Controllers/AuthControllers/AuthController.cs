@@ -59,7 +59,7 @@ public class AuthController : ControllerBase
 
         _cache.Set(
             $"BROWSER_LAUNCH_{launchToken}",
-            webToken,
+            new BrowserLaunchSession(webToken, CurrentLanguage),
             new MemoryCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = BrowserLaunchTokenLifetime,
@@ -78,6 +78,8 @@ public class AuthController : ControllerBase
         });
     }
 
+    private sealed record BrowserLaunchSession(string WebToken, string Language);
+
     /// <summary>
     /// 消费一次性浏览器登录令牌，并初始化 Web Panel 的登录状态。
     /// </summary>
@@ -86,8 +88,8 @@ public class AuthController : ControllerBase
     public IActionResult ConsumeBrowserLaunchToken([FromQuery] string? token)
     {
         if (string.IsNullOrWhiteSpace(token) ||
-            !_cache.TryGetValue($"BROWSER_LAUNCH_{token}", out string? webToken) ||
-            string.IsNullOrWhiteSpace(webToken))
+            !_cache.TryGetValue($"BROWSER_LAUNCH_{token}", out BrowserLaunchSession? session) ||
+            string.IsNullOrWhiteSpace(session?.WebToken))
         {
             return Content(
                 $"<!doctype html><meta charset=\"utf-8\"><title>{T("登录链接已失效")}</title><p>{T("登录链接已失效，请从 MSLX Desktop 重新打开控制台。")}</p>",
@@ -97,7 +99,8 @@ public class AuthController : ControllerBase
         // 令牌只能使用一次，避免复制链接后重复登录。
         _cache.Remove($"BROWSER_LAUNCH_{token}");
 
-        string serializedWebToken = JsonSerializer.Serialize(webToken);
+        using var language = MSLX.SDK.Localization.MessageCatalog.UseLanguage(session.Language);
+        string serializedWebToken = JsonSerializer.Serialize(session.WebToken);
         string html = $"""
             <!doctype html>
             <html lang="{CurrentLanguage}">

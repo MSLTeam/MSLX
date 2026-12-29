@@ -727,7 +727,6 @@
   "解压 {0} 安装器失败，安装失败！": "Could not extract the {0} installer. Installation stopped.",
   "解压: {0}": "Extract: {0}",
   "解压任务已提交": "Extraction task submitted.",
-  "解压失败": "Extraction failed",
   "解压失败: {0}": "Extraction failed: {0}",
   "解压完成": "Extraction complete.",
   "解压完成，即将重启应用...": "Extraction complete. Restarting the application…",

@@ -4,6 +4,7 @@ namespace MSLX.SDK.Localization;
 public sealed class TaskText
 {
     private readonly MessageCatalog? _catalog;
+    private readonly Func<string>? _render;
     private readonly string _text;
     private readonly object?[] _args;
 
@@ -14,12 +15,26 @@ public sealed class TaskText
         _args = args;
     }
 
+    private TaskText(Func<string> render)
+    {
+        _render = render;
+        _text = string.Empty;
+        _args = [];
+    }
+
     // 插件、文件名和外部进程的原文不可当作语言键或格式串解析。
     public static implicit operator TaskText(string text) => new(null, text, []);
 
     internal static TaskText Format(string format, params object?[] args) => new(null, format, args);
 
-    public override string ToString() => _catalog?.T(_text, _args)
+    public static TaskText Join(TaskText separator, IEnumerable<object?> values)
+    {
+        var items = values.ToArray();
+        return new TaskText(() => string.Join(separator.ToString(), items.Select(item => item?.ToString() ?? string.Empty)));
+    }
+
+    public override string ToString() => _render?.Invoke()
+        ?? _catalog?.T(_text, _args)
         ?? (_args.Length == 0 ? _text : string.Format(_text, _args));
 
     internal Exception AsException() => AsException(message => new Exception(message));

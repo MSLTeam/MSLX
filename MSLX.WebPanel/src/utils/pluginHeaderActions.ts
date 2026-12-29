@@ -2,6 +2,7 @@ import { markRaw } from 'vue';
 import type { Component } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import type { createPluginNodeContext } from './pluginNodeContext';
+import type { PluginI18nInstance } from './pluginI18n';
 
 export const HEADER_ACTION_SLOT = 'header-action';
 
@@ -29,6 +30,7 @@ interface HeaderRegistration {
   key: string;
   pluginId: string;
   nodeId: string;
+  i18n?: PluginI18nInstance;
 }
 
 export type RegisteredHeaderLeaf = HeaderActionLeaf & HeaderRegistration;
@@ -61,7 +63,11 @@ function isComponent(value: unknown): value is Component {
 }
 
 export function registerHeaderActions(
-  extensions: unknown[], pluginId: string, nodeId: string, bind: (component: Component) => Component,
+  extensions: unknown[],
+  pluginId: string,
+  nodeId: string,
+  bind: (component: Component) => Component,
+  i18n?: PluginI18nInstance,
 ): RegisteredHeaderAction[] {
   function parse(value: unknown, parentKey?: string): RegisteredHeaderLeaf | RegisteredHeaderDropdown | undefined {
     if (typeof value !== 'object' || !value) return;
@@ -70,7 +76,8 @@ export function registerHeaderActions(
     if (typeof id !== 'string' || !id.trim() || typeof label !== 'string' || !label.trim()) return;
     if (roleCode !== undefined && (!Array.isArray(roleCode) || !roleCode.every(role => role === 'admin' || role === 'user'))) return;
     const key = JSON.stringify([parentKey ?? pluginId, id]);
-    const base = { id, label, key, pluginId, nodeId, roleCode: roleCode as HeaderActionRole[] | undefined,
+    const localizedLabel = i18n ? i18n.t(label) : label;
+    const base = { id, label: localizedLabel, key, pluginId, nodeId, i18n, roleCode: roleCode as HeaderActionRole[] | undefined,
       icon: typeof icon === 'string' ? icon : isComponent(icon) ? markRaw(icon) : undefined };
 
     switch (type) {

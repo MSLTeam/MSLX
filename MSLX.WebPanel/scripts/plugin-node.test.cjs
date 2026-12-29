@@ -3,8 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('typescript');
 const vue = require('vue');
-function load(relative, mocks) {
-  mocks = { '@/i18n': require('./load-i18n.cjs')(), ...mocks };
+function load(relative, mocks = {}) {
+  const i18n = mocks['@/i18n'] ?? require('./load-i18n.cjs')();
+  mocks = { '@/i18n': i18n, ...mocks };
+  if (relative !== 'utils/pluginI18n' && !Object.hasOwn(mocks, './pluginI18n')) {
+    mocks['./pluginI18n'] = load('utils/pluginI18n', { '@/i18n': i18n });
+  }
   const exports = {};
   const output = ts.transpileModule(fs.readFileSync(require.resolve('../src/' + relative + '.ts'), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
@@ -702,4 +706,99 @@ test('menuGroup handles absolute child paths, non-ASCII group names, parentName 
   const hiddenGroup = permission.routers.find(item => item.name === '__mslx_plugin_group__:hidden-group');
   assert.ok(hiddenGroup);
   assert.equal(hiddenGroup.meta.hidden, true);
+});
+
+test('pluginConfig.i18n localizes routes, menuGroup, slots, header actions, and isolates custom defaultLocale', async () => {
+  const enI18n = require('./load-i18n.cjs')('en-US');
+  const enPluginI18n = load('utils/pluginI18n', { '@/i18n': enI18n });
+
+  // 自定义英文源语言 + 中文词典，验证 en-US 宿主下直接输出英文源文案
+  const enSource = enPluginI18n.createPluginI18n(
+    { 'zh-CN': { 'Hello {0}': '你好 {0}' } },
+    { defaultLocale: 'en-US' },
+  );
+  assert.equal(enSource.locale, 'en-US');
+  assert.equal(enSource.t('Hello {0}', ['MSLX']), 'Hello MSLX');
+
+  const twI18n = require('./load-i18n.cjs')('zh-TW');
+  const twPluginI18n = load('utils/pluginI18n', { '@/i18n': twI18n });
+  const twSource = twPluginI18n.createPluginI18n(
+    { 'zh-CN': { 'Hello {0}': '你好 {0}' }, 'zh-TW': { 'Hello {0}': '哈囉 {0}' } },
+    { defaultLocale: 'en-US' },
+  );
+  assert.equal(twSource.locale, 'zh-TW');
+  assert.equal(twSource.t('Hello {0}', ['MSLX']), '哈囉 MSLX');
+
+  // 通过 pluginManager 在英文宿主下验证菜单、分组、插槽与 HeaderAction 自动翻译及 i18n 实例注入
+  const captured = [];
+  const { PluginMultiNodeSupport } = load('api/model/plugins', { '@/i18n': enI18n });
+  const routes = new Map();
+  const permission = { routers: [], whiteListRouters: [] };
+  const ui = {
+    nodeId: 'local', loading: false, error: '', extensionsByNode: {},
+    clear() { ui.extensionsByNode = {}; ui.error = ''; },
+    registerExtension(slot, item, nodeId) {
+      const bucket = ui.extensionsByNode[nodeId] ||= {};
+      (bucket[slot] ||= []).push(item);
+    },
+  };
+  const loader = load('utils/pluginManager', {
+    '@/i18n': enI18n,
+    './pluginI18n': enPluginI18n,
+    '@/router': { __esModule: true, default: { hasRoute: name => routes.has(name), addRoute: route => { routes.set(route.name, route); return () => routes.delete(route.name); } } },
+    '@/layouts/index.vue': { name: 'HostLayout' },
+    '@/config/global': constants,
+    '@/store': { getPermissionStore: () => permission, usePluginUIStore: () => ui, useUserStore: () => ({ isAdmin: true }) },
+    '@/api/plugins': { getPluginList: async () => [{ id: 'demo-i18n', name: 'Demo', status: '已启用', entryPath: '/demo.js' }] },
+    '@/api/model/plugins': { PluginMultiNodeSupport },
+    './nodeTarget': { getPageNodeId: () => 'local', getNodeTarget: () => ({ baseUrl: 'http://master.test' }), pluginNodePages: new Set() },
+    './pluginNodeContext': { bindPluginComponent: (component, nodeId, pluginId, i18n) => { captured.push({ pluginId, i18n }); return { component, nodeId, pluginId, i18n }; } },
+    './pluginHeaderActions': headerActions,
+    './request': { request: { get: async () => ({ features: { pluginMultiNode: true } }) } },
+    importer: () => ({
+      pluginConfig: {
+        i18n: {
+          defaultLocale: 'zh-CN',
+          messages: {
+            'en-US': {
+              '工具箱': 'Toolbox',
+              '示例插件': 'Demo Plugin',
+              '子页': 'Sub Page',
+              '快捷操作': 'Quick Action',
+              '下拉菜单': 'Dropdown',
+              '子项 {0}': 'Item {0}',
+              '插件卡片': 'Plugin Card',
+            },
+          },
+        },
+        routes: [{
+          menuGroup: { name: 'demo-box', title: '工具箱', icon: 'tools' },
+          path: 'demo-i18n',
+          name: 'DemoI18nRoute',
+          component: {},
+          meta: { title: '示例插件' },
+          children: [{ path: 'sub', name: 'DemoI18nSub', component: {}, meta: { title: '子页' } }],
+        }],
+        extensions: [
+          { slot: 'instance-console-dropdown', label: '插件卡片', component: {} },
+          {
+            slot: 'header-action', id: 'group', label: '下拉菜单', type: 'dropdown',
+            items: [{ id: 'act', label: '快捷操作', type: 'action', run: () => {} }],
+          },
+        ],
+      },
+    }),
+  });
+
+  await loader.loadAllPlugins('local');
+  const group = permission.routers.find(item => item.name === '__mslx_plugin_group__:demo-box');
+  assert.equal(group.meta.title, 'Toolbox');
+  assert.equal(group.children[0].meta.title, 'Demo Plugin');
+  assert.equal(group.children[0].children[0].meta.title, 'Sub Page');
+  assert.equal(ui.extensionsByNode.local['instance-console-dropdown'][0].label, 'Plugin Card');
+  const headerItem = ui.extensionsByNode.local['header-action'][0];
+  assert.equal(headerItem.label, 'Dropdown');
+  assert.equal(headerItem.items[0].label, 'Quick Action');
+  assert.equal(headerItem.i18n.locale, 'en-US');
+  assert.equal(captured[0].i18n.t('子项 {0}', [1]), 'Item 1');
 });

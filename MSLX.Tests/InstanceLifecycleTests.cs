@@ -84,13 +84,16 @@ public class InstanceLifecycleTests : IDisposable
                 await controller.StopInstancesForUpdateAsync(100);
 
                 Assert.True(process.HasExited);
-                var message = Assert.Single(updateHub.HubClients.GroupProxy.Sent);
-                Assert.Equal("UpdateProgress", message.Method);
-                var payload = JObject.FromObject(Assert.Single(message.Args)!);
-                Assert.Equal("preparing", (string?)payload["stage"]);
-                var status = (string?)payload["status"];
-                Assert.Contains($"stop-test (#{instanceId})", status);
-                Assert.Contains($"stop-peer (#{peerId})", status);
+                Assert.Equal(MSLX.Daemon.Localization.DaemonMessages.Catalog.Languages.Count, updateHub.HubClients.GroupProxy.Sent.Count);
+                foreach (var message in updateHub.HubClients.GroupProxy.Sent)
+                {
+                    Assert.Equal("UpdateProgress", message.Method);
+                    var payload = JObject.FromObject(Assert.Single(message.Args)!);
+                    Assert.Equal("preparing", (string?)payload["stage"]);
+                    var status = (string?)payload["status"];
+                    Assert.Contains($"stop-test (#{instanceId})", status);
+                    Assert.Contains($"stop-peer (#{peerId})", status);
+                }
             }
             else
             {

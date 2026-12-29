@@ -8,6 +8,7 @@ public static class MSLX
     public static Interfaces.IMSLXHttp Http { get; private set; } = null!;
     public static IServices.IBackgroundTaskManager Tasks { get; private set; } = null!;
     public static Interfaces.IMSLXEvents Events { get; private set; } = null!;
+    public static Localization.PluginI18nFacade I18n { get; } = new();
     
     public static void Initialize(
         Interfaces.IMSLXConfig config, 

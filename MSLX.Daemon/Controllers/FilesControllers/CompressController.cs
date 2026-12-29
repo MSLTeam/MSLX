@@ -251,9 +251,7 @@ public class CompressController : ControllerBase
         }
         catch (Exception ex)
         {
-            var error = TaskText.FromException(ex);
-            var errorMsg = ex.Message.StartsWith(T("解压失败")) ? error : Msg("解压失败: {0}", error);
-            UpdateStatus2(taskId, $"Task_Decompress_{taskId}", "error", 0, errorMsg);
+            UpdateStatus2(taskId, $"Task_Decompress_{taskId}", "error", 0, Msg("解压失败: {0}", TaskText.FromException(ex)));
         }
     }
 

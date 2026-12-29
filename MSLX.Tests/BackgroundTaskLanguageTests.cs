@@ -159,6 +159,55 @@ public class BackgroundTaskLanguageTests
     }
 
     [Fact]
+    public async Task DaemonUpdateHub_JoinsLanguageGroupAndRendersJoinedTaskTextPerSubscriber()
+    {
+        var groups = new RecordingGroupManager();
+        var context = new StubHubCallerContext("conn-1");
+        using (MessageCatalog.UseLanguage("en-US"))
+        {
+            var hub = new DaemonUpdateHub { Groups = groups, Context = context };
+            await hub.OnConnectedAsync();
+        }
+        Assert.Equal([("conn-1", $"en-US:{DaemonUpdateHub.UpdateGroupId}")], groups.Added);
+
+        var rendered = new Dictionary<string, string>();
+        var text = Msg("正在关闭 {0} 个实例（{1}）", 2, TaskText.Join(Msg("、"), ["#1", "#2"]));
+        using (MessageCatalog.UseLanguage("en-US"))
+        {
+            await TaskProgress.SendAsync(new FakeHubClients(), DaemonUpdateHub.UpdateGroupId, text, (_, msg) =>
+            {
+                rendered[TaskProgress.Group(DaemonUpdateHub.UpdateGroupId)] = msg;
+                return Task.CompletedTask;
+            });
+        }
+        Assert.Equal("Stopping instances (2): #1, #2", rendered[$"en-US:{DaemonUpdateHub.UpdateGroupId}"]);
+        Assert.Equal("正在关闭 2 个实例（#1、#2）", rendered[$"zh-CN:{DaemonUpdateHub.UpdateGroupId}"]);
+        Assert.Equal("正在關閉 2 個執行個體（#1、#2）", rendered[$"zh-TW:{DaemonUpdateHub.UpdateGroupId}"]);
+    }
+
+    private sealed class RecordingGroupManager : Microsoft.AspNetCore.SignalR.IGroupManager
+    {
+        public List<(string ConnectionId, string GroupName)> Added { get; } = [];
+        public Task AddToGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default)
+        {
+            Added.Add((connectionId, groupName));
+            return Task.CompletedTask;
+        }
+        public Task RemoveFromGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class StubHubCallerContext(string connectionId) : Microsoft.AspNetCore.SignalR.HubCallerContext
+    {
+        public override string ConnectionId => connectionId;
+        public override string? UserIdentifier => null;
+        public override ClaimsPrincipal? User => null;
+        public override IDictionary<object, object?> Items { get; } = new Dictionary<object, object?>();
+        public override Microsoft.AspNetCore.Http.Features.IFeatureCollection Features { get; } = new Microsoft.AspNetCore.Http.Features.FeatureCollection();
+        public override CancellationToken ConnectionAborted => CancellationToken.None;
+        public override void Abort() { }
+    }
+
+    [Fact]
     public void PluginStrings_AreNeverTreatedAsKeysOrFormatStrings()
     {
         IBackgroundTaskManager plugin = _tasks;
@@ -171,5 +220,47 @@ public class BackgroundTaskLanguageTests
         Assert.Equal("下载: {0}", (string?)data["message"]);
         plugin.SetFailed(task.Id, "任务已取消");
         Assert.Equal("任务已取消", (string?)ReadTask()["message"]);
+    }
+
+    [Fact]
+    public void PluginTaskText_RendersPerViewerLanguageThroughInterface()
+    {
+        var pluginCatalog = MSLX.SDK.MSLX.I18n.FromDictionaries(new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            ["en-US"] = new Dictionary<string, string>
+            {
+                ["插件备份: {0}"] = "Plugin backup: {0}",
+                ["正在处理 {0}%"] = "Processing {0}%",
+                ["插件备份完成"] = "Plugin backup complete."
+            },
+            ["zh-TW"] = new Dictionary<string, string>
+            {
+                ["插件备份: {0}"] = "外掛備份：{0}",
+                ["正在处理 {0}%"] = "正在處理 {0}%",
+                ["插件备份完成"] = "外掛備份完成"
+            }
+        });
+
+        IBackgroundTaskManager plugin = _tasks;
+        var (task, _) = plugin.CreateTask(UserId, 42, TaskType.Plugin, pluginCatalog.Msg("插件备份: {0}", "world"), "world.zip");
+        plugin.UpdateProgress(task.Id, 50, pluginCatalog.Msg("正在处理 {0}%", 50));
+
+        using (MessageCatalog.UseLanguage("en-US"))
+        {
+            var data = ReadTask();
+            Assert.Equal("Plugin backup: world", (string?)data["title"]);
+            Assert.Equal("Processing 50%", (string?)data["message"]);
+        }
+        using (MessageCatalog.UseLanguage("zh-TW"))
+        {
+            var data = ReadTask();
+            Assert.Equal("外掛備份：world", (string?)data["title"]);
+            Assert.Equal("正在處理 50%", (string?)data["message"]);
+        }
+        plugin.SetSuccess(task.Id, pluginCatalog.Msg("插件备份完成"));
+        using (MessageCatalog.UseLanguage("en-US"))
+            Assert.Equal("Plugin backup complete.", (string?)ReadTask()["message"]);
+        using (MessageCatalog.UseLanguage("zh-CN"))
+            Assert.Equal("插件备份完成", (string?)ReadTask()["message"]);
     }
 }

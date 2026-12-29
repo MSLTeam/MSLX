@@ -144,9 +144,56 @@ public class RequestLanguageTests
             Assert.Equal("仅通用包", catalog.T("仅通用包"));
             Assert.Equal("示例 2", empty.T("示例 {0}", 2));
             Assert.Equal("CA 3", catalog.T("示例 {0}", 3));
+            Assert.True(catalog.TryTranslate("示例 {0}", out var hit));
+            Assert.Equal("CA {0}", hit);
+            Assert.False(catalog.TryTranslate("不存在的键", out var miss));
+            Assert.Equal("不存在的键", miss);
             Assert.Equal(1, resources.Opened);
         }
+        Assert.False(catalog.TryTranslate("示例 {0}", out var defaultMiss));
+        Assert.Equal("示例 {0}", defaultMiss);
         Assert.Equal("示例 4", catalog.T("示例 {0}", 4));
+    }
+
+    [Fact]
+    public void PluginI18n_SupportsDefaultDotNamingCustomSourceAndDictionaries()
+    {
+        var resources = new TestResources(new()
+        {
+            ["MSLX.Plugin.Sample.Localization.zh-CN.json"] = """{"Hello {0}":"你好 {0}","Only zh":"仅中文"}""",
+            ["MSLX.Plugin.Sample.Localization.zh-TW.json"] = """{"Hello {0}":"哈囉 {0}"}""",
+            ["MSLX.Plugin.Sample.Localization.ignored.json"] = "{}"
+        });
+        var cachedA = MSLX.SDK.MSLX.I18n.ForAssembly(resources, "en-US");
+        var cachedB = MSLX.SDK.MSLX.I18n.ForAssembly(resources, "en-US");
+        Assert.Same(cachedA, cachedB);
+        Assert.Equal("en-US", cachedA.DefaultLanguageTag);
+        Assert.Equal(["en-US", "zh-CN", "zh-TW"], cachedA.Languages);
+
+        using (MSLX.SDK.MSLX.I18n.UseLanguage("zh-CN"))
+        {
+            Assert.Equal("你好 World", cachedA.T("Hello {0}", "World"));
+            Assert.Equal("仅中文", cachedA.T("Only zh"));
+        }
+        using (MSLX.SDK.MSLX.I18n.UseLanguage("zh-HK"))
+        {
+            Assert.Equal("哈囉 World", cachedA.T("Hello {0}", "World"));
+            Assert.Equal("Only zh", cachedA.T("Only zh"));
+        }
+        using (MSLX.SDK.MSLX.I18n.UseLanguage("en-GB"))
+        {
+            Assert.Equal("Hello World", cachedA.T("Hello {0}", "World"));
+        }
+
+        var inline = MSLX.SDK.MSLX.I18n.FromDictionaries(new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            ["en-US"] = new Dictionary<string, string> { ["你好 {0}"] = "Hi {0}" },
+            ["zh-TW"] = new Dictionary<string, string> { ["你好 {0}"] = "您好 {0}" }
+        });
+        using (MSLX.SDK.MSLX.I18n.UseLanguage("en"))
+            Assert.Equal("Hi MSLX", inline.T("你好 {0}", "MSLX"));
+        using (MSLX.SDK.MSLX.I18n.UseLanguage("zh-Hant"))
+            Assert.Equal("您好 MSLX", inline.T("你好 {0}", "MSLX"));
     }
 
     private sealed class TestResources(Dictionary<string, string> resources) : Assembly

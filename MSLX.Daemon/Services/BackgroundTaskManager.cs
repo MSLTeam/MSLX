@@ -23,7 +23,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     public (BackgroundTaskItem, CancellationToken) CreateTask(string userId, uint instanceId, TaskType type, string title, string targetName)
         => CreateTask(userId, instanceId, type, (TaskText)title, targetName);
 
-    internal (BackgroundTaskItem, CancellationToken) CreateTask(string userId, uint instanceId, TaskType type, TaskText title, TaskText targetName)
+    public (BackgroundTaskItem, CancellationToken) CreateTask(string userId, uint instanceId, TaskType type, TaskText title, TaskText targetName)
     {
         var task = new BackgroundTaskItem
         {
@@ -47,7 +47,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     public void UpdateProgress(string taskId, int progress, string message, TaskState state = TaskState.Running)
         => UpdateProgress(taskId, progress, (TaskText)message, state);
 
-    internal void UpdateProgress(string taskId, int progress, TaskText message, TaskState state = TaskState.Running)
+    public void UpdateProgress(string taskId, int progress, TaskText message, TaskState state = TaskState.Running)
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
@@ -69,7 +69,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     public void SetSuccess(string taskId, string? message = null)
         => SetSuccess(taskId, message == null ? Msg("已完成") : (TaskText)message);
 
-    internal void SetSuccess(string taskId, TaskText message)
+    public void SetSuccess(string taskId, TaskText message)
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {
@@ -88,7 +88,7 @@ public class BackgroundTaskManager : IBackgroundTaskManager
     public void SetFailed(string taskId, string error)
         => SetFailed(taskId, (TaskText)error);
 
-    internal void SetFailed(string taskId, TaskText error)
+    public void SetFailed(string taskId, TaskText error)
     {
         if (_tasks.TryGetValue(taskId, out var task))
         {

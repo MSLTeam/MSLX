@@ -19,6 +19,7 @@ import { locale, t } from '@/i18n';
 import { request } from '@/utils/request';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { createPluginNodeContext, usePluginNodeContext } from '@/utils/pluginNodeContext';
+import { hostPluginI18n } from '@/utils/pluginI18n';
 
 // 抽屉默认显示关闭按钮
 Object.assign(TDesign.Drawer.props?.closeBtn ?? {}, { default: true });
@@ -31,6 +32,7 @@ Object.assign(TDesign.Drawer.props?.closeBtn ?? {}, { default: true });
 (window as any).mslxRequest = request;
 (window as any).MSLX_Stores = MSLXStores;
 (window as any).MSLX_NodeContext = { create: createPluginNodeContext, use: usePluginNodeContext };
+(window as any).MSLX_I18n = hostPluginI18n;
 (window as any).useFileUpload = useFileUpload;
 
 const app = createApp(App);

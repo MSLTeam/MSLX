@@ -9,6 +9,7 @@ import { BASE_URL_NAME, TOKEN_NAME } from '@/config/global';
 import { getPageNodeId, getNodeTarget, pluginNodePages } from './nodeTarget';
 import { bindPluginComponent } from './pluginNodeContext';
 import { HEADER_ACTION_SLOT, registerHeaderActions } from './pluginHeaderActions';
+import { normalizePluginI18n } from './pluginI18n';
 import { request } from './request';
 
 export const pluginStateChanged = ref(false);
@@ -118,6 +119,7 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
     const addedNodePages: string[] = [];
     const createdGroups: MenuGroupEntry[] = [];
     const groupMetaUpdates: Array<{ entry: MenuGroupEntry; spec: NormalizedMenuGroup }> = [];
+    const pluginI18n = normalizePluginI18n(config.i18n);
     try {
       const wrapRoute = (raw: any): any => {
         let component = raw.component;
@@ -126,10 +128,14 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
         else if (component === 'PLUGINS_PUBLIC_LAYOUT') component = () => import('@/layouts/plugins-public.vue');
         else if (typeof component === 'function') {
           const lazy = component;
-          component = async () => { const module = await lazy(); return bindPluginComponent(module.default || module, nodeId, id); };
-        } else if (component) component = markRaw(bindPluginComponent(component, nodeId, id));
+          component = async () => { const module = await lazy(); return bindPluginComponent(module.default || module, nodeId, id, pluginI18n); };
+        } else if (component) component = markRaw(bindPluginComponent(component, nodeId, id, pluginI18n));
+        const rawTitle = raw.meta?.title;
+        const localizedMeta = typeof rawTitle === 'string' && rawTitle
+          ? { ...raw.meta, title: pluginI18n.t(rawTitle) }
+          : { ...raw.meta };
         return { ...raw, component,
-          meta: { ...raw.meta, pluginOwner: id, nodeScoped: true, ...(nodeId !== 'local' && !raw.meta?.anonymous ? { anonymous: false } : {}) },
+          meta: { ...localizedMeta, pluginOwner: id, nodeScoped: true, ...(nodeId !== 'local' && !raw.meta?.anonymous ? { anonymous: false } : {}) },
           ...(raw.children ? { children: raw.children.filter(allowed).map(wrapRoute) } : {}),
         };
       };
@@ -148,6 +154,7 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
         } else if (raw.menuGroup !== undefined) {
           const spec = normalizeMenuGroup(raw.menuGroup);
           if (!spec) { console.warn(`插件 ${id} 的 menuGroup 配置无效，已跳过该路由`); continue; }
+          if (spec.hasTitle) spec.title = pluginI18n.t(spec.title);
           let entry = menuGroups.get(spec.key);
           if (!entry) {
             const groupRouteName = `__mslx_plugin_group__:${spec.key}`;
@@ -203,12 +210,13 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
         collect(route);
       }
       const extensions = config.extensions || [];
-      const headerActions = registerHeaderActions(extensions, id, nodeId, component => bindPluginComponent(component, nodeId, id));
+      const headerActions = registerHeaderActions(extensions, id, nodeId, component => bindPluginComponent(component, nodeId, id, pluginI18n), pluginI18n);
       const slotExtensions = extensions
         .filter((ext: any) => ext && ext.slot !== HEADER_ACTION_SLOT && ext.slot && ext.component)
         .map((ext: any) => ({
           ...ext, pluginId: id, nodeId,
-          component: markRaw(bindPluginComponent(ext.component, nodeId, id)),
+          ...(typeof ext.label === 'string' && ext.label ? { label: pluginI18n.t(ext.label) } : {}),
+          component: markRaw(bindPluginComponent(ext.component, nodeId, id, pluginI18n)),
           ...(ext.icon && typeof ext.icon === 'object' ? { icon: markRaw(ext.icon) } : {}),
         }));
       removers.push(...pluginRemovers);
