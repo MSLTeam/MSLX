@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import {
   AppIcon,
@@ -84,7 +85,7 @@ const enqueueVideoThumbnail = (fileName: string, fullPath: string) => {
     videoStatuses.value[fullPath] = 'loading';
     try {
       const dlToken = await getDownloadToken();
-      if (!dlToken) throw new Error('下载凭据获取失败');
+      if (!dlToken) throw new Error(t('下载凭据获取失败'));
       const videoUrl = getVideoStreamUrl(props.instanceId, fullPath, dlToken);
       await new Promise<void>((resolve) => {
         const video = document.createElement('video');
@@ -332,7 +333,7 @@ onUnmounted(() => {
       class="py-24 flex flex-col items-center justify-center text-[var(--td-text-color-secondary)]"
     >
       <file-icon size="48px" class="opacity-40 mb-3" />
-      <span class="text-sm font-medium">当前目录下暂无文件</span>
+      <span class="text-sm font-medium">{{ $t('当前目录下暂无文件') }}</span>
     </div>
 
     <!-- 大图标网格列表 -->
@@ -384,7 +385,7 @@ onUnmounted(() => {
                   value="decompress"
                   @click="emit('decompress', item)"
                 >
-                  <file-zip-icon class="mr-2" /> <span>解压</span>
+                  <file-zip-icon class="mr-2" /> <span>{{ $t('解压') }}</span>
                 </t-dropdown-item>
 
                 <t-dropdown-item
@@ -401,7 +402,7 @@ onUnmounted(() => {
                   <video-icon v-if="isVideo(item.name)" class="mr-2" />
                   <image-icon v-else-if="isImage(item.name)" class="mr-2" />
                   <edit-icon v-else class="mr-2" />
-                  <span>{{ isVideo(item.name) || isImage(item.name) ? '预览' : '编辑' }}</span>
+                  <span>{{ isVideo(item.name) || isImage(item.name) ? $t('预览') : $t('编辑') }}</span>
                 </t-dropdown-item>
 
                 <t-dropdown-item
@@ -409,15 +410,15 @@ onUnmounted(() => {
                   value="permission"
                   @click="emit('permission', item)"
                 >
-                  <lock-on-icon class="mr-2" /> <span>权限</span>
+                  <lock-on-icon class="mr-2" /> <span>{{ $t('权限') }}</span>
                 </t-dropdown-item>
 
                 <t-dropdown-item value="download" @click="emit('download', item)">
-                  <download-icon class="mr-2" /> <span>下载</span>
+                  <download-icon class="mr-2" /> <span>{{ $t('下载') }}</span>
                 </t-dropdown-item>
 
                 <t-dropdown-item value="rename" @click="emit('rename', item)">
-                  <edit-icon class="mr-2" /> <span>重命名</span>
+                  <edit-icon class="mr-2" /> <span>{{ $t('重命名') }}</span>
                 </t-dropdown-item>
 
                 <t-dropdown-item
@@ -425,7 +426,7 @@ onUnmounted(() => {
                   class="danger-item !text-red-500 hover:!bg-red-50 dark:hover:!bg-red-500/10 transition-colors"
                   @click="emit('delete', item)"
                 >
-                  <delete-icon class="mr-2" /> <span>删除</span>
+                  <delete-icon class="mr-2" /> <span>{{ $t('删除') }}</span>
                 </t-dropdown-item>
               </t-dropdown-menu>
             </template>
@@ -512,7 +513,7 @@ onUnmounted(() => {
           <div
             class="mt-1.5 flex items-center justify-between text-[11px] text-[var(--td-text-color-secondary)] font-mono px-0.5"
           >
-            <span>{{ item.type === 'folder' ? '文件夹' : formatSize(item.size) }}</span>
+            <span>{{ item.type === 'folder' ? $t('文件夹') : formatSize(item.size) }}</span>
             <span>{{ formatTime(item.lastModified) }}</span>
           </div>
         </div>

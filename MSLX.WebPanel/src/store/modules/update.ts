@@ -1,4 +1,5 @@
 // src/store/update.ts
+import { t } from '@/i18n';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -71,21 +72,21 @@ export const useUpdateStore = defineStore('update', () => {
         showUpdateModal.value = true;
 
         if (force) {
-          MessagePlugin.success('发现新版本！');
+          MessagePlugin.success(t('发现新版本！'));
         }
       } else {
         if (force) {
           if (data.environment === 'fnos') {
-            MessagePlugin.success('请前往飞牛应用商店检查更新！');
+            MessagePlugin.success(t('请前往飞牛应用商店检查更新！'));
           } else {
-            MessagePlugin.success('当前已是最新版本');
+            MessagePlugin.success(t('当前已是最新版本'));
           }
         }
       }
     } catch (error) {
       console.error('[Update] 检查更新失败:', error);
       if (force) {
-        MessagePlugin.error('检查更新失败，请检查网络日志');
+        MessagePlugin.error(t('检查更新失败，请检查网络日志'));
       }
     } finally {
       loading.value = false;
@@ -96,7 +97,7 @@ export const useUpdateStore = defineStore('update', () => {
   const handleSkipVersion = () => {
     if (updateInfo.value?.latestVersion) {
       localStorage.setItem('mslx-skip-version', updateInfo.value.latestVersion);
-      MessagePlugin.success('已跳过该版本，下次将不再提醒');
+      MessagePlugin.success(t('已跳过该版本，下次将不再提醒'));
       showUpdateModal.value = false;
     }
   };

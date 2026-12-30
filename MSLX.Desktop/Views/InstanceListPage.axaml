@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:suki="clr-namespace:SukiUI.Controls;assembly=SukiUI"
@@ -16,7 +17,7 @@
 				<RowDefinition Height="*"/>
 			</Grid.RowDefinitions>
 			<StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="15">
-				<TextBlock Classes="h3" Text="实例列表"/>
+				<TextBlock Classes="h3" Text="{loc:Translate '实例列表'}"/>
 				<Button x:Name="RefreshBtn" Click="RefreshBtn_Click" VerticalAlignment="Center">
 					<micon:MaterialIcon Kind="Refresh"/>
 				</Button>
@@ -58,13 +59,13 @@
 											</StackPanel>
 											<!-- 使用 Grid 限制宽度，过长的路径/核心名以省略号截断，悬停显示完整内容 -->
 											<Grid ColumnDefinitions="Auto,*">
-												<TextBlock Text="目录："/>
+												<TextBlock Text="{loc:Translate '目录：'}"/>
 												<TextBlock Grid.Column="1" Text="{Binding Base}"
 														   TextTrimming="PathSegmentEllipsis"
 														   ToolTip.Tip="{Binding Base}"/>
 											</Grid>
 											<Grid ColumnDefinitions="Auto,*">
-												<TextBlock Text="核心："/>
+												<TextBlock Text="{loc:Translate '核心：'}"/>
 												<TextBlock Grid.Column="1" Text="{Binding Core, Converter={x:Static ic:CoreNameConverter.Instance}}"
 														   TextTrimming="CharacterEllipsis"
 														   ToolTip.Tip="{Binding $self.Text}"/>
@@ -86,7 +87,7 @@
 														Tag="{Binding ID}">
 													<StackPanel Orientation="Horizontal">
 														<micon:MaterialIcon Kind="Play"/>
-														<TextBlock Text="运行"/>
+														<TextBlock Text="{loc:Translate '运行'}"/>
 													</StackPanel>
 												</Button>
 												<Button Grid.Column="1"
@@ -106,7 +107,7 @@
 														Tag="{Binding ID}">
 													<StackPanel Orientation="Horizontal">
 														<micon:MaterialIcon Foreground="{DynamicResource SukiPrimaryColor}" Kind="FolderOutline"/>
-														<TextBlock Margin="3,0,0,0" Text="打开文件夹"/>
+														<TextBlock Margin="3,0,0,0" Text="{loc:Translate '打开文件夹'}"/>
 													</StackPanel>
 												</Button>
 												<Button Grid.Column="1"
@@ -130,8 +131,8 @@
 					</ItemsControl>
 				</ScrollViewer>
 				<controls:EmptyStateControl IsVisible="{Binding Source={x:Static models:InstanceModel.Current}, Path=ServerList.Count, Converter={x:Static ic:CountToInverseBoolConverter.Instance}}"
-										   Title="暂无实例"
-										   Description="点击 + 按钮创建新实例"
+										   Title="{loc:Translate '暂无实例'}"
+										   Description="{loc:Translate '点击 + 按钮创建新实例'}"
 										   IconKind="Server"/>
 			</Grid>
 			<StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right" Spacing="5">

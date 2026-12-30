@@ -6,6 +6,7 @@ import { MessagePlugin } from 'tdesign-vue-next';
 import { useSettingStore, useWebpanelStore } from '@/store';
 import ColorContainer from '@/components/color/index.vue';
 import STYLE_CONFIG from '@/config/style';
+import { changeLocale, languages, locale, t } from '@/i18n';
 
 const settingStore = useSettingStore();
 const webpanelStore = useWebpanelStore();
@@ -103,7 +104,7 @@ const changeColor = (hex: string) => {
 const handleResetDefault = () => {
   settingStore.resetToDefault(webpanelStore.settings);
   formData.value = { ...initStyleConfig() };
-  MessagePlugin.success('已恢复为面板默认主题样式');
+  MessagePlugin.success(t('已恢复为面板默认主题样式'));
 };
 
 watch(
@@ -145,24 +146,42 @@ const handleCloseDrawer = () => {
     v-model:visible="showSettingPanel"
     :size="drawerSize"
     :footer="false"
-    header="面板样式"
+    :header="$t('面板设置')"
     class="setting-drawer-container"
     @close-btn-click="handleCloseDrawer"
   >
     <div class="p-6 sm:p-8 space-y-10 pb-24">
       <t-form ref="form" :data="formData" label-align="left" class="space-y-10">
+        <section>
+          <div class="flex items-center justify-between gap-3">
+            <label for="panel-language" class="text-sm font-medium">{{ $t('界面语言') }}</label>
+            <select
+              id="panel-language"
+              class="rounded-lg border border-[var(--td-component-border)] bg-[var(--td-bg-color-container)] px-3 py-2"
+              :value="locale"
+              @change="changeLocale(($event.target as HTMLSelectElement).value)"
+            >
+              <option v-for="item in languages" :key="item.value" :value="item.value" :lang="item.value">
+                {{ item.label }}
+              </option>
+            </select>
+          </div>
+          <p class="mt-2 text-xs text-[var(--td-text-color-secondary)]">
+            {{ $t('切换语言会重新加载页面，请先保存更改。') }}
+          </p>
+        </section>
         <!-- 主题模式设置 -->
         <section>
           <div class="text-[13px] font-bold text-[var(--td-text-color-secondary)] mb-4 tracking-widest uppercase">
-            主题模式
+            {{ $t('主题模式') }}
           </div>
           <div class="flex flex-col gap-3">
             <div
               class="drawer-card flex items-center justify-between p-4 rounded-xl border transition-colors"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">跟随系统</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">自动切换明暗外观</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('跟随系统') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('自动切换明暗外观') }}</span>
               </div>
               <t-switch v-model="isAutoMode" size="large" @change="onAutoModeChange" />
             </div>
@@ -172,8 +191,8 @@ const handleCloseDrawer = () => {
               class="drawer-card flex items-center justify-between p-4 rounded-xl border transition-colors animate-fade-in"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">暗黑模式</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">手动开启或关闭</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('暗黑模式') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('手动开启或关闭') }}</span>
               </div>
               <t-switch v-model="isDarkMode" size="large" @change="onDarkModeChange" />
             </div>
@@ -183,14 +202,14 @@ const handleCloseDrawer = () => {
         <!-- 个性化设置 -->
         <section>
           <div class="text-[13px] font-bold text-[var(--td-text-color-secondary)] mb-4 tracking-widest uppercase">
-            个性化
+            {{ $t('个性化') }}
           </div>
           <div
             class="drawer-card flex items-center justify-between p-4 rounded-xl border transition-colors"
           >
             <div class="flex flex-col">
-              <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">开启背景美化</span>
-              <span class="text-[11px] text-zinc-400 mt-0.5">启用毛玻璃卡片与自定义壁纸</span>
+              <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('开启背景美化') }}</span>
+              <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('启用毛玻璃卡片与自定义壁纸') }}</span>
             </div>
             <t-switch v-model="formData.enableCustomTheme" size="large" @change="onCustomThemeChange" />
           </div>
@@ -199,7 +218,7 @@ const handleCloseDrawer = () => {
         <!-- 🚀 颜值升级：带背景托盘与光环聚焦的主题色面板 -->
         <section>
           <div class="text-[13px] font-bold text-[var(--td-text-color-secondary)] mb-4 tracking-widest uppercase">
-            主题色
+            {{ $t('主题色') }}
           </div>
           <div class="drawer-card p-5 rounded-xl border">
             <div class="flex flex-wrap gap-4 items-center">
@@ -272,15 +291,15 @@ const handleCloseDrawer = () => {
 
         <section>
           <div class="text-[13px] font-bold text-[var(--td-text-color-secondary)] mb-4 tracking-widest uppercase">
-            导航布局
+            {{ $t('导航布局') }}
           </div>
           <div class="flex flex-col gap-3">
             <div
               class="drawer-card flex items-center justify-between p-4 rounded-xl border transition-colors"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">当前布局</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">移动端默认顶栏，自定义后保留所选布局</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('当前布局') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('移动端默认顶栏，自定义后保留所选布局') }}</span>
               </div>
 
               <!-- 滑动底座 -->
@@ -303,7 +322,7 @@ const handleCloseDrawer = () => {
                   "
                   @click="onLayoutChange('side')"
                 >
-                  侧边栏
+                  {{ $t('侧边栏') }}
                 </div>
                 <!-- 顶栏按钮 -->
                 <div
@@ -315,7 +334,7 @@ const handleCloseDrawer = () => {
                   "
                   @click="onLayoutChange('top')"
                 >
-                  顶栏
+                  {{ $t('顶栏') }}
                 </div>
               </div>
             </div>
@@ -325,8 +344,8 @@ const handleCloseDrawer = () => {
               class="drawer-card flex items-center justify-between p-4 rounded-xl border transition-colors animate-fade-in"
             >
               <div class="flex flex-col">
-                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">自动折叠菜单</span>
-                <span class="text-[11px] text-zinc-400 mt-0.5">开启后仅允许展开一个菜单</span>
+                <span class="text-[14px] font-bold text-[var(--td-text-color-primary)]">{{ $t('自动折叠菜单') }}</span>
+                <span class="text-[11px] text-zinc-400 mt-0.5">{{ $t('开启后仅允许展开一个菜单') }}</span>
               </div>
               <t-switch v-model="formData.expandMutex" size="large" @change="onExpandMutexChange" />
             </div>
@@ -339,11 +358,11 @@ const handleCloseDrawer = () => {
           class="flex items-center justify-between p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40"
         >
           <div class="flex flex-col">
-            <span class="text-[13px] font-bold text-amber-900 dark:text-amber-200">当前已自定义样式</span>
-            <span class="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-0.5">当前使用您偏好的专属外观配置</span>
+            <span class="text-[13px] font-bold text-amber-900 dark:text-amber-200">{{ $t('当前已自定义样式') }}</span>
+            <span class="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-0.5">{{ $t('当前使用您偏好的专属外观配置') }}</span>
           </div>
           <t-button variant="outline" theme="warning" size="small" @click="handleResetDefault">
-            恢复默认
+            {{ $t('恢复默认') }}
           </t-button>
         </div>
       </t-form>

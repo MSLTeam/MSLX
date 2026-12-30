@@ -55,7 +55,11 @@ const getMenuList = (list: MenuRoute[], basePath?: string): ListItemType[] => {
   });
   return list
     .map((item) => {
-      const path = basePath && !item.path.includes(basePath) ? `${basePath}/${item.path}` : item.path;
+      const path = item.path.startsWith('/')
+        ? item.path
+        : basePath && !item.path.includes(basePath)
+          ? `${basePath}/${item.path}`
+          : item.path;
       return {
         path,
         title: item.meta?.title,
@@ -167,7 +171,7 @@ const getTarget = (path: string) => nodeNavigationUrl(path);
     <t-submenu
       v-if="isHorizontal && overflowList.length > 0"
       name="more-menu"
-      title="更多"
+      :title="$t('更多')"
       class="modern-submenu"
     >
       <template #icon>

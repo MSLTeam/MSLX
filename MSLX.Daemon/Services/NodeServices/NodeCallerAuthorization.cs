@@ -39,7 +39,7 @@ public static class NodeCallerAuthorization
     public static IEnumerable<Claim> CreateNodeClaims(ClaimsPrincipal caller, UserInfo user, string nodeId)
     {
         if (!TryGetApiKey(caller, user, out var apiKey))
-            throw new HttpRequestException("APIKey 已失效，请检查主节点密钥", null, System.Net.HttpStatusCode.Unauthorized);
+            throw new HttpRequestException(T("APIKey 已失效，请检查主节点密钥"), null, System.Net.HttpStatusCode.Unauthorized);
         var source = caller.FindFirst(SourceClaim)!.Value;
         // 从同一份已校验密钥快照生成节点指纹，避免密钥重置与签发并发时串用新密钥。
         return [new Claim(NodeSourceClaim, source), new Claim(NodeProofClaim, Fingerprint(source, user.Id, apiKey, nodeId))];

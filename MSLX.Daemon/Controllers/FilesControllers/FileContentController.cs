@@ -32,7 +32,7 @@ public class FileContentController : ControllerBase
             // 正常服务端文件
             var server = IConfigBase.ServerList.GetServer(id);
             if (server == null)
-                return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+                return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
 
             basePath = server.Base;
             encoding = FileUtils.GetFileEncodingByString(server.FileEncoding);
@@ -61,7 +61,7 @@ public class FileContentController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "管理员已禁止普通用户修改隧道配置"
+                    Message = T("管理员已禁止普通用户修改隧道配置")
                 });
             }
         }
@@ -70,7 +70,7 @@ public class FileContentController : ControllerBase
 
         // 检查文件是否存在
         if (!System.IO.File.Exists(targetPath))
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "文件不存在" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("文件不存在") });
 
         // 根据后缀快速拦截
         var ext = Path.GetExtension(targetPath).ToLower();
@@ -88,7 +88,7 @@ public class FileContentController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = "该文件类型不支持在线编辑，请下载后查看。"
+                Message = T("该文件类型不支持在线编辑，请下载后查看。")
             });
         }
 
@@ -101,7 +101,7 @@ public class FileContentController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 400,
-                Message = $"文件过大 ({fileSize / 1024}KB)，不支持在线编辑。请下载后查看。"
+                Message = T("文件过大 ({0}KB)，不支持在线编辑。请下载后查看。", fileSize / 1024)
             });
         }
 
@@ -120,7 +120,7 @@ public class FileContentController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "检测到二进制内容，不支持在线编辑。"
+                    Message = T("检测到二进制内容，不支持在线编辑。")
                 });
             }
         }
@@ -136,7 +136,7 @@ public class FileContentController : ControllerBase
                 return Ok(new ApiResponse<string>
                 {
                     Code = 200,
-                    Message = "读取成功",
+                    Message = T("读取成功"),
                     Data = content
                 });
             }
@@ -146,7 +146,7 @@ public class FileContentController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"读取文件失败: {ex.Message}"
+                Message = T("读取文件失败: {0}", ex.Message)
             });
         }
     }
@@ -159,20 +159,20 @@ public class FileContentController : ControllerBase
         
         if (string.IsNullOrWhiteSpace(request.Name))
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "文件夹名字不能为空" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("文件夹名字不能为空") });
         }
         
         // 合法？
         char[] invalidChars = Path.GetInvalidFileNameChars();
         if (request.Name.IndexOfAny(invalidChars) >= 0)
         {
-             return BadRequest(new ApiResponse<object> { Code = 400, Message = "文件夹名字包含非法字符" });
+             return BadRequest(new ApiResponse<object> { Code = 400, Message = T("文件夹名字包含非法字符") });
         }
         
         var server = IConfigBase.ServerList.GetServer(id);
         if (server == null)
         {
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "实例不存在" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("实例不存在") });
         }
 
         // 组合完整路径：用户当前路径 + 新文件夹名
@@ -189,11 +189,11 @@ public class FileContentController : ControllerBase
         // 检查冲突
         if (Directory.Exists(finalPath))
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "该文件夹已存在" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("该文件夹已存在") });
         }
         if (System.IO.File.Exists(finalPath))
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "存在同名文件" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("存在同名文件") });
         }
 
         try
@@ -204,7 +204,7 @@ public class FileContentController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "文件夹创建成功"
+                Message = T("文件夹创建成功")
             });
         }
         catch (Exception ex)
@@ -212,7 +212,7 @@ public class FileContentController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"创建失败: {ex.Message}"
+                Message = T("创建失败: {0}", ex.Message)
             });
         }
     }
@@ -223,7 +223,7 @@ public class FileContentController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(request.Path))
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "文件路径不能为空" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("文件路径不能为空") });
         }
 
         var userId = User?.FindFirst("UserId")?.Value ?? "";
@@ -245,7 +245,7 @@ public class FileContentController : ControllerBase
             var server = IConfigBase.ServerList.GetServer(id);
             if (server == null)
             {
-                return NotFound(new ApiResponse<object> { Code = 404, Message = "找不到指定的实例" });
+                return NotFound(new ApiResponse<object> { Code = 404, Message = T("找不到指定的实例") });
             }
             basePath = server.Base;
             
@@ -277,7 +277,7 @@ public class FileContentController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "管理员已禁止普通用户修改隧道配置"
+                    Message = T("管理员已禁止普通用户修改隧道配置")
                 });
             }
         }
@@ -298,7 +298,7 @@ public class FileContentController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "文件保存成功"
+                Message = T("文件保存成功")
             });
         }
         catch (IOException ex)
@@ -307,7 +307,7 @@ public class FileContentController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"文件正被占用或无法写入: {ex.Message}"
+                Message = T("文件正被占用或无法写入: {0}", ex.Message)
             });
         }
         catch (Exception ex)
@@ -315,7 +315,7 @@ public class FileContentController : ControllerBase
             return StatusCode(500, new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"保存失败: {ex.Message}"
+                Message = T("保存失败: {0}", ex.Message)
             });
         }
     }

@@ -178,7 +178,7 @@ namespace MSLX.Daemon.Services.ResourceServices
             var provider = _providers.FirstOrDefault(p => p.ProviderType == providerType);
             if (provider == null)
             {
-                throw new NotSupportedException($"提供商 {providerType} 不存在.");
+                throw new NotSupportedException(T("提供商 {0} 不存在.", providerType));
             }
             return await provider.GetResourceAsync(id, useMirror);
         }
@@ -188,7 +188,7 @@ namespace MSLX.Daemon.Services.ResourceServices
             var provider = _providers.FirstOrDefault(p => p.ProviderType == providerType);
             if (provider == null)
             {
-                throw new NotSupportedException($"提供商 {providerType} 不存在.");
+                throw new NotSupportedException(T("提供商 {0} 不存在.", providerType));
             }
             return await provider.GetVersionsAsync(id, gameVersion, loader, useMirror);
         }

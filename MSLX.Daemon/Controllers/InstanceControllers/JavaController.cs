@@ -24,7 +24,7 @@ public class JavaController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = refresh ? "刷新成功" : "获取成功",
+            Message = refresh ? T("刷新成功") : T("获取成功"),
             Data = javaList
         });
     }

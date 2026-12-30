@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, onMounted, watch } from 'vue';
 import { Loading as TLoading, Icon as TIcon } from 'tdesign-vue-next';
 import { request } from '@/utils/request';
@@ -18,7 +19,7 @@ watch(isDark, () => {
 
 async function fetchAnnouncement() {
   loading.value = true;
-  const fallbackMarkdown = '## 🔴 公告加载失败\n- 请检查网络连接或联系管理员。';
+  const fallbackMarkdown = t('## 🔴 公告加载失败\n- 请检查网络连接或联系管理员。');
 
   try {
     const res = await request.get({
@@ -57,11 +58,11 @@ const handleMdClick = (e: MouseEvent) => {
 
     <div class="flex items-center gap-2 p-5 sm:px-6 pb-4  dark:border-zinc-700/50 text-left">
       <t-icon name="system-messages" class="text-[var(--color-primary)] text-lg" />
-      <h3 class="text-[16px] font-bold text-[var(--td-text-color-primary)] m-0">系统公告</h3>
+      <h3 class="text-[16px] font-bold text-[var(--td-text-color-primary)] m-0">{{ $t('系统公告') }}</h3>
     </div>
 
     <div class="p-5 sm:px-6 text-left w-full min-h-[150px]">
-      <t-loading :loading="loading" text="加载中..." size="small" class="w-full">
+      <t-loading :loading="loading" :text="$t('加载中...')" size="small" class="w-full">
         <div class="w-full overflow-y-auto custom-scrollbar" @click="handleMdClick">
           <md-preview
             editor-id="announcement-preview"

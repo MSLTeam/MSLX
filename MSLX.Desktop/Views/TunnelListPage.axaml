@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:suki="clr-namespace:SukiUI.Controls;assembly=SukiUI"
@@ -17,7 +18,7 @@
   <suki:GlassCard Margin="10">
     <Grid RowDefinitions="Auto,*">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="15">
-            <TextBlock Text="隧道列表" Classes="h3"/>
+            <TextBlock Text="{loc:Translate '隧道列表'}" Classes="h3"/>
             <Button VerticalAlignment="Center" Click="RefreshBtn_Click">
                 <icons:MaterialIcon Kind="Refresh"/>
             </Button>
@@ -70,8 +71,8 @@
                 </ItemsControl>
             </ScrollViewer>
             <controls:EmptyStateControl IsVisible="{Binding Tunnels.Count, Converter={x:Static ic:CountToInverseBoolConverter.Instance}}"
-                                       Title="暂无隧道"
-                                       Description="点击 + 按钮添加新隧道"
+                                       Title="{loc:Translate '暂无隧道'}"
+                                       Description="{loc:Translate '点击 + 按钮添加新隧道'}"
                                        IconKind="Tunnel"/>
         </Grid>
     </Grid>

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
@@ -10,7 +11,7 @@
       <ContentControl x:Name="MainContent"/>
       <Button VerticalAlignment="Top" HorizontalAlignment="Right"
               CornerRadius="36" Height="24" Width="24" Padding="0" Margin="15"
-               ToolTip.Tip="关闭当前页面"
+               ToolTip.Tip="{loc:Translate '关闭当前页面'}"
               Click="CloseBtn_Click">
           <icons:MaterialIcon Kind="Close"/>
       </Button>

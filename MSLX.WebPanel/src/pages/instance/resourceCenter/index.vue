@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { t } from '@/i18n';
 import { ref, reactive, onMounted, onBeforeUnmount, computed, watch } from 'vue';
 import { SearchIcon } from 'tdesign-icons-vue-next';
 import { searchResources, getResourceVersions, getResourceDetail } from '@/api/resourceCenter';
@@ -14,17 +15,17 @@ import LoadingCard from '@/components/loading-card/index.vue';
 
 const typeOptions = [
   { label: 'Mod', value: 0 },
-  { label: '资源包', value: 1 },
-  { label: '数据包', value: 2 },
-  { label: '光影', value: 3 },
-  { label: '整合包', value: 4 },
-  { label: '插件', value: 5 },
+  { label: t('资源包'), value: 1 },
+  { label: t('数据包'), value: 2 },
+  { label: t('光影'), value: 3 },
+  { label: t('整合包'), value: 4 },
+  { label: t('插件'), value: 5 },
 ];
 
 const loaderOptions = computed(() => {
   if (filter.type === 5) {
     return [
-      { label: '全部加载器', value: '' },
+      { label: t('全部加载器'), value: '' },
       { label: 'Bukkit', value: 'Bukkit' },
       { label: 'Paper', value: 'Paper' },
       { label: 'Spigot', value: 'Spigot' },
@@ -35,7 +36,7 @@ const loaderOptions = computed(() => {
     ];
   } else if (filter.type === 0) {
     return [
-      { label: '全部加载器', value: '' },
+      { label: t('全部加载器'), value: '' },
       { label: 'Forge', value: 'Forge' },
       { label: 'Fabric', value: 'Fabric' },
       { label: 'NeoForge', value: 'NeoForge' },
@@ -57,87 +58,87 @@ const categoryOptions = computed<CategoryOption[]>(() => {
   switch (filter.type) {
     case 0: // Mod (模组)
       return [
-        { label: '全部分类', value: '', icon: 'app' },
-        { label: '科技与机械', value: 'technology', icon: 'setting' },
-        { label: '魔法探秘', value: 'magic', icon: 'star' },
-        { label: '冒险与探索', value: 'adventure', icon: 'explore' },
-        { label: '建筑与装饰', value: 'decoration', icon: 'palette' },
-        { label: '性能优化', value: 'optimization', icon: 'dashboard' },
-        { label: '实用工具', value: 'utility', icon: 'tools' },
-        { label: '存储与物品', value: 'storage', icon: 'folder' },
-        { label: '农业与饮食', value: 'food', icon: 'apple' },
-        { label: '装备与战斗', value: 'equipment', icon: 'user-safety' },
-        { label: '游戏机制', value: 'game-mechanics', icon: 'gamepad' },
-        { label: '世界生成', value: 'worldgen', icon: 'map' },
-        { label: '交通与载具', value: 'transportation', icon: 'rocket' },
-        { label: '社交与联机', value: 'social', icon: 'chat' },
-        { label: '恶搞娱乐', value: 'cursed', icon: 'heart' },
+        { label: t('全部分类'), value: '', icon: 'app' },
+        { label: t('科技与机械'), value: 'technology', icon: 'setting' },
+        { label: t('魔法探秘'), value: 'magic', icon: 'star' },
+        { label: t('冒险与探索'), value: 'adventure', icon: 'explore' },
+        { label: t('建筑与装饰'), value: 'decoration', icon: 'palette' },
+        { label: t('性能优化'), value: 'optimization', icon: 'dashboard' },
+        { label: t('实用工具'), value: 'utility', icon: 'tools' },
+        { label: t('存储与物品'), value: 'storage', icon: 'folder' },
+        { label: t('农业与饮食'), value: 'food', icon: 'apple' },
+        { label: t('装备与战斗'), value: 'equipment', icon: 'user-safety' },
+        { label: t('游戏机制'), value: 'game-mechanics', icon: 'gamepad' },
+        { label: t('世界生成'), value: 'worldgen', icon: 'map' },
+        { label: t('交通与载具'), value: 'transportation', icon: 'rocket' },
+        { label: t('社交与联机'), value: 'social', icon: 'chat' },
+        { label: t('恶搞娱乐'), value: 'cursed', icon: 'heart' },
       ];
     case 5: // 插件
       return [
-        { label: '全部分类', value: '', icon: 'app' },
-        { label: '管理与运维', value: 'management', icon: 'control-platform' },
-        { label: '经济与商业', value: 'economy', icon: 'cart' },
-        { label: '实用工具', value: 'utility', icon: 'tools' },
-        { label: '社交与聊天', value: 'social', icon: 'chat' },
-        { label: '游戏机制', value: 'game-mechanics', icon: 'gamepad' },
-        { label: '小游戏', value: 'minigame', icon: 'play-circle' },
-        { label: '性能优化', value: 'optimization', icon: 'dashboard' },
-        { label: '冒险与RPG', value: 'adventure', icon: 'explore' },
-        { label: '世界与地图', value: 'worldgen', icon: 'map' },
-        { label: '物品与存储', value: 'storage', icon: 'folder' },
-        { label: '传送与交通', value: 'transportation', icon: 'rocket' },
-        { label: '装备与战斗', value: 'equipment', icon: 'user-safety' },
-        { label: '魔法系统', value: 'magic', icon: 'star' },
-        { label: '科技机制', value: 'technology', icon: 'layers' },
-        { label: '建筑装饰', value: 'decoration', icon: 'palette' },
-        { label: '恶搞娱乐', value: 'cursed', icon: 'heart' },
+        { label: t('全部分类'), value: '', icon: 'app' },
+        { label: t('管理与运维'), value: 'management', icon: 'control-platform' },
+        { label: t('经济与商业'), value: 'economy', icon: 'cart' },
+        { label: t('实用工具'), value: 'utility', icon: 'tools' },
+        { label: t('社交与聊天'), value: 'social', icon: 'chat' },
+        { label: t('游戏机制'), value: 'game-mechanics', icon: 'gamepad' },
+        { label: t('小游戏'), value: 'minigame', icon: 'play-circle' },
+        { label: t('性能优化'), value: 'optimization', icon: 'dashboard' },
+        { label: t('冒险与RPG'), value: 'adventure', icon: 'explore' },
+        { label: t('世界与地图'), value: 'worldgen', icon: 'map' },
+        { label: t('物品与存储'), value: 'storage', icon: 'folder' },
+        { label: t('传送与交通'), value: 'transportation', icon: 'rocket' },
+        { label: t('装备与战斗'), value: 'equipment', icon: 'user-safety' },
+        { label: t('魔法系统'), value: 'magic', icon: 'star' },
+        { label: t('科技机制'), value: 'technology', icon: 'layers' },
+        { label: t('建筑装饰'), value: 'decoration', icon: 'palette' },
+        { label: t('恶搞娱乐'), value: 'cursed', icon: 'heart' },
       ];
     case 1: // 资源包
       return [
-        { label: '全部分类', value: '', icon: 'app' },
-        { label: '原版风格', value: 'vanilla-like', icon: 'brush' },
-        { label: '写实逼真', value: 'photorealistic', icon: 'image' },
-        { label: '中世纪', value: 'medieval', icon: 'city' },
-        { label: '现代风格', value: 'modern', icon: 'city' },
-        { label: '蒸汽朋克', value: 'steampunk', icon: 'setting' },
-        { label: '16x 分辨率', value: '16x', icon: 'format-vertical-align-center' },
-        { label: '32x 分辨率', value: '32x', icon: 'format-vertical-align-center' },
-        { label: '64x 分辨率', value: '64x', icon: 'format-vertical-align-center' },
-        { label: '128x 分辨率', value: '128x', icon: 'format-vertical-align-center' },
-        { label: '256x+ 分辨率', value: '256x+', icon: 'format-vertical-align-center' },
+        { label: t('全部分类'), value: '', icon: 'app' },
+        { label: t('原版风格'), value: 'vanilla-like', icon: 'brush' },
+        { label: t('写实逼真'), value: 'photorealistic', icon: 'image' },
+        { label: t('中世纪'), value: 'medieval', icon: 'city' },
+        { label: t('现代风格'), value: 'modern', icon: 'city' },
+        { label: t('蒸汽朋克'), value: 'steampunk', icon: 'setting' },
+        { label: t('16x 分辨率'), value: '16x', icon: 'format-vertical-align-center' },
+        { label: t('32x 分辨率'), value: '32x', icon: 'format-vertical-align-center' },
+        { label: t('64x 分辨率'), value: '64x', icon: 'format-vertical-align-center' },
+        { label: t('128x 分辨率'), value: '128x', icon: 'format-vertical-align-center' },
+        { label: t('256x+ 分辨率'), value: '256x+', icon: 'format-vertical-align-center' },
       ];
     case 2: // 数据包
       return [
-        { label: '全部分类', value: '', icon: 'app' },
-        { label: '冒险与探索', value: 'adventure', icon: 'explore' },
-        { label: '游戏机制', value: 'game-mechanics', icon: 'gamepad' },
-        { label: '实用工具', value: 'utility', icon: 'tools' },
-        { label: '魔法探秘', value: 'magic', icon: 'star' },
-        { label: '科技机械', value: 'technology', icon: 'setting' },
-        { label: '世界生成', value: 'worldgen', icon: 'map' },
-        { label: '建筑与装饰', value: 'decoration', icon: 'palette' },
-        { label: '性能优化', value: 'optimization', icon: 'dashboard' },
+        { label: t('全部分类'), value: '', icon: 'app' },
+        { label: t('冒险与探索'), value: 'adventure', icon: 'explore' },
+        { label: t('游戏机制'), value: 'game-mechanics', icon: 'gamepad' },
+        { label: t('实用工具'), value: 'utility', icon: 'tools' },
+        { label: t('魔法探秘'), value: 'magic', icon: 'star' },
+        { label: t('科技机械'), value: 'technology', icon: 'setting' },
+        { label: t('世界生成'), value: 'worldgen', icon: 'map' },
+        { label: t('建筑与装饰'), value: 'decoration', icon: 'palette' },
+        { label: t('性能优化'), value: 'optimization', icon: 'dashboard' },
       ];
     case 3: // 光影
       return [
-        { label: '全部分类', value: '', icon: 'app' },
-        { label: '性能优化 / 低配', value: 'performance', icon: 'dashboard' },
-        { label: '逼真写实', value: 'realistic', icon: 'browse' },
-        { label: '奇幻梦幻', value: 'fantasy', icon: 'star' },
-        { label: '原版增强', value: 'vanilla-like', icon: 'brush' },
+        { label: t('全部分类'), value: '', icon: 'app' },
+        { label: t('性能优化 / 低配'), value: 'performance', icon: 'dashboard' },
+        { label: t('逼真写实'), value: 'realistic', icon: 'browse' },
+        { label: t('奇幻梦幻'), value: 'fantasy', icon: 'star' },
+        { label: t('原版增强'), value: 'vanilla-like', icon: 'brush' },
       ];
     case 4: // 整合包
       return [
-        { label: '全部分类', value: '', icon: 'app' },
-        { label: '冒险与探索', value: 'adventure', icon: 'explore' },
-        { label: '任务引导', value: 'quest', icon: 'bulletpoint' },
-        { label: '科技机械', value: 'technology', icon: 'setting' },
-        { label: '魔法探秘', value: 'magic', icon: 'star' },
-        { label: '硬核生存', value: 'challenging', icon: 'error-circle' },
-        { label: '多人联机', value: 'multiplayer', icon: 'usergroup' },
-        { label: '性能优化', value: 'optimization', icon: 'dashboard' },
-        { label: '综合杂锦', value: 'kitchen-sink', icon: 'view-module' },
+        { label: t('全部分类'), value: '', icon: 'app' },
+        { label: t('冒险与探索'), value: 'adventure', icon: 'explore' },
+        { label: t('任务引导'), value: 'quest', icon: 'bulletpoint' },
+        { label: t('科技机械'), value: 'technology', icon: 'setting' },
+        { label: t('魔法探秘'), value: 'magic', icon: 'star' },
+        { label: t('硬核生存'), value: 'challenging', icon: 'error-circle' },
+        { label: t('多人联机'), value: 'multiplayer', icon: 'usergroup' },
+        { label: t('性能优化'), value: 'optimization', icon: 'dashboard' },
+        { label: t('综合杂锦'), value: 'kitchen-sink', icon: 'view-module' },
       ];
     default:
       return [];
@@ -152,7 +153,7 @@ const selectCategory = (categoryVal: string) => {
 };
 
 const providerOptions = [
-  { label: '全部来源', value: -1 },
+  { label: t('全部来源'), value: -1 },
   { label: 'Modrinth', value: 0 },
   { label: 'CurseForge', value: 1 },
 ];
@@ -195,7 +196,7 @@ const loadVanillaVersions = async () => {
     const res = await getServerCoreGameVersion('vanilla');
     if (res && res.versions) {
       versionOptions.value = [
-        { label: '全部版本', value: '' },
+        { label: t('全部版本'), value: '' },
         ...res.versions.map((v: string) => ({ label: v, value: v })),
       ];
     }
@@ -317,9 +318,9 @@ const modalFilter = reactive({
 });
 
 const modalEnvironmentOptions = [
-  { label: '全部端', value: -1 },
-  { label: '客户端包', value: 0 },
-  { label: '服务端包', value: 1 },
+  { label: t('全部端'), value: -1 },
+  { label: t('客户端包'), value: 0 },
+  { label: t('服务端包'), value: 1 },
 ];
 
 const modalVersionOptions = ref<{ label: string; value: string }[]>([]);
@@ -354,9 +355,9 @@ const handleModalFilterChange = () => {
 };
 
 const versionColumns = [
-  { colKey: 'name', title: '文件名', ellipsis: true },
-  { colKey: 'versionNumber', title: '版本号' },
-  { colKey: 'op', title: '操作', width: 100 },
+  { colKey: 'name', title: t('文件名'), ellipsis: true },
+  { colKey: 'versionNumber', title: t('版本号') },
+  { colKey: 'op', title: t('操作'), width: 100 },
 ];
 
 const fetchAllVersionsForModal = async () => {
@@ -376,9 +377,9 @@ const fetchAllVersionsForModal = async () => {
 
     const sortedGvs = Array.from(gvs).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
 
-    modalVersionOptions.value = [{ label: '全部版本', value: '' }, ...sortedGvs.map((v) => ({ label: v, value: v }))];
+    modalVersionOptions.value = [{ label: t('全部版本'), value: '' }, ...sortedGvs.map((v) => ({ label: v, value: v }))];
     modalLoaderOptions.value = [
-      { label: '全部加载器', value: '' },
+      { label: t('全部加载器'), value: '' },
       ...Array.from(lds).map((l) => ({ label: l, value: l })),
     ];
   } catch (error) {
@@ -444,12 +445,12 @@ watch(isDark, (val) => {
       class="design-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[var(--td-bg-color-container)]/80 rounded-2xl border border-[var(--td-component-border)] shadow-sm text-left"
     >
       <div class="flex flex-col gap-1 items-start shrink-0 min-w-0">
-        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">资源中心</h2>
-        <p class="text-sm text-[var(--td-text-color-secondary)] m-0">搜索并下载服务端插件、Mod 和其他资源包</p>
+        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">{{ $t('资源中心') }}</h2>
+        <p class="text-sm text-[var(--td-text-color-secondary)] m-0">{{ $t('搜索并下载服务端插件、Mod 和其他资源包') }}</p>
         <div class="flex items-center gap-2 mt-1">
           <t-switch v-model="filter.useMirror" size="small" />
           <span class="text-xs text-[var(--td-text-color-secondary)]">
-            使用 <a href="https://www.mcimirror.top/" target="_blank" class="text-[var(--td-brand-color)] hover:underline">MCIM 镜像源</a> 获取中文翻译和加速
+            {{ $t('使用') }} <a href="https://www.mcimirror.top/" target="_blank" class="text-[var(--td-brand-color)] hover:underline">{{ $t('MCIM 镜像源') }}</a> {{ $t('获取中文翻译和加速') }}
           </span>
         </div>
       </div>
@@ -460,7 +461,7 @@ watch(isDark, (val) => {
           v-model="selectedInstanceId"
           :options="instanceStore.instanceList"
           :keys="{ label: 'name', value: 'id' }"
-          placeholder="直装到目标实例 (可选)"
+          :placeholder="$t('直装到目标实例 (可选)')"
           clearable
           filterable
           style="width: 200px"
@@ -468,21 +469,21 @@ watch(isDark, (val) => {
         <t-select
           v-model="filter.provider"
           :options="providerOptions"
-          placeholder="全部来源"
+          :placeholder="$t('全部来源')"
           style="width: 120px"
           @change="handleSearch"
         />
         <t-select
           v-model="filter.type"
           :options="typeOptions"
-          placeholder="资源类型"
+          :placeholder="$t('资源类型')"
           style="width: 120px"
           @change="handleTypeChange"
         />
         <t-select
           v-model="filter.gameVersion"
           :options="versionOptions"
-          placeholder="全部版本"
+          :placeholder="$t('全部版本')"
           clearable
           filterable
           style="width: 140px"
@@ -492,17 +493,17 @@ watch(isDark, (val) => {
           v-if="loaderOptions.length > 0"
           v-model="selectedLoader"
           :options="loaderOptions"
-          placeholder="全部加载器"
+          :placeholder="$t('全部加载器')"
           clearable
           style="width: 120px"
           @change="handleSearch"
         />
-        <t-input v-model="filter.query" placeholder="搜索资源..." clearable style="width: 200px" @enter="handleSearch">
+        <t-input v-model="filter.query" :placeholder="$t('搜索资源...')" clearable style="width: 200px" @enter="handleSearch">
           <template #suffixIcon>
             <search-icon style="cursor: pointer" @click="handleSearch" />
           </template>
         </t-input>
-        <t-button theme="primary" @click="handleSearch">搜索</t-button>
+        <t-button theme="primary" @click="handleSearch">{{ $t('搜索') }}</t-button>
       </div>
     </div>
 
@@ -514,7 +515,7 @@ watch(isDark, (val) => {
         class="w-full lg:w-56 shrink-0 design-card p-3 bg-[var(--td-bg-color-container)]/80 rounded-2xl border border-[var(--td-component-border)] shadow-sm lg:sticky lg:top-4 text-left"
       >
         <div class="text-xs font-bold text-[var(--td-text-color-secondary)] uppercase tracking-wider mb-2.5 hidden lg:block px-2">
-          分类筛选
+          {{ $t('分类筛选') }}
         </div>
         <!-- 桌面端垂直列表 -->
         <div class="flex flex-row lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto custom-scrollbar max-h-none lg:max-h-[calc(100vh-220px)] pb-1 lg:pb-0">
@@ -545,8 +546,8 @@ watch(isDark, (val) => {
           <!-- 动画加载组件 -->
           <loading-card
             v-if="loading"
-            text="正在探索资源星系..."
-            description="正在加载中,至于还有多久,我不知道哇......"
+            :text="$t('正在探索资源星系...')"
+            :description="$t('正在加载中,至于还有多久,我不知道哇......')"
             min-height="420px"
           />
 
@@ -610,11 +611,11 @@ watch(isDark, (val) => {
                   </p>
                   <div class="flex justify-between items-center mt-2 border-t border-[var(--td-component-border)] pt-4">
                     <div class="text-xs text-[var(--td-text-color-secondary)]">
-                      下载量: {{ formatNumber(item.downloadCount) }}
+                      {{ $t('下载量: {0}', [formatNumber(item.downloadCount)]) }}
                     </div>
                     <div class="flex gap-2">
-                      <t-button size="small" theme="default" @click="openDetailModal(item)">详情</t-button>
-                      <t-button size="small" theme="primary" @click="openDownloadModal(item)">下载</t-button>
+                      <t-button size="small" theme="default" @click="openDetailModal(item)">{{ $t('详情') }}</t-button>
+                      <t-button size="small" theme="primary" @click="openDownloadModal(item)">{{ $t('下载') }}</t-button>
                     </div>
                   </div>
                 </div>
@@ -624,7 +625,7 @@ watch(isDark, (val) => {
 
           <!-- 空状态 -->
           <div v-else class="text-center text-[var(--td-text-color-secondary)] my-16">
-            未找到相关资源，请修改筛选条件后重试。
+            {{ $t('未找到相关资源，请修改筛选条件后重试。') }}
           </div>
         </div>
 
@@ -644,7 +645,7 @@ watch(isDark, (val) => {
     <!-- 版本选择下载弹窗 -->
     <t-dialog
       v-model:visible="downloadVisible"
-      :header="'下载: ' + (currentItem?.name || '')"
+      :header="$t('下载: {0}', [currentItem?.name || ''])"
       width="800px"
       :footer="false"
     >
@@ -654,7 +655,7 @@ watch(isDark, (val) => {
           v-model="selectedInstanceId"
           :options="instanceStore.instanceList"
           :keys="{ label: 'name', value: 'id' }"
-          placeholder="直装到目标实例 (可选)"
+          :placeholder="$t('直装到目标实例 (可选)')"
           clearable
           filterable
           style="width: 200px"
@@ -662,7 +663,7 @@ watch(isDark, (val) => {
         <t-select
           v-model="modalFilter.gameVersion"
           :options="modalVersionOptions"
-          placeholder="游戏版本"
+          :placeholder="$t('游戏版本')"
           clearable
           filterable
           style="width: 200px"
@@ -671,7 +672,7 @@ watch(isDark, (val) => {
         <t-select
           v-model="modalFilter.loader"
           :options="modalLoaderOptions"
-          placeholder="加载器"
+          :placeholder="$t('加载器')"
           clearable
           style="width: 200px"
           @change="handleModalFilterChange"
@@ -680,7 +681,7 @@ watch(isDark, (val) => {
           v-if="filter.type === 4"
           v-model="modalFilter.environment"
           :options="modalEnvironmentOptions"
-          placeholder="端类型"
+          :placeholder="$t('端类型')"
           style="width: 150px"
           @change="handleModalFilterChange"
         />
@@ -696,11 +697,11 @@ watch(isDark, (val) => {
         <template #name="{ row }">
           <div class="flex items-center gap-2">
             <span>{{ row.name }}</span>
-            <t-tag v-if="row.environment === 1" theme="warning" size="small" variant="light">服务端包</t-tag>
+            <t-tag v-if="row.environment === 1" theme="warning" size="small" variant="light">{{ $t('服务端包') }}</t-tag>
           </div>
         </template>
         <template #op="{ row }">
-          <t-button size="small" theme="primary" @click="doDownload(row)">下载</t-button>
+          <t-button size="small" theme="primary" @click="doDownload(row)">{{ $t('下载') }}</t-button>
         </template>
       </t-table>
       <div class="mt-4 flex justify-end">
@@ -716,14 +717,14 @@ watch(isDark, (val) => {
     <!-- 详情弹窗 -->
     <t-dialog
       v-model:visible="detailVisible"
-      header="资源详情"
+      :header="$t('资源详情')"
       width="800px"
       :footer="false"
       placement="center"
     >
       <div class="flex flex-col gap-4">
         <div v-if="detailLoading" class="flex justify-center items-center h-48">
-          <t-loading text="加载详情中..." />
+          <t-loading :text="$t('加载详情中...')" />
         </div>
         <div v-else-if="currentDetail">
           <div class="flex items-center gap-4 mb-4">
@@ -757,12 +758,12 @@ watch(isDark, (val) => {
               class="custom-md-preview bg-transparent text-left !p-0"
             />
             <div v-else class="text-[var(--td-text-color-secondary)] text-center my-8">
-              该资源暂无详细描述。
+              {{ $t('该资源暂无详细描述。') }}
             </div>
           </div>
         </div>
         <div v-else class="text-center text-[var(--td-text-color-secondary)] h-32 flex items-center justify-center">
-          加载失败
+          {{ $t('加载失败') }}
         </div>
       </div>
     </t-dialog>

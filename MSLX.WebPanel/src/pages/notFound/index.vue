@@ -18,10 +18,10 @@ const settingStore = useSettingStore();
         </h1>
 
         <h2 class="text-2xl font-semibold mt-2.5 !mb-4 tracking-wide text-zinc-800 dark:text-white">
-          掉出了这个世界......
+          {{ $t('掉出了这个世界......') }}
         </h2>
         <p class="text-sm leading-relaxed !px-5 m-0 text-zinc-600 dark:text-zinc-300/80">
-          越过基岩的边界，只剩无尽的黑夜，<br>请点击重生，寻回原本的世界。
+          {{ $t('越过基岩的边界，只剩无尽的黑夜，') }}<br>{{ $t('请点击重生，寻回原本的世界。') }}
         </p>
       </div>
 
@@ -33,7 +33,7 @@ const settingStore = useSettingStore();
           class="!rounded-xl !h-12 !text-base shadow-lg shadow-[var(--color-primary)]/20 hover:shadow-[var(--color-primary)]/40 transition-shadow"
           @click="changeUrl('/')"
         >
-          返回主页
+          {{ $t('返回主页') }}
         </t-button>
       </div>
 

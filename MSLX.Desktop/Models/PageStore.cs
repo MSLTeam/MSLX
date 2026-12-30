@@ -15,7 +15,7 @@ namespace MSLX.Desktop.Models
         {
             new SukiSideMenuItem
             {
-                Header = "欢迎",
+                Header = T("欢迎"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.HandWave,
@@ -23,7 +23,7 @@ namespace MSLX.Desktop.Models
                 PageContent = new WelcomePage(),
             },
             new() {
-                Header = "主页",
+                Header = T("主页"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.Home,
@@ -31,7 +31,7 @@ namespace MSLX.Desktop.Models
                 PageContent = new HomePage(),
             },
             new() {
-                Header = "服务器列表",
+                Header = T("服务器列表"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.ViewList,
@@ -39,7 +39,7 @@ namespace MSLX.Desktop.Models
                 PageContent = new InstanceListPage(),
             },
             new() {
-                Header = "内网映射",
+                Header = T("内网映射"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.NavigationVariant,
@@ -47,7 +47,7 @@ namespace MSLX.Desktop.Models
                 PageContent = new TunnelListPage(),
             },
             new() {
-                Header = "点对点联机",
+                Header = T("点对点联机"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.SwapHorizontalBold,
@@ -55,7 +55,7 @@ namespace MSLX.Desktop.Models
                 PageContent = new PlayerConnectionPage(),
             },
             new() {
-                Header = "设置",
+                Header = T("设置"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.Settings,
@@ -63,7 +63,7 @@ namespace MSLX.Desktop.Models
                 PageContent = new SettingsPage(),
             },
             new() {
-                Header = "关于",
+                Header = T("关于"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.Info,
@@ -74,7 +74,7 @@ namespace MSLX.Desktop.Models
 
         public static SukiSideMenuItem CreateMCServerMenuItem = new SukiSideMenuItem
         {
-            Header = "创建实例",
+            Header = T("创建实例"),
             Icon = new MaterialIcon()
             {
                 Kind = MaterialIconKind.AddCircle,
@@ -85,7 +85,7 @@ namespace MSLX.Desktop.Models
         private static readonly CreateMSLFrpTunnel CreateMSLFrpTunnelPage = new();
         public static SukiSideMenuItem CreateMSLFrpTunnelMenuItem = new SukiSideMenuItem
         {
-            Header = "添加隧道",
+            Header = T("添加隧道"),
             Icon = new MaterialIcon()
             {
                 Kind = MaterialIconKind.AddCircle,

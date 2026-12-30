@@ -33,7 +33,7 @@ namespace MSLX.Desktop.Models
             public required int MinOpenPort { get; set; }
             public required bool NeedRealName { get; set; }
             public required string Name { get; set; }
-            public required string Status { get; set; }
+            public required bool IsOnline { get; set; }
             public required string Remarks { get; set; }
         }
     }

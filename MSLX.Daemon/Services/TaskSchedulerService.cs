@@ -173,21 +173,21 @@ namespace MSLX.Daemon.Services
                 {
                     "command" => _consoleService.SendCommand(task.InstanceId, task.Payload)
                         ? (true, (string?)null)
-                        : (false, $"向实例 {task.InstanceId} 发送命令失败"),
+                        : (false, T("向实例 {0} 发送命令失败", task.InstanceId)),
 
                     "start" => FormatStartResult(
                         _lifecycleService.StartServer(task.InstanceId),
-                        $"启动实例 {task.InstanceId} 失败"),
+                        T("启动实例 {0} 失败", task.InstanceId)),
 
                     "stop" => _lifecycleService.StopServer(task.InstanceId)
                         ? (true, (string?)null)
-                        : (false, $"停止实例 {task.InstanceId} 失败"),
+                        : (false, T("停止实例 {0} 失败", task.InstanceId)),
 
                     "restart" => await HandleRestartAsync(task.InstanceId, task.Payload),
 
                     "backup" => _backupService.StartBackupServer(task.InstanceId)
                         ? (true, (string?)null)
-                        : (false, $"启动实例 {task.InstanceId} 备份失败"),
+                        : (false, T("启动实例 {0} 备份失败", task.InstanceId)),
 
                     "shell" => await ExecuteShellTaskAsync(task),
 
@@ -226,14 +226,14 @@ namespace MSLX.Daemon.Services
             if (!task.RunWhenOffline && !_lifecycleService.IsServerRunning(task.InstanceId))
             {
                 _logger.LogInformation($"任务 [{task.Name}] 取消执行：实例 {task.InstanceId} 处于离线状态，且配置为未运行时不执行。");
-                return (false, $"实例 {task.InstanceId} 未运行且未启用离线执行，已跳过");
+                return (false, T("实例 {0} 未运行且未启用离线执行，已跳过", task.InstanceId));
             }
 
             var serverInfo = IConfigBase.ServerList.GetServer(task.InstanceId);
             if (serverInfo == null || string.IsNullOrWhiteSpace(serverInfo.Base))
             {
                 _logger.LogWarning($"任务 [{task.Name}] 执行失败: 实例 ID {task.InstanceId} 不存在或工作路径为空");
-                return (false, $"实例 ID {task.InstanceId} 不存在或工作路径为空");
+                return (false, T("实例 ID {0} 不存在或工作路径为空", task.InstanceId));
             }
 
             bool isWindows = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows);
@@ -252,7 +252,7 @@ namespace MSLX.Daemon.Services
             if (process == null)
             {
                 _logger.LogWarning($"任务 [{task.Name}] 执行失败: 无法启动 Shell 进程");
-                return (false, "无法启动 Shell 进程");
+                return (false, T("无法启动 Shell 进程"));
             }
 
             _logger.LogInformation($"任务 [{task.Name}] 执行指令于: {serverInfo.Base}");
@@ -267,8 +267,8 @@ namespace MSLX.Daemon.Services
             if (process.ExitCode != 0)
             {
                 string detail = string.IsNullOrEmpty(stderr)
-                    ? $"Shell 命令退出码为 {process.ExitCode}"
-                    : $"Shell 命令退出码为 {process.ExitCode}: {(stderr.Length > 500 ? stderr[..500] : stderr)}";
+                    ? T("Shell 命令退出码为 {0}", process.ExitCode)
+                    : T("Shell 命令退出码为 {0}: {1}", process.ExitCode, stderr.Length > 500 ? stderr[..500] : stderr);
                 _logger.LogWarning($"任务 [{task.Name}] 执行失败: {detail}");
                 return (false, detail);
             }
@@ -291,7 +291,7 @@ namespace MSLX.Daemon.Services
         private (bool success, string? errorMessage) HandleUnknownTaskType(string taskType)
         {
             _logger.LogWarning($"未知的任务类型: {taskType}");
-            return (false, $"未知的任务类型: {taskType}");
+            return (false, T("未知的任务类型: {0}", taskType));
         }
 
         private static Task DelayIfPositiveAsync(TimeSpan delay)
@@ -304,7 +304,7 @@ namespace MSLX.Daemon.Services
             {
                 return FormatStartResult(
                     _lifecycleService.StartServer(instanceId),
-                    $"重启前实例未运行，尝试启动实例 {instanceId} 失败");
+                    T("重启前实例未运行，尝试启动实例 {0} 失败", instanceId));
             }
 
             // 发送倒计时/提示信息
@@ -320,7 +320,7 @@ namespace MSLX.Daemon.Services
                 if (!_lifecycleService.IsServerRunning(instanceId))
                 {
                     _logger.LogInformation($"[MSLX-Scheduler] 实例 {instanceId} 在重启倒计时期间已停止，取消重启操作。");
-                    return (false, $"实例 {instanceId} 在重启倒计时期间已停止，重启操作已取消");
+                    return (false, T("实例 {0} 在重启倒计时期间已停止，重启操作已取消", instanceId));
                 }
 
                 if (i == 30 || i == 10 || i == 5)
@@ -338,7 +338,7 @@ namespace MSLX.Daemon.Services
             bool stopped = _lifecycleService.StopServer(instanceId);
             if (!stopped)
             {
-                return (false, $"重启过程中停止实例 {instanceId} 失败");
+                return (false, T("重启过程中停止实例 {0} 失败", instanceId));
             }
 
             // 等待进程完全退出
@@ -355,7 +355,7 @@ namespace MSLX.Daemon.Services
             // 启动
             var startResult = FormatStartResult(
                 _lifecycleService.StartServer(instanceId),
-                $"重启后启动实例 {instanceId} 失败");
+                T("重启后启动实例 {0} 失败", instanceId));
             if (!startResult.success)
             {
                 return startResult;

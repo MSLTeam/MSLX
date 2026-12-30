@@ -23,5 +23,6 @@ public class NodeSyncItemResult
     public string NodeId { get; set; } = "";
     public string Item { get; set; } = "";
     public string Status { get; set; } = "pending";
-    public string Message { get; set; } = "";
+    internal Localization.TaskText MessageText { get; set; } = string.Empty;
+    public string Message { get => MessageText.ToString(); set => MessageText = value; }
 }

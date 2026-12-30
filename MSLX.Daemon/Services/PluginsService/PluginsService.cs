@@ -66,9 +66,9 @@ public class PluginManager
     public static void ValidateMetadata(IPlugin plugin)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(plugin.Id ?? "", "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"))
-            throw new InvalidDataException("插件 ID 无效");
+            throw new InvalidDataException(T("插件 ID 无效"));
         if (!Enum.IsDefined(plugin.SupportsMultiNode))
-            throw new InvalidDataException("插件 SupportsMultiNode 声明无效，请使用 PluginMultiNodeSupport 枚举");
+            throw new InvalidDataException(T("插件 SupportsMultiNode 声明无效，请使用 PluginMultiNodeSupport 枚举"));
     }
 
     public bool LoadPlugin(string dllPath)

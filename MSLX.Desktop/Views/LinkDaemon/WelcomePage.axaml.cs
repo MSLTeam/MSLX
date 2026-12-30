@@ -216,9 +216,9 @@ public partial class WelcomePage : UserControl
 
         DialogService.DialogManager.CreateDialog()
             .OfType(Avalonia.Controls.Notifications.NotificationType.Error)
-            .WithTitle("内置 Daemon 启动失败")
+            .WithTitle(T("内置 Daemon 启动失败"))
             .WithContent(message)
-            .WithActionButton("确定", _ => { }, true)
+            .WithActionButton(T("确定"), _ => { }, true)
             .TryShow();
     }
 
@@ -255,8 +255,8 @@ public partial class WelcomePage : UserControl
 #if DEBUG
         DialogService.ToastManager.CreateToast()
             .WithTitle("Debug")
-            .WithContent("继续操作？")
-            .WithActionButton("继续", async _ =>
+            .WithContent(T("继续操作？"))
+            .WithActionButton(T("继续"), async _ =>
             {
                 await MethodA();
             }, true)
@@ -275,7 +275,7 @@ public partial class WelcomePage : UserControl
         {
             SideMenuHelper.Current?.NavigateTo(new SukiSideMenuItem
             {
-                Header = "下载守护程序",
+                Header = T("下载守护程序"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.Download,
@@ -288,7 +288,7 @@ public partial class WelcomePage : UserControl
         {
             SideMenuHelper.Current?.NavigateTo(new SukiSideMenuItem
             {
-                Header = "链接守护程序",
+                Header = T("链接守护程序"),
                 Icon = new MaterialIcon()
                 {
                     Kind = MaterialIconKind.LinkVariant,

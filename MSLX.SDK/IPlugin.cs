@@ -9,10 +9,10 @@ namespace MSLX.SDK
         string Id { get; }
 
         // 插件名称
-        string Name => "未命名插件";
+        string Name => T("未命名插件");
 
         // 插件描述
-        string Description => "这个开发者很懒，什么都没写。";
+        string Description => T("这个开发者很懒，什么都没写。");
 
         // 插件图标 (应该打包在前端资源中)
         string Icon => "https://www.mslmc.cn/logo.png";
@@ -24,7 +24,7 @@ namespace MSLX.SDK
         string MinSDKVersion => "1.3.8.1";
 
         // 开发者名称
-        string Developer => "不知道哇！";
+        string Developer => T("不知道哇！");
 
         // 开发者主页
         string AuthorUrl => "https://github.com/MSLTeam";

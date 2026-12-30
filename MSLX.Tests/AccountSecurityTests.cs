@@ -75,6 +75,30 @@ public sealed class AccountSecurityTests : IDisposable
     }
 
     [Fact]
+    public void BrowserLaunch_UsesCreatorLanguageWhenConsumedWithoutLanguageHeader()
+    {
+        var http = Http();
+        http.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([
+            new System.Security.Claims.Claim("UserId", _user.Id),
+            new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, "admin")
+        ], "test"));
+        var controller = new AuthController(_cache, _service) { ControllerContext = new ControllerContext { HttpContext = http } };
+
+        string token;
+        using (MSLX.SDK.Localization.MessageCatalog.UseLanguage("en-US"))
+        {
+            var created = Assert.IsType<OkObjectResult>(controller.CreateBrowserLaunchToken());
+            token = JObject.FromObject(created.Value!)["Data"]!.Value<string>("token")!;
+        }
+
+        // 模拟外部浏览器直接打开链接（无 X-MSLX-Language，默认上下文为 zh-CN）
+        var browserController = new AuthController(_cache, _service) { ControllerContext = new ControllerContext { HttpContext = Http() } };
+        var result = Assert.IsType<ContentResult>(browserController.ConsumeBrowserLaunchToken(token));
+        Assert.Contains("lang=\"en-US\"", result.Content);
+        Assert.Contains("Opening MSLX console", result.Content);
+    }
+
+    [Fact]
     public void LegacyLogin_AndTwoFactorHintPreserveContractWithoutPrematureSideEffects()
     {
         var controller = new AuthController(_cache, _service) { ControllerContext = new ControllerContext { HttpContext = Http() } };

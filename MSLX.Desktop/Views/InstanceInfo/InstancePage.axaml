@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:suki="clr-namespace:SukiUI.Controls;assembly=SukiUI"
@@ -19,24 +20,24 @@
           <TextBlock x:Name="InstanceNameText"
                      FontSize="18" FontWeight="SemiBold"
                      VerticalAlignment="Center"
-                     Text="加载中..."/>
+                     Text="{loc:Translate '加载中...'}"/>
           <!-- 状态 -->
           <TextBlock x:Name="StatusText"
                      Opacity="0.6"
                      VerticalAlignment="Center"
-                     Text="未运行"/>
+                     Text="{loc:Translate '未运行'}"/>
         </StackPanel>
 
         <!-- 操作按钮 -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
           <Button x:Name="BackupBtn"
-                  ToolTip.Tip="备份存档"
+                  ToolTip.Tip="{loc:Translate '备份存档'}"
                   IsEnabled="False"
                   Click="OnBackupClick">
             <micon:MaterialIcon Kind="BackupRestore" Width="16" Height="16"/>
           </Button>
           <Button x:Name="ControlBtn"
-                  Content="启动"
+                  Content="{loc:Translate '启动'}"
                   Click="OnControlClick"/>
         </StackPanel>
       </Grid>
@@ -51,7 +52,7 @@
 				  <TabItem.Header>
 					  <StackPanel Orientation="Horizontal" Spacing="4">
 						  <micon:MaterialIcon Kind="Console" Width="14" Height="14" VerticalAlignment="Center"/>
-						  <TextBlock Text="控制台" VerticalAlignment="Center"/>
+						  <TextBlock Text="{loc:Translate '控制台'}" VerticalAlignment="Center"/>
 					  </StackPanel>
 				  </TabItem.Header>
 				  <local:InstanceConsoleTab x:Name="ConsoleTab"/>
@@ -62,7 +63,7 @@
 				  <TabItem.Header>
 					  <StackPanel Orientation="Horizontal" Spacing="4">
 						  <micon:MaterialIcon Kind="Cog" Width="14" Height="14" VerticalAlignment="Center"/>
-						  <TextBlock Text="设置" VerticalAlignment="Center"/>
+						  <TextBlock Text="{loc:Translate '设置'}" VerticalAlignment="Center"/>
 					  </StackPanel>
 				  </TabItem.Header>
 				  <local:InstanceSettingsTab x:Name="SettingsTab"/>
@@ -71,7 +72,7 @@
 		  </TabControl>
 	  </suki:GlassCard>
       <Button VerticalAlignment="Top" HorizontalAlignment="Right"
-        ToolTip.Tip="关闭当前页面"
+        ToolTip.Tip="{loc:Translate '关闭当前页面'}"
         CornerRadius="36" Height="24" Width="24" Padding="0" Margin="5"
         Click="CloseBtn_Click">
         <micon:MaterialIcon Kind="Close"/>

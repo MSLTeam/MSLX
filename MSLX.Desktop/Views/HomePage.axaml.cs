@@ -59,7 +59,7 @@ public partial class HomePage : UserControl
 
     private void InitLocalInfo()
     {
-        string uname = !string.IsNullOrEmpty(Environment.UserName) ? Environment.UserName : "管理员";
+        string uname = !string.IsNullOrEmpty(Environment.UserName) ? Environment.UserName : T("管理员");
         UsernameText.Text = uname;
         MainWindow.Instance?.UpdateUserHeader(uname, null);
 
@@ -141,12 +141,12 @@ public partial class HomePage : UserControl
             var (Success, Data, Message) = await MSLAPIService.GetJsonDataAsync("/software/notice", queryParameters: new Dictionary<string, string> { { "query", "mslxNotice" } });
             if (Data == null || Message == null)
             {
-                MarkdownViewer.ChangeMarkdownContent("暂无公告");
+                MarkdownViewer.ChangeMarkdownContent(T("暂无公告"));
                 return;
             }
             if (Success)
             {
-                MarkdownViewer.ChangeMarkdownContent(Data.ToString() ?? "暂无公告");
+                MarkdownViewer.ChangeMarkdownContent(Data.ToString() ?? T("暂无公告"));
             }
             else
             {
@@ -156,7 +156,7 @@ public partial class HomePage : UserControl
         catch (Exception ex)
         {
             Debug.WriteLine($"加载公告失败: {ex.Message}");
-            MarkdownViewer.ChangeMarkdownContent("加载公告失败");
+            MarkdownViewer.ChangeMarkdownContent(T("加载公告失败"));
         }
     }
 
@@ -224,25 +224,25 @@ public partial class HomePage : UserControl
                         if (isMatch)
                         {
                             VersionMatchBadge.Background = new SolidColorBrush(Color.Parse("#10B981"));
-                            VersionMatchText.Text = "正确匹配";
+                            VersionMatchText.Text = T("正确匹配");
                         }
                         else
                         {
                             VersionMatchBadge.Background = new SolidColorBrush(Color.Parse("#EF4444"));
-                            VersionMatchText.Text = "请更新";
+                            VersionMatchText.Text = T("请更新");
                         }
                     }
                     else
                     {
                         VersionMatchBadge.Background = new SolidColorBrush(Color.Parse("#10B981"));
-                        VersionMatchText.Text = "正确匹配";
+                        VersionMatchText.Text = T("正确匹配");
                     }
                 }
             }
             else if (!PlatformHelper.IsMacAppBundle())
             {
                 VersionMatchBadge.Background = new SolidColorBrush(Color.Parse("#6B7280"));
-                VersionMatchText.Text = "未连接";
+                VersionMatchText.Text = T("未连接");
             }
         }
         catch (Exception ex)
@@ -251,7 +251,7 @@ public partial class HomePage : UserControl
             if (!PlatformHelper.IsMacAppBundle())
             {
                 VersionMatchBadge.Background = new SolidColorBrush(Color.Parse("#6B7280"));
-                VersionMatchText.Text = "未连接";
+                VersionMatchText.Text = T("未连接");
             }
         }
     }
@@ -259,7 +259,7 @@ public partial class HomePage : UserControl
     private void ShowAppIntegrationStatus()
     {
         VersionMatchBadge.Background = new SolidColorBrush(Color.Parse("#10B981"));
-        VersionMatchText.Text = "App集成";
+        VersionMatchText.Text = T("App集成");
     }
 
     private async Task LoadInstanceCountAsync()
@@ -309,19 +309,19 @@ public partial class HomePage : UserControl
 
             if (!response.IsSuccess || string.IsNullOrWhiteSpace(response.Content))
             {
-                throw new InvalidOperationException("无法创建浏览器登录令牌。");
+                throw new InvalidOperationException(T("无法创建浏览器登录令牌。"));
             }
 
             var result = JObject.Parse(response.Content);
             if (result["code"]?.Value<int>() != 200)
             {
-                throw new InvalidOperationException(result["message"]?.ToString() ?? "无法创建浏览器登录令牌。");
+                throw new InvalidOperationException(result["message"]?.ToString() ?? T("无法创建浏览器登录令牌。"));
             }
 
             string? launchToken = result["data"]?["token"]?.Value<string>();
             if (string.IsNullOrWhiteSpace(launchToken))
             {
-                throw new InvalidOperationException("Daemon 返回的浏览器登录令牌为空。");
+                throw new InvalidOperationException(T("Daemon 返回的浏览器登录令牌为空。"));
             }
 
             string address = ConfigStore.DaemonAddress.TrimEnd('/');

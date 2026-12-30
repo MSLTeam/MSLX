@@ -33,7 +33,7 @@ public class CreationProgressHub : Hub
         }
 
         // 客户端还是丢进group？
-        await Groups.AddToGroupAsync(Context.ConnectionId, serverId);
+        await Groups.AddToGroupAsync(Context.ConnectionId, TaskProgress.Group(serverId));
     }
 
     /// <summary>
@@ -41,6 +41,6 @@ public class CreationProgressHub : Hub
     /// </summary>
     public async Task UnTrackServer(string serverId)
     {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, serverId);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, TaskProgress.Group(serverId));
     }
 }

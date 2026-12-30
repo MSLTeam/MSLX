@@ -57,8 +57,8 @@ internal sealed class MacAppUpdateUIFactory : IUIFactory
     public IDownloadProgress CreateProgressWindow(string downloadTitle, string actionButtonTitleAfterDownload)
     {
         return new DownloadProgressWindow(
-            "正在下载 MSLX 更新",
-            "安装并重新启动",
+            T("正在下载 MSLX 更新"),
+            T("安装并重新启动"),
             _icon);
     }
 
@@ -69,22 +69,22 @@ internal sealed class MacAppUpdateUIFactory : IUIFactory
 
     public void ShowUnknownInstallerFormatMessage(string downloadFileName)
     {
-        ShowToast(NotificationType.Error, "更新失败", $"无法识别更新文件格式：{downloadFileName}");
+        ShowToast(NotificationType.Error, T("更新失败"), T("无法识别更新文件格式：{0}", downloadFileName));
     }
 
     public void ShowVersionIsUpToDate()
     {
-        ShowToast(NotificationType.Success, "已是最新版本", "当前 MSLX 已经是最新版本。");
+        ShowToast(NotificationType.Success, T("已是最新版本"), T("当前 MSLX 已经是最新版本。"));
     }
 
     public void ShowVersionIsSkippedByUserRequest()
     {
-        ShowToast(NotificationType.Information, "已跳过此版本", "你可以在下一次发布新版本时继续更新。");
+        ShowToast(NotificationType.Information, T("已跳过此版本"), T("你可以在下一次发布新版本时继续更新。"));
     }
 
     public void ShowCannotDownloadAppcast(string? appcastUrl)
     {
-        ShowToast(NotificationType.Error, "检查更新失败", "暂时无法获取更新信息，请检查网络连接后重试。");
+        ShowToast(NotificationType.Error, T("检查更新失败"), T("暂时无法获取更新信息，请检查网络连接后重试。"));
     }
 
     public bool CanShowToastMessages() => true;
@@ -95,9 +95,9 @@ internal sealed class MacAppUpdateUIFactory : IUIFactory
         {
             DialogService.ToastManager.CreateToast()
                 .OfType(NotificationType.Information)
-                .WithTitle("发现新版本")
-                .WithContent("有新的 MSLX 版本可用，点击查看更新内容。")
-                .WithActionButton("查看更新", _ => clickHandler(), true)
+                .WithTitle(T("发现新版本"))
+                .WithContent(T("有新的 MSLX 版本可用，点击查看更新内容。"))
+                .WithActionButton(T("查看更新"), _ => clickHandler(), true)
                 .Dismiss().After(TimeSpan.FromSeconds(12))
                 .Queue();
         });
@@ -105,7 +105,7 @@ internal sealed class MacAppUpdateUIFactory : IUIFactory
 
     public void ShowDownloadErrorMessage(string message, string? appcastUrl)
     {
-        ShowToast(NotificationType.Error, "下载更新失败", message);
+        ShowToast(NotificationType.Error, T("下载更新失败"), message);
     }
 
     public void Shutdown()

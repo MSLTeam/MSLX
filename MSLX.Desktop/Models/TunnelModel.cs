@@ -12,7 +12,7 @@ public partial class TunnelModel : ObservableObject
     public bool Status { get; set; }
 
     // 辅助属性
-    public string StatusText => Status ? "运行中" : "已停止";
+    public string StatusText => Status ? T("运行中") : T("已停止");
     public string StatusColor => Status ? "#52c41a" : "#ff4d4f";
 
     [ObservableProperty]

@@ -72,7 +72,7 @@ namespace MSLX.Desktop.ViewModels.CreateTunnel.MSLFrp
                 Id = 0,
                 Name = string.Empty,
                 Remarks = string.Empty,
-                Status = string.Empty,
+                IsOnline = false,
                 UdpSupport = false,
                 KcpSupport = false,
                 WssSupport = false,

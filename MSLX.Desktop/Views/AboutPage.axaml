@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:suki="clr-namespace:SukiUI.Controls;assembly=SukiUI"
@@ -13,25 +14,14 @@
             
             <suki:GlassCard>
                 <StackPanel Spacing="15">
-                    <TextBlock Text="关于 MSLX" FontSize="24" FontWeight="Bold"/>
+                    <TextBlock Text="{loc:Translate '关于 MSLX'}" FontSize="24" FontWeight="Bold"/>
                     <Border Background="{DynamicResource SukiBackground}" 
                             CornerRadius="8" Padding="15" 
                             BorderBrush="{DynamicResource SukiPrimaryColor}" 
                             BorderThickness="4,0,0,0">
                         <StackPanel Spacing="10">
-                            <TextBlock TextWrapping="Wrap" LineHeight="24">
-                                <Run FontWeight="Bold" Foreground="{DynamicResource SukiPrimaryColor}">MSLX</Run>
-                                <Run>是由</Run>
-                                <Run FontWeight="Bold">MSL 原班团队 MSLTeam</Run>
-                                <Run>倾力打造的全新一代开服工具。基于</Run>
-                                <Run FontWeight="Bold">.NET 10.0</Run>
-                                <Run>环境。</Run>
-                            </TextBlock>
-                            <TextBlock TextWrapping="Wrap" LineHeight="24">
-                                它传承了 MSL 经典的 UI 设计语言，旨在让操作零门槛。
-                                MSLX 不仅 <Run FontWeight="Bold">完美支持跨平台</Run> (Windows / macOS / Linux)，
-                                相比前代，更引入了强大的 <Run FontWeight="Bold">远程访问</Run> 功能。
-                            </TextBlock>
+                            <TextBlock TextWrapping="Wrap" LineHeight="24" Text="{loc:Translate 'MSLX 是 MSLTeam 基于 .NET 10.0 开发的开服工具。'}"/>
+                            <TextBlock TextWrapping="Wrap" LineHeight="24" Text="{loc:Translate '支持 Windows、macOS 和 Linux，可远程管理服务器。'}"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -39,14 +29,14 @@
 
             <suki:GlassCard>
                 <StackPanel Spacing="10">
-                    <TextBlock Text="版本信息" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:Translate '版本信息'}" FontSize="18" FontWeight="SemiBold"/>
                     <WrapPanel>
                         <StackPanel Margin="0,0,40,10">
-                            <TextBlock Text="当前版本" FontSize="12" Opacity="0.6"/>
+                            <TextBlock Text="{loc:Translate '当前版本'}" FontSize="12" Opacity="0.6"/>
                             <TextBlock x:Name="VersionNumText" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource SukiPrimaryColor}" Text="Loading..."/>
                         </StackPanel>
                         <StackPanel Margin="0,0,40,10">
-                            <TextBlock Text="运行环境" FontSize="12" Opacity="0.6"/>
+                            <TextBlock Text="{loc:Translate '运行环境'}" FontSize="12" Opacity="0.6"/>
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <TextBlock Text=".NET 10.0" Foreground="#512bd4" FontWeight="SemiBold"/>
                                 <TextBlock Text="|" Opacity="0.3"/>
@@ -60,7 +50,7 @@
                             Click="OnCheckDesktopUpdateClick">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <icons:MaterialIcon Kind="Update" Width="18" Height="18"/>
-                            <TextBlock x:Name="CheckDesktopUpdateText" Text="检查更新"/>
+                            <TextBlock x:Name="CheckDesktopUpdateText" Text="{loc:Translate '检查更新'}"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -68,8 +58,8 @@
 
             <suki:GlassCard>
                 <StackPanel Spacing="15">
-                    <TextBlock Text="开发团队" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock Text="感谢以下开发者对本项目的杰出贡献：" FontSize="14" Opacity="0.7"/>
+                    <TextBlock Text="{loc:Translate '开发团队'}" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:Translate '感谢以下开发者对本项目的杰出贡献：'}" FontSize="14" Opacity="0.7"/>
                     
                     <ItemsControl ItemsSource="{Binding Developers}">
                         <ItemsControl.ItemsPanel>
@@ -108,8 +98,8 @@
 
             <suki:GlassCard>
                 <StackPanel Spacing="15">
-                    <TextBlock Text="贡献者" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock Text="感谢以下贡献者对项目的支持～" FontSize="14" Opacity="0.7"/>
+                    <TextBlock Text="{loc:Translate '贡献者'}" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:Translate '感谢以下贡献者对项目的支持～'}" FontSize="14" Opacity="0.7"/>
                     
                     <ItemsControl ItemsSource="{Binding Contributors}">
                         <ItemsControl.ItemsPanel>
@@ -148,8 +138,8 @@
 
             <suki:GlassCard>
                 <StackPanel Spacing="15">
-                    <TextBlock Text="鸣谢" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock Text="特别感谢参与内测并提供反馈的伙伴们：" FontSize="14" Opacity="0.7"/>
+                    <TextBlock Text="{loc:Translate '鸣谢'}" FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:Translate '特别感谢参与内测并提供反馈的伙伴们：'}" FontSize="14" Opacity="0.7"/>
 
                     <ItemsControl ItemsSource="{Binding Testers}">
                         <ItemsControl.ItemsPanel>
@@ -187,12 +177,12 @@
             <suki:GlassCard>
                 <StackPanel Spacing="15">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="更新日志" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:Translate '更新日志'}" FontSize="18" FontWeight="SemiBold"/>
                         <suki:Loading x:Name="LogLoading" Grid.Column="1" Width="24" Height="24"/>
                     </Grid>
 
                     <TextBlock x:Name="LogEmptyText" 
-                               Text="暂无更新日志" 
+                               Text="{loc:Translate '暂无更新日志'}"
                                IsVisible="False"
                                HorizontalAlignment="Center" Opacity="0.5" Margin="20"/>
 

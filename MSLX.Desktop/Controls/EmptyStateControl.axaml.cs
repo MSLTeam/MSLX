@@ -8,7 +8,7 @@ namespace MSLX.Desktop.Controls;
 public partial class EmptyStateControl : UserControl
 {
     public static readonly StyledProperty<string> TitleProperty =
-        AvaloniaProperty.Register<EmptyStateControl, string>(nameof(Title), "暂无内容");
+        AvaloniaProperty.Register<EmptyStateControl, string>(nameof(Title), T("暂无内容"));
 
     public static readonly StyledProperty<string> DescriptionProperty =
         AvaloniaProperty.Register<EmptyStateControl, string>(nameof(Description), string.Empty);

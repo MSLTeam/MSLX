@@ -52,7 +52,7 @@ onMounted(() => {
       <t-alert
         v-if="targetNodeId !== 'local'"
         theme="info"
-        message="此处显示所选子节点的插件设置。登录账号资料和当前面板外观由主节点统一管理。"
+        :message="$t('此处显示所选子节点的插件设置。登录账号资料和当前面板外观由主节点统一管理。')"
       />
       <!--插件扩展区域 "settings-profile-bottom -->
       <plugin-slot name="settings-profile-bottom" />

@@ -11,6 +11,7 @@ namespace MSLX.Daemon.Services.InstanceServices;
 /// </summary>
 public class ServerContext
 {
+    internal ConsoleCommandPrefix? CommandPrefix { get; set; }
     public Process? Process { get; set; }
     public IPtyConnection? PtyConnection { get; set; }
     public bool IsPtyMode { get; set; } = false;

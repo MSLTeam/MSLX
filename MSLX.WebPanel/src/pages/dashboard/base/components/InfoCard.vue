@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { Tag as TTag, Icon as TIcon, Tooltip as TTooltip } from 'tdesign-vue-next';
 import { useUserStore } from '@/store';
 import pkg from '@/../package.json';
@@ -20,13 +21,13 @@ onMounted(async () => {
       instanceListStore.refreshInstanceList(),
       targetNodeId === 'local' ? Promise.resolve() : getDaemonStatusInfo(targetNodeId).then(info => { nodeInfo.value = info; }),
     ]);
-  } catch (error: any) { loadError.value = '目标节点信息加载失败: ' + error.message; }
+  } catch (error: any) { loadError.value = t('目标节点信息加载失败: {0}', [error.message]); }
   finally { loading.value = false; }
 });
 </script>
 
 <template>
-  <t-loading v-if="loading" text="正在读取节点信息" />
+  <t-loading v-if="loading" :text="$t('正在读取节点信息')" />
   <t-alert v-else-if="loadError" theme="error" :message="loadError" />
   <div v-else
     class="design-card w-full bg-white dark:bg-zinc-800 p-5 sm:p-6 rounded-2xl border border-[var(--td-component-border)] shadow-sm transition-all duration-300"
@@ -42,7 +43,7 @@ onMounted(async () => {
             name="server"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>在线实例：</span>
+          <span>{{ $t('在线实例：') }}</span>
         </span>
         <span class="text-[var(--td-text-color-primary)] font-semibold text-sm text-right break-all pl-2">
           {{ instanceListStore.onlineInstanceCount }} / {{ instanceListStore.totalInstanceCount }}
@@ -57,7 +58,7 @@ onMounted(async () => {
             name="logo-codepen"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>NET环境：</span>
+          <span>{{ $t('NET环境：') }}</span>
         </span>
         <span class="text-[var(--td-text-color-primary)] font-semibold text-sm text-right break-all pl-2">
           {{ nodeInfo.systemInfo.netVersion }}
@@ -72,7 +73,7 @@ onMounted(async () => {
             name="dashboard"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>面板版本：</span>
+          <span>{{ $t('面板版本：') }}</span>
         </span>
         <t-tooltip :content="pkg.version" max-width="400px">
           <span class="text-[var(--td-text-color-primary)] font-semibold text-sm text-right truncate min-w-0 pl-2">
@@ -89,7 +90,7 @@ onMounted(async () => {
             name="cloud"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>节点版本：</span>
+          <span>{{ $t('节点版本：') }}</span>
         </span>
         <t-tooltip :content="`v${nodeInfo.version}`" max-width="400px">
           <span class="text-[var(--td-text-color-primary)] font-semibold text-sm text-right truncate min-w-0 pl-2">
@@ -106,7 +107,7 @@ onMounted(async () => {
             name="desktop"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>主机名：</span>
+          <span>{{ $t('主机名：') }}</span>
         </span>
         <span class="text-[var(--td-text-color-primary)] font-semibold text-sm text-right truncate min-w-0 pl-2">
           {{ nodeInfo.systemInfo.hostname }}
@@ -121,7 +122,7 @@ onMounted(async () => {
             name="system-code"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>系统类型：</span>
+          <span>{{ $t('系统类型：') }}</span>
         </span>
         <span class="text-[var(--td-text-color-primary)] font-semibold text-sm text-right break-all pl-2">
           {{ nodeInfo.systemInfo.osType }} ({{ nodeInfo.systemInfo.osArchitecture }})
@@ -136,7 +137,7 @@ onMounted(async () => {
             name="system-setting"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>系统版本：</span>
+          <span>{{ $t('系统版本：') }}</span>
         </span>
         <t-tooltip :content="nodeInfo.systemInfo.osVersion" max-width="400px">
           <span class="text-[var(--td-text-color-primary)] font-semibold text-sm text-right truncate min-w-0 pl-2">
@@ -153,14 +154,14 @@ onMounted(async () => {
             name="check-circle"
             class="text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors duration-300"
           />
-          <span>版本匹配：</span>
+          <span>{{ $t('版本匹配：') }}</span>
         </span>
         <span class="flex justify-end pl-2">
           <t-tag
             :theme="pkg.version.startsWith(nodeInfo.targetFrontendVersion.panel) ? 'success' : 'danger'"
             shape="round"
           >
-            {{ pkg.version.startsWith(nodeInfo.targetFrontendVersion.panel) ? '正确匹配' : '请更新' }}
+            {{ pkg.version.startsWith(nodeInfo.targetFrontendVersion.panel) ? $t('正确匹配') : $t('请更新') }}
           </t-tag>
         </span>
       </div>

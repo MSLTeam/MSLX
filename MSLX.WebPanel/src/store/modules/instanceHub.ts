@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
@@ -51,11 +52,11 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
   const markInterrupted = () => {
     isConnected.value = false;
     clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => { connectionNotice.value = '正在恢复连接…'; }, 2000);
+    noticeTimer = setTimeout(() => { connectionNotice.value = t('正在恢复连接…'); }, 2000);
   };
   const requireConnected = () => {
     if (isConnected.value) return true;
-    connectionNotice.value = '连接尚未恢复，输入未发送';
+    connectionNotice.value = t('连接尚未恢复，输入未发送');
     return false;
   };
 
@@ -84,7 +85,7 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
       } while (version !== modeVersion);
       if (connection.value !== hub) return;
       clearTimeout(noticeTimer);
-      connectionNotice.value = gap ? '部分输出超出缓冲或进程已更换，历史可能不完整' : '';
+      connectionNotice.value = gap ? t('部分输出超出缓冲或进程已更换，历史可能不完整') : '';
       isConnected.value = true;
     })();
     restorePromise = task;
@@ -99,7 +100,7 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
     if (restoring) { buffered.push({ pty, text, cursor }); return; }
     if (!stream.receive(text, cursor)) {
       buffered.push({ pty, text, cursor });
-      void restoreSession().catch(() => { connectionNotice.value = '恢复会话失败，请刷新页面'; });
+      void restoreSession().catch(() => { connectionNotice.value = t('恢复会话失败，请刷新页面'); });
     }
   };
 
@@ -204,7 +205,7 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
         if (connection.value !== newConnection) return;
         automaticReconnecting = false;
         try { await restoreSession(newConnection); }
-        catch { connectionNotice.value = '恢复会话失败，请刷新页面'; }
+        catch { connectionNotice.value = t('恢复会话失败，请刷新页面'); }
       });
       newConnection.onclose(async () => {
         if (connection.value !== newConnection || restarting) return;
@@ -237,7 +238,7 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
         if (connection.value !== newConnection) return;
         clearTimeout(noticeTimer);
         isConnected.value = false;
-        connectionNotice.value = '连接已断开，请刷新页面';
+        connectionNotice.value = t('连接已断开，请刷新页面');
       });
 
       try {
@@ -246,10 +247,10 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
         await restoreSession(newConnection);
       } catch (err: any) {
         isConnected.value = false;
-        emitSystemMsg(`\x1b[1;31m[Error] 连接失败: ${err.message}\x1b[0m`);
+        emitSystemMsg(t('\u001b[1;31m[Error] 连接失败: {0}\u001b[0m', [err.message]));
         currentServerId.value = null;
         connection.value = null;
-        connectionNotice.value = '连接失败，请刷新页面重试';
+        connectionNotice.value = t('连接失败，请刷新页面重试');
         await newConnection.stop();
       }
     });
@@ -296,7 +297,7 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
 
   const sendCommand = async (cmd: string) => {
     if (!requireConnected() || !connection.value || connection.value.state !== 'Connected' || !currentServerId.value) {
-      throw new Error('连接尚未恢复，指令未发送');
+      throw new Error(t('连接尚未恢复，指令未发送'));
     }
     await connection.value.invoke('SendCommand', currentServerId.value, cmd);
   };
@@ -353,7 +354,7 @@ export const useInstanceHubStore = defineStore('instanceHub', () => {
   const sendPtyInput = async (data: string) => {
     if (!requireConnected() || !connection.value || !currentServerId.value) return;
     try { await connection.value.invoke('SendPtyInput', currentServerId.value, data); }
-    catch { connectionNotice.value = '输入发送失败，请确认后重试'; }
+    catch { connectionNotice.value = t('输入发送失败，请确认后重试'); }
   };
 
   const resizePty = async (cols: number, rows: number) => {

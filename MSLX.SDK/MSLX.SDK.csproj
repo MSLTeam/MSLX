@@ -26,6 +26,9 @@
 
 	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<InternalsVisibleTo Include="MSLX-Daemon" />
+		<InternalsVisibleTo Include="MSLX.Tests" />
+		<EmbeddedResource Include="Localization/*.json" WithCulture="false" LogicalName="Localization/%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

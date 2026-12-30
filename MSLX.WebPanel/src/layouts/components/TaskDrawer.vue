@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed } from 'vue';
 import { useTaskStore } from '@/store';
 import {
@@ -29,36 +30,36 @@ const isVisible = computed({
 const getTaskTypeLabel = (type: number) => {
   switch (type) {
     case 0:
-      return '压缩';
+      return t('压缩');
     case 1:
-      return '解压';
+      return t('解压');
     case 2:
-      return '下载';
+      return t('下载');
     case 3:
-      return '打包';
+      return t('打包');
     case 4:
-      return '插件';
+      return t('插件');
     case 5:
-      return '创建';
+      return t('创建');
     case 6:
-      return '更新';
+      return t('更新');
     case 7:
-      return '备份';
+      return t('备份');
     case 8:
-      return '同步';
+      return t('同步');
     case backupVerifyType:
-      return '备份校验';
+      return t('备份校验');
     case backupRestoreType:
-      return '备份恢复';
+      return t('备份恢复');
     default:
-      return '任务';
+      return t('任务');
   }
 };
 
 const handleCancel = async (id: string) => {
   try {
     await taskStore.cancelTask(id);
-    MessagePlugin.success('已发送取消请求');
+    MessagePlugin.success(t('已发送取消请求'));
   } catch {
     /* empty */
   }
@@ -75,7 +76,7 @@ const handleDelete = async (id: string) => {
 const handleClearFinished = async () => {
   try {
     await taskStore.clearFinished();
-    MessagePlugin.success('已清理结束的任务');
+    MessagePlugin.success(t('已清理结束的任务'));
   } catch {
     /* empty */
   }
@@ -83,16 +84,16 @@ const handleClearFinished = async () => {
 </script>
 
 <template>
-  <t-drawer v-model:visible="isVisible" header="后台任务中心" size="350px" :footer="false">
+  <t-drawer v-model:visible="isVisible" :header="$t('后台任务中心')" size="350px" :footer="false">
     <div class="flex flex-col h-full">
       <div class="flex flex-wrap justify-between items-center mb-4 px-1 gap-2">
         <span class="text-sm text-[var(--td-text-color-secondary)] whitespace-nowrap">
-          运行中: <span class="text-[var(--color-primary)] font-bold">{{ taskStore.runningCount }}</span>
+          {{ $t('运行中:') }} <span class="text-[var(--color-primary)] font-bold">{{ taskStore.runningCount }}</span>
         </span>
         <div class="flex-1 min-w-0 flex flex-wrap justify-end items-center gap-2">
           <node-switcher width="130px" independent :model-value="taskStore.nodeId" @change="(id) => taskStore.nodeId = id" />
           <t-button variant="text" theme="primary" size="small" @click="handleClearFinished" class="px-1">
-            清空已结束
+            {{ $t('清空已结束') }}
           </t-button>
         </div>
       </div>
@@ -100,7 +101,7 @@ const handleClearFinished = async () => {
       <div class="flex-1 overflow-y-auto space-y-3 px-1 pb-4">
         <div v-if="taskStore.tasks.length === 0" class="flex flex-col items-center justify-center h-40 text-zinc-400">
           <t-icon name="task" class="text-4xl mb-2" />
-          <span class="text-sm">暂无后台任务</span>
+          <span class="text-sm">{{ $t('暂无后台任务') }}</span>
         </div>
 
         <div
@@ -127,7 +128,7 @@ const handleClearFinished = async () => {
                 variant="text"
                 theme="danger"
                 size="small"
-                title="取消任务"
+                :title="$t('取消任务')"
                 @click="handleCancel(task.id)"
               >
                 <minus-circle-icon />
@@ -138,7 +139,7 @@ const handleClearFinished = async () => {
                 variant="text"
                 theme="default"
                 size="small"
-                title="清除记录"
+                :title="$t('清除记录')"
                 @click="handleDelete(task.id)"
               >
                 <delete-icon />
@@ -154,9 +155,9 @@ const handleClearFinished = async () => {
           </div>
 
           <details v-if="task.syncResults?.length" class="text-xs text-[var(--td-text-color-secondary)]">
-            <summary class="cursor-pointer">同步明细</summary>
+            <summary class="cursor-pointer">{{ $t('同步明细') }}</summary>
             <div v-for="(item, index) in task.syncResults" :key="index" class="mt-1 break-words">
-              {{ item.nodeId }} · {{ item.item === 'settings' ? '设置' : item.item }}：{{ item.message || item.status }}
+              {{ item.nodeId }} · {{ item.item === 'settings' ? $t('设置') : item.item }}{{ $t('：') }}{{ item.message || item.status }}
             </div>
           </details>
           <div class="flex items-center gap-2 mt-1">
@@ -178,11 +179,11 @@ const handleClearFinished = async () => {
             <minus-circle-icon class="text-zinc-400" v-else-if="task.state === 4" />
 
             <span class="text-[var(--td-text-color-secondary)] font-medium">
-              <template v-if="task.state === 0">排队中</template>
-              <template v-else-if="task.state === 1">运行中</template>
-              <template v-else-if="task.state === 2">已完成</template>
-              <template v-else-if="task.state === 3">失败</template>
-              <template v-else-if="task.state === 4">已取消</template>
+              <template v-if="task.state === 0">{{ $t('排队中') }}</template>
+              <template v-else-if="task.state === 1">{{ $t('运行中') }}</template>
+              <template v-else-if="task.state === 2">{{ $t('已完成') }}</template>
+              <template v-else-if="task.state === 3">{{ $t('失败') }}</template>
+              <template v-else-if="task.state === 4">{{ $t('已取消') }}</template>
             </span>
           </div>
         </div>

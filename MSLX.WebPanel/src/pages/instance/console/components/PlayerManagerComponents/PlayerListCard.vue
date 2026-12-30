@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { useInstanceHubStore } from '@/store/modules/instanceHub';
@@ -21,11 +22,11 @@ let unSubLeft: (() => void) | null = null;
 let unSubCleared: (() => void) | null = null;
 
 const actionOptions = [
-  { content: '设为管理员', value: 'op' },
-  { content: '取消管理员', value: 'deop' },
-  { content: '踢出服务器', value: 'kick', theme: 'warning' },
-  { content: '封禁玩家', value: 'ban', theme: 'error' },
-  { content: '加入白名单', value: 'whitelist add' },
+  { content: t('设为管理员'), value: 'op' },
+  { content: t('取消管理员'), value: 'deop' },
+  { content: t('踢出服务器'), value: 'kick', theme: 'warning' },
+  { content: t('封禁玩家'), value: 'ban', theme: 'error' },
+  { content: t('加入白名单'), value: 'whitelist add' },
 ];
 
 // 初始化拉取在线玩家
@@ -97,9 +98,9 @@ const handleDropdownClick = async (dropdownItem: any, playerName: string) => {
   const cmdPrefix = dropdownItem.value;
   let reason = '';
   if (cmdPrefix === 'kick') {
-    reason = '您被控制台踢出了服务器';
+    reason = t('您被控制台踢出了服务器');
   } else if (cmdPrefix === 'ban') {
-    reason = '您被控制台封禁了';
+    reason = t('您被控制台封禁了');
   }
   const fullCmd = reason ? `${cmdPrefix} ${playerName} ${reason}` : `${cmdPrefix} ${playerName}`;
 
@@ -107,26 +108,26 @@ const handleDropdownClick = async (dropdownItem: any, playerName: string) => {
     await hubStore.sendCommand(fullCmd);
     switch (cmdPrefix) {
       case 'kick':
-        MessagePlugin.success(`已将 ${playerName} 踢出服务器`);
+        MessagePlugin.success(t('已将 {0} 踢出服务器', [playerName]));
         break;
       case 'ban':
-        MessagePlugin.success(`已将 ${playerName} 封禁`);
+        MessagePlugin.success(t('已将 {0} 封禁', [playerName]));
         break;
       case 'op':
-        MessagePlugin.success(`已将 ${playerName} 设置为服务器管理员`);
+        MessagePlugin.success(t('已将 {0} 设置为服务器管理员', [playerName]));
         break;
       case 'deop':
-        MessagePlugin.success(`已取消 ${playerName} 为服务器管理员`);
+        MessagePlugin.success(t('已取消 {0} 为服务器管理员', [playerName]));
         break;
       case 'whitelist add':
-        MessagePlugin.success(`已将 ${playerName} 添加到白名单`);
+        MessagePlugin.success(t('已将 {0} 添加到白名单', [playerName]));
         break;
       default:
-        MessagePlugin.success(`针对 ${playerName} 的指令已发送`);
+        MessagePlugin.success(t('针对 {0} 的指令已发送', [playerName]));
         break;
     }
   } catch (error: any) {
-    MessagePlugin.error(`执行失败: ${error.message}`);
+    MessagePlugin.error(t('执行失败: {0}', [error.message]));
   }
 };
 </script>
@@ -137,12 +138,12 @@ const handleDropdownClick = async (dropdownItem: any, playerName: string) => {
     <div class="flex justify-between items-center mb-4 pb-4 border-b border-zinc-200/60 dark:border-zinc-700/60">
       <div class="flex items-center gap-1.5 font-bold text-sm text-[var(--td-text-color-primary)] m-0">
         <usergroup-icon size="16px" class="text-[var(--td-text-color-secondary)]" />
-        在线玩家
+        {{ $t('在线玩家') }}
         <span v-if="status === 2" class="text-xs font-medium text-[var(--td-text-color-secondary)]">({{ onlinePlayers.length }})</span>
       </div>
 
       <t-button size="small" variant="text" theme="primary" class="!rounded-md hover:!bg-[var(--color-primary)]/10 transition-colors" @click="showManager = true">
-        <template #icon><setting-icon /></template>管理
+        <template #icon><setting-icon /></template>{{ $t('管理') }}
       </t-button>
     </div>
 
@@ -164,10 +165,10 @@ const handleDropdownClick = async (dropdownItem: any, playerName: string) => {
           </t-dropdown>
         </div>
 
-        <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">当前无人在线</div>
+        <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">{{ $t('当前无人在线') }}</div>
       </template>
 
-      <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">服务器未运行</div>
+      <div v-else class="py-4 text-center text-xs font-medium text-[var(--td-text-color-secondary)]">{{ $t('服务器未运行') }}</div>
     </div>
 
     <player-manager-dialog v-model:visible="showManager" :server-id="serverId" :is-running="status === 2" />

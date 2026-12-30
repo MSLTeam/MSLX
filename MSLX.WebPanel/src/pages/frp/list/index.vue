@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { getTagTheme } from '@/utils/tagTheme';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -48,7 +49,7 @@ const viewMode = ref<'flat' | 'category'>(
 const toggleViewMode = () => {
   viewMode.value = viewMode.value === 'flat' ? 'category' : 'flat';
   localStorage.setItem('mslx_tunnel_view_mode', viewMode.value);
-  MessagePlugin.info(viewMode.value === 'flat' ? '已切换为平铺视图' : '已切换为分类视图');
+  MessagePlugin.info(viewMode.value === 'flat' ? t('已切换为平铺视图') : t('已切换为分类视图'));
 };
 
 const handleNodeChange = () => {
@@ -85,7 +86,7 @@ const openAutoStartSettings = async () => {
       autoStartState.selectedTags = res.tags || [];
     }
   } catch (error: any) {
-    MessagePlugin.error('获取自启动配置失败 ' + error.message);
+    MessagePlugin.error(t('获取自启动配置失败: {0}', [error.message]));
   } finally {
     autoStartState.loading = false;
   }
@@ -99,10 +100,10 @@ const handleSaveAutoStart = async () => {
       frpIds: autoStartState.selectedIds,
       tags: autoStartState.selectedTags,
     });
-    MessagePlugin.success('自启动设置已更新');
+    MessagePlugin.success(t('自启动设置已更新'));
     autoStartState.visible = false;
   } catch (error: any) {
-    MessagePlugin.error('保存失败: ' + error.message);
+    MessagePlugin.error(t('保存失败: {0}', [error.message]));
   } finally {
     autoStartState.submitting = false;
   }
@@ -227,13 +228,13 @@ const handleCardClick = (e: Event, item: FrpListModel, newTab = false) => {
 
 const handleDelete = (id: number) => {
   const confirmDialog = confirmNodeAction({
-    header: '确认删除隧道?',
-    body: '删除后该隧道将无法恢复。确定要继续吗？',
+    header: t('确认删除隧道?'),
+    body: t('删除后该隧道将无法恢复。确定要继续吗？'),
     theme: 'danger',
     onConfirm: async () => {
       try {
         await postDeleteFrpTunnel(id);
-        MessagePlugin.success(`隧道 ${id} 删除成功`);
+        MessagePlugin.success(t('隧道 {0} 删除成功', [id]));
         await getList();
         confirmDialog.hide();
       } catch (error: any) {
@@ -284,7 +285,7 @@ const tunnelGroups = computed<TunnelGroup[]>(() => {
     return [
       {
         key: 'all',
-        label: '全部隧道',
+        label: t('全部隧道'),
         items: list,
         runningCount: list.filter((i) => i.status).length,
         totalCount: list.length,
@@ -313,7 +314,7 @@ const tunnelGroups = computed<TunnelGroup[]>(() => {
   if (untagged.length > 0) {
     groups.push({
       key: '__untagged__',
-      label: '未分类',
+      label: t('未分类'),
       items: untagged,
       runningCount: untagged.filter((i) => i.status).length,
       totalCount: untagged.length,
@@ -353,25 +354,25 @@ const handleBatchAction = async (action: 'start' | 'stop', targetGroup: TunnelGr
     action === 'start' ? !item.status : item.status
   );
 
-  const actionText = action === 'start' ? '启动' : '停止';
+  const actionText = action === 'start' ? t('启动') : t('停止');
 
   if (targetItems.length === 0) {
     MessagePlugin.info(
       action === 'start'
-        ? `【${targetGroup.label || '当前'}】分组下的隧道均已在运行中`
-        : `【${targetGroup.label || '当前'}】分组下的隧道均已停止`
+        ? t('【{0}】分组下的隧道均已在运行中', [targetGroup.label || t('当前')])
+        : t('【{0}】分组下的隧道均已停止', [targetGroup.label || t('当前')])
     );
     return;
   }
 
   const confirmDialog = confirmNodeAction({
-    header: `确认批量${actionText}【${targetGroup.label || '选定'}】隧道?`,
-    body: `即将批量${actionText}该分组下的 ${targetItems.length} 条隧道，是否继续？`,
+    header: t('确认批量{0}【{1}】隧道?', [actionText, targetGroup.label || t('选定')]),
+    body: t('即将批量{0}该分组下的 {1} 条隧道，是否继续？', [actionText, targetItems.length]),
     theme: action === 'stop' ? 'warning' : 'info',
     onConfirm: async () => {
       confirmDialog.hide();
       batchLoading.value = true;
-      const msg = MessagePlugin.loading(`正在批量${actionText}【${targetGroup.label || ''}】隧道中...`);
+      const msg = MessagePlugin.loading(t('正在批量{0}【{1}】隧道中...', [actionText, targetGroup.label || '']));
       try {
         const promises = targetItems.map((item) => postFrpAction(action, item.id));
         const results = await Promise.allSettled(promises);
@@ -379,15 +380,15 @@ const handleBatchAction = async (action: 'start' | 'stop', targetGroup: TunnelGr
 
         if (rejected.length > 0) {
           MessagePlugin.warning({
-            content: `操作完成，有 ${rejected.length} 条隧道${actionText}失败`,
+            content: t('操作完成，有 {0} 条隧道{1}失败', [rejected.length, actionText]),
             duration: 4000,
           });
         } else {
-          MessagePlugin.success(`已成功批量${actionText} ${targetItems.length} 条隧道`);
+          MessagePlugin.success(t('已成功批量{0} {1} 条隧道', [actionText, targetItems.length]));
         }
         await getList();
       } catch (e: any) {
-        MessagePlugin.error(`批量操作出现异常: ${e.message}`);
+        MessagePlugin.error(t('批量操作出现异常: {0}', [e.message]));
       } finally {
         MessagePlugin.close(msg);
         batchLoading.value = false;
@@ -414,17 +415,17 @@ const openEditDialog = (item: FrpListModel) => {
 
 const handleSaveEdit = async () => {
   if (!editState.name.trim()) {
-    MessagePlugin.warning('隧道名称不能为空');
+    MessagePlugin.warning(t('隧道名称不能为空'));
     return;
   }
   editState.submitting = true;
   try {
     await postUpdateFrpTunnel(editState.id, editState.name.trim(), editState.tags);
-    MessagePlugin.success('隧道信息更新成功');
+    MessagePlugin.success(t('隧道信息更新成功'));
     editState.visible = false;
     await getList();
   } catch (e: any) {
-    MessagePlugin.error(`保存失败: ${e.message}`);
+    MessagePlugin.error(t('保存失败: {0}', [e.message]));
   } finally {
     editState.submitting = false;
   }
@@ -444,15 +445,15 @@ onMounted(() => {
       <!-- 主标题与全局操作行 -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex flex-col gap-1 items-start">
-          <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">隧道列表</h2>
-          <p class="text-sm text-[var(--td-text-color-secondary)] m-0">管理您的 FRP 隧道映射，支持打标签分类并批量启停</p>
+          <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">{{ $t('隧道列表') }}</h2>
+          <p class="text-sm text-[var(--td-text-color-secondary)] m-0">{{ $t('管理您的 FRP 隧道映射，支持打标签分类并批量启停') }}</p>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
           <node-switcher @change="handleNodeChange" />
 
           <!-- 视图切换小图标按钮 -->
-          <t-tooltip :content="viewMode === 'flat' ? '切换为分类视图' : '切换为平铺视图'">
+          <t-tooltip :content="viewMode === 'flat' ? $t('切换为分类视图') : $t('切换为平铺视图')">
             <t-button variant="dashed" shape="square" @click="toggleViewMode">
               <template #icon>
                 <layers-icon v-if="viewMode === 'flat'" />
@@ -463,15 +464,15 @@ onMounted(() => {
 
           <t-button variant="dashed" @click="getList">
             <template #icon><refresh-icon /></template>
-            刷新
+            {{ $t('刷新') }}
           </t-button>
           <t-button v-if="userStore.isAdmin" variant="outline" @click="openAutoStartSettings">
             <template #icon><rocket-icon /></template>
-            自启动设置
+            {{ $t('自启动设置') }}
           </t-button>
           <t-button v-if="userStore.isAdmin" theme="primary" @click="changeUrl('/frp/create')" @auxclick.middle.prevent="changeUrl('/frp/create', true)">
             <template #icon><add-icon /></template>
-            创建隧道
+            {{ $t('创建隧道') }}
           </t-button>
         </div>
       </div>
@@ -483,7 +484,7 @@ onMounted(() => {
       >
         <span class="flex shrink-0 items-center gap-1.5 text-xs font-bold tracking-wider text-[var(--td-text-color-secondary)]">
           <tag-icon size="14" class="text-[var(--color-primary)]" />
-          分类：
+          {{ $t('分类：') }}
         </span>
         <t-button
           size="small"
@@ -492,7 +493,7 @@ onMounted(() => {
           shape="round"
           @click="activeTagFilter = 'all'"
         >
-          全部 ({{ tunnelsStore.frpList.length }})
+          {{ $t('全部 ({0})', [tunnelsStore.frpList.length]) }}
         </t-button>
         <t-button
           v-for="tag in allExistingTags"
@@ -513,7 +514,7 @@ onMounted(() => {
           shape="round"
           @click="activeTagFilter = '__untagged__'"
         >
-          未分类 ({{ untaggedCount }})
+          {{ $t('未分类 ({0})', [untaggedCount]) }}
         </t-button>
       </div>
     </div>
@@ -521,15 +522,15 @@ onMounted(() => {
     <!-- 核心列表展示区域 -->
     <div class="relative min-h-[400px]">
       <div v-if="loading" class="flex flex-col items-center justify-center py-24">
-        <t-loading size="medium" text="正在获取隧道信息..." />
+        <t-loading size="medium" :text="$t('正在获取隧道信息...')" />
       </div>
 
       <div
         v-else-if="isError"
         class="flex flex-col items-center justify-center py-16 design-card bg-white/40 dark:bg-zinc-800/40 rounded-2xl border border-red-500/20"
       >
-        <result title="数据获取失败" tip="无法连接到服务器，请检查网络" type="500">
-          <t-button theme="primary" @click="getList">重试</t-button>
+        <result :title="$t('数据获取失败')" :tip="$t('无法连接到服务器，请检查网络')" type="500">
+          <t-button theme="primary" @click="getList">{{ $t('重试') }}</t-button>
         </result>
       </div>
 
@@ -537,8 +538,8 @@ onMounted(() => {
         v-else-if="tunnelsStore.frpList.length === 0"
         class="flex flex-col items-center justify-center py-24 design-card bg-white/40 dark:bg-zinc-800/40 rounded-2xl border-2 border-dashed border-[var(--td-component-border)]"
       >
-        <result title="暂无隧道" :tip="userStore.isAdmin ? '快去创建一个吧' : '管理员尚未为您分配隧道'" type="404">
-          <t-button v-if="userStore.isAdmin" theme="primary" @click="changeUrl('/frp/create')" @auxclick.middle.prevent="changeUrl('/frp/create', true)">立即创建</t-button>
+        <result :title="$t('暂无隧道')" :tip="userStore.isAdmin ? $t('快去创建一个吧') : $t('管理员尚未为您分配隧道')" type="404">
+          <t-button v-if="userStore.isAdmin" theme="primary" @click="changeUrl('/frp/create')" @auxclick.middle.prevent="changeUrl('/frp/create', true)">{{ $t('立即创建') }}</t-button>
         </result>
       </div>
 
@@ -562,7 +563,7 @@ onMounted(() => {
                 </h3>
               </div>
               <span class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium bg-[var(--td-bg-color-secondarycontainer)] text-[var(--td-text-color-secondary)]">
-                {{ group.runningCount }}/{{ group.totalCount }} 运行中
+                {{ $t('{0}/{1} 运行中', [group.runningCount, group.totalCount]) }}
               </span>
             </div>
             <div class="ml-auto flex shrink-0 items-center gap-2">
@@ -575,7 +576,7 @@ onMounted(() => {
                 @click="handleBatchAction('start', group)"
               >
                 <template #icon><play-circle-icon size="14" /></template>
-                全部启动
+                {{ $t('全部启动') }}
               </t-button>
               <t-button
                 size="small"
@@ -586,7 +587,7 @@ onMounted(() => {
                 @click="handleBatchAction('stop', group)"
               >
                 <template #icon><stop-circle-icon size="14" /></template>
-                全部停止
+                {{ $t('全部停止') }}
               </t-button>
             </div>
           </div>
@@ -643,7 +644,7 @@ onMounted(() => {
                 <div class="flex flex-col gap-1.5">
                   <span
                     class="text-[10px] text-[var(--td-text-color-secondary)] uppercase tracking-widest font-black opacity-80"
-                    >提供商</span
+                    >{{ $t('提供商') }}</span
                   >
                   <div class="flex items-center gap-2 text-[var(--td-text-color-primary)]">
                     <cloud-icon size="16px" class="text-[var(--color-primary)] opacity-70" />
@@ -654,7 +655,7 @@ onMounted(() => {
                 <div class="flex flex-col gap-1.5">
                   <span
                     class="text-[10px] text-[var(--td-text-color-secondary)] uppercase tracking-widest font-black opacity-80"
-                    >配置格式</span
+                    >{{ $t('配置格式') }}</span
                   >
                   <div>
                     <t-tag
@@ -676,7 +677,7 @@ onMounted(() => {
                 <span
                   class="text-xs text-[var(--td-text-color-secondary)] group-hover:text-[var(--color-primary)] transition-colors font-bold"
                 >
-                  隧道控制台 →
+                  {{ $t('隧道控制台 →') }}
                 </span>
                 <div class="flex items-center gap-1">
                   <t-button
@@ -686,7 +687,7 @@ onMounted(() => {
                     variant="text"
                     size="small"
                     class="hover:!bg-zinc-500/10"
-                    title="编辑名称与标签"
+                    :title="$t('编辑名称与标签')"
                     @click.stop="openEditDialog(item)"
                   >
                     <template #icon><edit-icon size="15" /></template>
@@ -698,7 +699,7 @@ onMounted(() => {
                     variant="text"
                     size="small"
                     class="hover:!bg-red-500/10"
-                    title="删除隧道"
+                    :title="$t('删除隧道')"
                     @click.stop="handleDelete(item.id)"
                   >
                     <template #icon><delete-icon size="16" /></template>
@@ -714,26 +715,26 @@ onMounted(() => {
     <!-- 编辑隧道名称与标签弹窗 -->
     <t-dialog
       v-model:visible="editState.visible"
-      header="编辑隧道信息"
+      :header="$t('编辑隧道信息')"
       width="520px"
-      :confirm-btn="{ content: '保存修改', loading: editState.submitting }"
+      :confirm-btn="{ content: $t('保存修改'), loading: editState.submitting }"
       @confirm="handleSaveEdit"
     >
       <div class="flex flex-col gap-4 py-2">
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs text-[var(--td-text-color-secondary)] font-medium">隧道名称</label>
-          <t-input v-model="editState.name" placeholder="请输入隧道名称" clearable />
+          <label class="text-xs text-[var(--td-text-color-secondary)] font-medium">{{ $t('隧道名称') }}</label>
+          <t-input v-model="editState.name" :placeholder="$t('请输入隧道名称')" clearable />
         </div>
         <div class="flex flex-col gap-1.5">
           <label class="text-xs text-[var(--td-text-color-secondary)] font-medium">
-            隧道标签 <span class="text-[var(--td-text-color-placeholder)] font-normal">(支持下拉选择已有标签，或输入新标签并回车添加)</span>
+            {{ $t('隧道标签') }} <span class="text-[var(--td-text-color-placeholder)] font-normal">{{ $t('(支持下拉选择已有标签，或输入新标签并回车添加)') }}</span>
           </label>
           <t-select
             v-model="editState.tags"
             multiple
             filterable
             creatable
-            placeholder="请选择或输入标签后按回车"
+            :placeholder="$t('请选择或输入标签后按回车')"
             :options="tagSelectOptions"
             clearable
           />
@@ -744,19 +745,19 @@ onMounted(() => {
     <!-- 自启动设置弹窗 -->
     <t-dialog
       v-model:visible="autoStartState.visible"
-      header="设置开机自启动隧道"
+      :header="$t('设置开机自启动隧道')"
       width="640px"
-      :confirm-btn="{ content: '保存设置', loading: autoStartState.submitting }"
+      :confirm-btn="{ content: $t('保存设置'), loading: autoStartState.submitting }"
       @confirm="handleSaveAutoStart"
     >
       <div class="delete-dialog-body min-h-[200px]">
-        <t-loading :loading="autoStartState.loading" text="读取配置中..." size="small">
+        <t-loading :loading="autoStartState.loading" :text="$t('读取配置中...')" size="small">
           <div class="alert-zinc bg-primary/5 border border-primary/20 p-4 rounded-xl mb-4 flex items-start gap-3">
             <t-icon name="info-circle-filled" class="text-primary mt-0.5" />
             <div class="text-sm">
-              <p class="text-[var(--td-text-color-primary)] font-bold mb-1">自启动策略说明</p>
+              <p class="text-[var(--td-text-color-primary)] font-bold mb-1">{{ $t('自启动策略说明') }}</p>
               <p class="text-[var(--td-text-color-secondary)] leading-relaxed m-0">
-                勾选的隧道或选中的标签将在 MSLX 守护进程启动时自动加载并运行。支持将整个标签设置为自启动，新添加该标签的隧道也将自动生效。
+                {{ $t('勾选的隧道或选中的标签将在 MSLX 守护进程启动时自动加载并运行。支持将整个标签设置为自启动，新添加该标签的隧道也将自动生效。') }}
               </p>
             </div>
           </div>
@@ -767,15 +768,15 @@ onMounted(() => {
               <div class="flex items-center justify-between text-xs text-[var(--td-text-color-secondary)]">
                 <span class="font-bold flex items-center gap-1.5 text-[var(--td-text-color-primary)]">
                   <tag-icon size="14" class="text-[var(--color-primary)]" />
-                  按标签设置自启动
+                  {{ $t('按标签设置自启动') }}
                 </span>
                 <div class="flex items-center gap-2">
                   <span class="text-xs">
-                    已生效 <span class="font-bold text-[var(--color-primary)]">{{ totalAutoStartCount }}</span> / {{ tunnelsStore.frpList.length }}
+                    {{ $t('已生效') }} <span class="font-bold text-[var(--color-primary)]">{{ totalAutoStartCount }}</span> / {{ tunnelsStore.frpList.length }}
                   </span>
                   <span class="text-zinc-300 dark:text-zinc-600">|</span>
-                  <t-link theme="primary" size="small" hover="color" @click="handleSelectAllAutoStart">全选</t-link>
-                  <t-link theme="default" size="small" hover="color" @click="handleDeselectAllAutoStart">清空</t-link>
+                  <t-link theme="primary" size="small" hover="color" @click="handleSelectAllAutoStart">{{ $t('全选') }}</t-link>
+                  <t-link theme="default" size="small" hover="color" @click="handleDeselectAllAutoStart">{{ $t('清空') }}</t-link>
                 </div>
               </div>
 
@@ -804,7 +805,7 @@ onMounted(() => {
                   shape="round"
                   @click="handleToggleAutoStartTag('__untagged__')"
                 >
-                  未分类 ({{ getUntaggedSelectedCount() }}/{{ untaggedCount }})
+                  {{ $t('未分类 ({0}/{1})', [getUntaggedSelectedCount(), untaggedCount]) }}
                 </t-button>
               </div>
             </div>
@@ -846,7 +847,7 @@ onMounted(() => {
                             variant="light"
                             class="!text-[10px] !px-1.5 !h-4.5"
                           >
-                            标签自启动
+                            {{ $t('标签自启动') }}
                           </t-tag>
                           <span class="text-[10px] font-mono text-zinc-400">#{{ item.id }}</span>
                         </div>
@@ -869,7 +870,7 @@ onMounted(() => {
               </div>
             </div>
           </div>
-          <div v-else class="py-12 text-center text-zinc-400 italic">暂无可用隧道</div>
+          <div v-else class="py-12 text-center text-zinc-400 italic">{{ $t('暂无可用隧道') }}</div>
         </t-loading>
       </div>
     </t-dialog>

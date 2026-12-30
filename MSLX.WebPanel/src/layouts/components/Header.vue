@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMediaQuery } from '@vueuse/core';
+import { SettingIcon } from 'tdesign-icons-vue-next';
 import { useSettingStore, useUserStore, useNodeStore } from '@/store';
 import { getActive } from '@/router';
 import { prefix } from '@/config/global';
@@ -125,11 +127,11 @@ const navToHelper = () => {
 };
 
 const mobileOperations = computed<HeaderMenuItem[]>(() => [
-  { key: 'github', label: 'GitHub 仓库', icon: 'logo-github', select: navToGitHub },
-  { key: 'cnb', label: 'CNB 仓库', icon: 'git-branch', select: navToCNB },
-  { key: 'tasks', label: '后台任务', icon: 'task', badge: taskStore.runningCount > 0, select: () => { taskDrawerVisible.value = true; } },
-  { key: 'help', label: '帮助文档', icon: 'help-circle', select: navToHelper },
-  { key: 'settings', label: '系统设置', icon: 'setting', select: toggleSettingPanel },
+  { key: 'github', label: t('GitHub 仓库'), icon: 'logo-github', select: navToGitHub },
+  { key: 'cnb', label: t('CNB 仓库'), icon: 'git-branch', select: navToCNB },
+  { key: 'tasks', label: t('后台任务'), icon: 'task', badge: taskStore.runningCount > 0, select: () => { taskDrawerVisible.value = true; } },
+  { key: 'help', label: t('帮助文档'), icon: 'help-circle', select: navToHelper },
+  { key: 'settings', label: t('面板设置'), icon: 'setting', select: toggleSettingPanel },
 ]);
 
 // --- 头像特效状态控制 ---
@@ -161,7 +163,7 @@ const handleAvatarClick = () => {
           <span
             class="text-[17px] font-bold truncate max-[1012px]:hidden text-[var(--td-text-color-primary)] tracking-tight leading-none mt-0.5"
           >
-            MSLX 管理中心
+            {{ $t('MSLX 管理中心') }}
           </span>
         </span>
 
@@ -185,7 +187,7 @@ const handleAvatarClick = () => {
               theme="default"
               shape="square"
               variant="text"
-              aria-label="导航菜单"
+              :aria-label="$t('导航菜单')"
               :aria-expanded="mobileMenuVisible"
             >
               <t-icon name="app" class="text-[24px]" />
@@ -225,7 +227,7 @@ const handleAvatarClick = () => {
                   </t-dropdown-item>
                   <t-dropdown-item class="flex items-center mt-1" @click="navToCNB">
                     <t-icon name="git-branch" class="text-lg mr-2" />
-                    <span>CNB 仓库</span>
+                    <span>{{ $t('CNB 仓库') }}</span>
                   </t-dropdown-item>
                 </t-dropdown-menu>
               </template>
@@ -234,7 +236,7 @@ const handleAvatarClick = () => {
               </t-button>
             </t-dropdown>
 
-            <t-tooltip placement="bottom" content="帮助文档">
+            <t-tooltip placement="bottom" :content="$t('帮助文档')">
               <t-button theme="default" shape="square" variant="text" class="header-btn" @click="navToHelper">
                 <t-icon name="help-circle" class="text-[20px]" />
               </t-button>
@@ -259,7 +261,7 @@ const handleAvatarClick = () => {
                 class="items-center text-sm font-bold text-zinc-700 dark:text-zinc-200 ml-1 truncate max-w-[100px] max-[360px]:max-w-16"
                 :class="showNodeSwitcher ? 'hidden sm:flex' : 'flex'"
               >
-                {{ userStore.userInfo.name || userStore.userInfo.username || '用户' }}
+                {{ userStore.userInfo.name || userStore.userInfo.username || $t('用户') }}
               </div>
               <template #suffix><t-icon name="chevron-down" class="text-zinc-400 text-xs ml-0.5" /></template>
             </t-button>
@@ -287,14 +289,14 @@ const handleAvatarClick = () => {
                   </div>
                   <div class="flex flex-col min-w-0 flex-1">
                     <span class="text-sm font-bold text-zinc-800 dark:text-zinc-100 truncate">
-                      {{ userStore.userInfo.name || userStore.userInfo.username || '未知用户' }}
+                      {{ userStore.userInfo.name || userStore.userInfo.username || $t('未知用户') }}
                     </span>
                     <span class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1.5">
                       <span
                         class="inline-block w-1.5 h-1.5 rounded-full"
                         :class="userStore.isAdmin ? 'bg-emerald-500' : 'bg-blue-500'"
                       ></span>
-                      {{ userStore.isAdmin ? '管理员' : '普通用户' }}
+                      {{ userStore.isAdmin ? $t('管理员') : $t('普通用户') }}
                     </span>
                   </div>
                 </div>
@@ -305,7 +307,7 @@ const handleAvatarClick = () => {
                     @click="handleNav('/settings/profile')"
                   >
                     <t-icon name="user-circle" class="text-lg mr-2 opacity-70"></t-icon>
-                    <span class="font-medium">个人中心</span>
+                    <span class="font-medium">{{ $t('个人中心') }}</span>
                   </div>
 
                   <div
@@ -313,7 +315,7 @@ const handleAvatarClick = () => {
                     @click="handleLogout"
                   >
                     <t-icon name="poweroff" class="text-lg mr-2 opacity-70"></t-icon>
-                    <span class="font-medium">退出登录</span>
+                    <span class="font-medium">{{ $t('退出登录') }}</span>
                   </div>
                 </div>
               </div>
@@ -321,7 +323,7 @@ const handleAvatarClick = () => {
           </t-popup>
 
           <div class="hidden lg:flex items-center gap-2 sm:gap-4">
-            <t-tooltip placement="bottom" content="后台任务">
+            <t-tooltip placement="bottom" :content="$t('后台任务')">
               <t-badge :count="taskStore.runningCount" dot>
                 <t-button theme="default" shape="square" variant="text" class="header-btn" @click="taskDrawerVisible = true">
                   <t-icon name="task" class="text-[20px]" />
@@ -329,9 +331,9 @@ const handleAvatarClick = () => {
               </t-badge>
             </t-tooltip>
 
-            <t-tooltip placement="bottom" content="系统设置">
-              <t-button theme="default" shape="square" variant="text" class="header-btn" @click="toggleSettingPanel">
-                <t-icon name="setting" class="text-[20px]" />
+            <t-tooltip placement="bottom" :content="$t('面板设置')">
+              <t-button theme="default" shape="square" variant="text" class="header-btn" :aria-label="$t('面板设置')" @click="toggleSettingPanel">
+                <setting-icon class="text-[20px]" />
               </t-button>
             </t-tooltip>
           </div>

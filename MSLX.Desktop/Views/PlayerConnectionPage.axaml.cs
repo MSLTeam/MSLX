@@ -115,25 +115,27 @@ public partial class PlayerConnectionPage : UserControl
         try
         {
             var (success, data, _) = await MSLAPIService.GetJsonDataAsync("software/p2p_server");
-            if (success && data is JObject p2pData)
+            if (success && data is JObject p2pData &&
+                p2pData["ip"]?.ToString() is { Length: > 0 } address &&
+                short.TryParse(p2pData["port"]?.ToString(), out var port) && port > 0)
             {
-                RemotedAddr = p2pData["ip"]?.ToString() ?? "未知";
-                RemotedPort = short.Parse(p2pData["port"]?.ToString() ?? "未知");
+                RemotedAddr = address;
+                RemotedPort = port;
 
                 bool reachable = await CheckTcpConnectivity(RemotedAddr, RemotedPort, 3000);
-                _vm.StatusText = reachable ? $"在线 ({RemotedAddr}:{RemotedPort})" : $"离线 ({RemotedAddr}:{RemotedPort})";
+                _vm.StatusText = reachable ? T("在线 ({0}:{1})", RemotedAddr, RemotedPort) : T("离线 ({0}:{1})", RemotedAddr, RemotedPort);
                 _vm.StatusColor = reachable ? "#52c41a" : "#ff4d4f";
             }
             else
             {
-                _vm.StatusText = "获取失败";
+                _vm.StatusText = T("获取失败");
                 _vm.StatusColor = "#ff4d4f";
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"获取P2P服务器状态失败: {ex.Message}");
-            _vm.StatusText = "获取失败";
+            _vm.StatusText = T("获取失败");
             _vm.StatusColor = "#ff4d4f";
         }
     }
@@ -219,7 +221,7 @@ public partial class PlayerConnectionPage : UserControl
     {
         if (_vm.IsTunnelRunning)
         {
-            ShowToast(NotificationType.Warning, "提示", "已有P2P隧道正在运行，请先停止当前隧道。");
+            ShowToast(NotificationType.Warning, T("提示"), T("已有P2P隧道正在运行，请先停止当前隧道。"));
             return;
         }
 
@@ -241,7 +243,7 @@ public partial class PlayerConnectionPage : UserControl
 
         if (string.IsNullOrEmpty(roomName) || string.IsNullOrEmpty(secretKey))
         {
-            ShowToast(NotificationType.Warning, "提示", "请填写房间名称和连接密码！");
+            ShowToast(NotificationType.Warning, T("提示"), T("请填写房间名称和连接密码！"));
             return;
         }
 
@@ -284,8 +286,8 @@ public partial class PlayerConnectionPage : UserControl
                     SetTunnelRunningState(true);
                     await _signalR.JoinGroupAsync(existingTunnelId);
 
-                    string mode = isMaster ? "房主" : "参与者";
-                    ShowToast(NotificationType.Success, "启动成功", $"P2P隧道已启动（{mode}模式，复用已有配置）。");
+                    string mode = isMaster ? T("房主") : T("参与者");
+                    ShowToast(NotificationType.Success, T("启动成功"), T("P2P隧道已启动（{0}模式，复用已有配置）。", mode));
                     return;
                 }
                 else
@@ -293,6 +295,12 @@ public partial class PlayerConnectionPage : UserControl
                     // 启动失败，可能是隧道已被删除，继续走重建流程
                     Debug.WriteLine("复用隧道启动失败，将重新创建。");
                 }
+            }
+
+            if (string.IsNullOrEmpty(RemotedAddr) || RemotedPort <= 0)
+            {
+                ShowToast(NotificationType.Error, T("启动失败"), T("请刷新 P2P 服务器信息后重试。"));
+                return;
             }
 
             // 配置已变或复用失败 → 清理旧隧道并重建
@@ -318,7 +326,7 @@ public partial class PlayerConnectionPage : UserControl
 
             if (!addResp.IsSuccess)
             {
-                ShowToast(NotificationType.Error, "创建失败", "无法创建P2P隧道配置。");
+                ShowToast(NotificationType.Error, T("创建失败"), T("无法创建P2P隧道配置。"));
                 return;
             }
 
@@ -326,7 +334,7 @@ public partial class PlayerConnectionPage : UserControl
             int tunnelId = await FindTunnelIdByNameAsync(tunnelName);
             if (tunnelId == -1)
             {
-                ShowToast(NotificationType.Error, "错误", "无法找到刚创建的隧道。");
+                ShowToast(NotificationType.Error, T("错误"), T("无法找到刚创建的隧道。"));
                 return;
             }
 
@@ -344,18 +352,18 @@ public partial class PlayerConnectionPage : UserControl
                 // 保存到本地配置
                 SaveLocalConfig(role, roomName, secretKey, port);
 
-                string mode = isMaster ? "房主" : "参与者";
-                ShowToast(NotificationType.Success, "启动成功", $"P2P隧道已启动（{mode}模式）。");
+                string mode = isMaster ? T("房主") : T("参与者");
+                ShowToast(NotificationType.Success, T("启动成功"), T("P2P隧道已启动（{0}模式）。", mode));
             }
             else
             {
-                ShowToast(NotificationType.Error, "启动失败", "启动P2P隧道时发生错误。");
+                ShowToast(NotificationType.Error, T("启动失败"), T("启动P2P隧道时发生错误。"));
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"启动P2P隧道失败: {ex.Message}");
-            ShowToast(NotificationType.Error, "错误", $"启动P2P隧道时发生错误: {ex.Message}");
+            ShowToast(NotificationType.Error, T("错误"), T("启动P2P隧道时发生错误: {0}", ex.Message));
         }
     }
 
@@ -405,17 +413,17 @@ public partial class PlayerConnectionPage : UserControl
             {
                 await _signalR.LeaveGroupAsync(_vm.CurrentTunnelId);
                 SetTunnelRunningState(false);
-                ShowToast(NotificationType.Success, "已停止", "P2P隧道已停止。");
+                ShowToast(NotificationType.Success, T("已停止"), T("P2P隧道已停止。"));
             }
             else
             {
-                ShowToast(NotificationType.Error, "停止失败", "停止P2P隧道时发生错误。");
+                ShowToast(NotificationType.Error, T("停止失败"), T("停止P2P隧道时发生错误。"));
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"停止P2P隧道失败: {ex.Message}");
-            ShowToast(NotificationType.Error, "错误", $"停止P2P隧道时发生错误: {ex.Message}");
+            ShowToast(NotificationType.Error, T("错误"), T("停止P2P隧道时发生错误: {0}", ex.Message));
         }
     }
 
@@ -516,7 +524,7 @@ public partial class PlayerConnectionPage : UserControl
     {
         await LoadP2PServerStatus();
         await LoadExistingTunnel();
-        ShowToast(NotificationType.Success, "刷新成功", "P2P状态已刷新。");
+        ShowToast(NotificationType.Success, T("刷新成功"), T("P2P状态已刷新。"));
     }
 
     #endregion
@@ -530,7 +538,7 @@ public partial class PlayerConnectionPage : UserControl
             .WithTitle(title)
             .WithContent(content)
             .Dismiss().After(TimeSpan.FromSeconds(5))
-            .WithActionButton("关闭", _ => { }, true)
+            .WithActionButton(T("关闭"), _ => { }, true)
             .Queue();
     }
 

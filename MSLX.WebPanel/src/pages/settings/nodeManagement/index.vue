@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, t } from '@/i18n';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import NodeSyncDialog from './components/NodeSyncDialog.vue';
 const showSyncDialog = ref(false);
@@ -15,6 +16,7 @@ import {
   CloudUploadIcon
 } from 'tdesign-icons-vue-next';
 import { useUserStore, useNodeStore } from '@/store';
+import { getHubOptions, getHubUrl } from '@/utils/hub';
 import * as signalR from '@microsoft/signalr';
 import { request } from '@/utils/request';
 import { changeUrl } from '@/router';
@@ -122,7 +124,7 @@ const handleUpdateNode = async (nodeId: string, nodeUrl: string, nodeName: strin
     slaveDownloadInfo.value = downloadRes;
     showUpdateModal.value = true;
   } catch (e: any) {
-    MessagePlugin.error(`无法获取远端节点更新信息: ${e.message}`);
+    MessagePlugin.error(t('无法获取远端节点更新信息: {0}', [e.message]));
   }
 };
 
@@ -192,7 +194,7 @@ const testConnection = async (nodeId: string, url: string) => {
 
 const handleLink = async () => {
   if (!linkForm.value.nodeName || !linkForm.value.nodeUrl || (!isEdit.value && !linkForm.value.linkKey)) {
-    MessagePlugin.warning('请填写完整信息');
+    MessagePlugin.warning(t('请填写完整信息'));
     return;
   }
 
@@ -200,13 +202,13 @@ const handleLink = async () => {
   try {
     nodeUrl = new URL(linkForm.value.nodeUrl);
   } catch {
-    MessagePlugin.warning('节点地址必须为有效 HTTP/HTTPS 地址');
+    MessagePlugin.warning(t('节点地址必须为有效 HTTP/HTTPS 地址'));
     return;
   }
   const usesHttps = [window.location.href, userStore.baseUrl, linkForm.value.masterUrl]
     .some(url => /^https:/i.test(url?.trim() || ''));
   if (usesHttps && nodeUrl.protocol === 'http:') {
-    MessagePlugin.warning('当前使用 HTTPS，不能连接 HTTP 子节点，请为子节点配置 HTTPS 后重试');
+    MessagePlugin.warning(t('当前使用 HTTPS，不能连接 HTTP 子节点，请为子节点配置 HTTPS 后重试'));
     return;
   }
 
@@ -216,14 +218,14 @@ const handleLink = async () => {
     if (isEdit.value) {
       await postEditSlaveNode(editingId.value, linkForm.value);
       await fetchNodes(true);
-      MessagePlugin.success('节点修改成功');
+      MessagePlugin.success(t('节点修改成功'));
 
       // 测试连通性
       const ok = await testConnection(editingId.value, linkForm.value.nodeUrl);
       if (!ok) {
         const alertObj = DialogPlugin.alert({
-          header: '连通性警告',
-          body: '配置已保存，但无法连接到该节点，请检查节点状态或配置是否正确。',
+          header: t('连通性警告'),
+          body: t('配置已保存，但无法连接到该节点，请检查节点状态或配置是否正确。'),
           theme: 'warning',
           onConfirm: () => {
             alertObj.hide();
@@ -232,30 +234,30 @@ const handleLink = async () => {
       }
     } else {
       await linkSlaveNode(linkForm.value);
-      MessagePlugin.success('节点链接成功');
+      MessagePlugin.success(t('节点链接成功'));
     }
 
     linkVisible.value = false;
     if (!isEdit.value) await fetchNodes(true);
   } catch (e: any) {
-    MessagePlugin.error(`${isEdit.value ? '修改' : '链接'}失败: ${e.message}`);
+    MessagePlugin.error(t('{0}失败: {1}', [isEdit.value ? t('修改') : t('链接'), e.message]));
   }
 };
 
 const handleUnlink = (row: any) => {
   const dialog = DialogPlugin.confirm({
-    header: row.pendingRemoval ? '仅从主节点移除' : '解除链接',
+    header: row.pendingRemoval ? t('仅从主节点移除') : t('解除链接'),
     body: row.pendingRemoval
-      ? `远端清理尚未确认。移除 ${row.nodeName} 的本地记录后，可以重新登记此地址；此操作不代表远端已完成清理。`
-      : `确定要解除与节点 ${row.nodeName} 的链接吗？`,
+      ? t('远端清理尚未确认。移除 {0} 的本地记录后，可以重新登记此地址；此操作不代表远端已完成清理。', [row.nodeName])
+      : t('确定要解除与节点 {0} 的链接吗？', [row.nodeName]),
     theme: 'danger',
     onConfirm: async () => {
       try {
         await unlinkSlaveNode(row.nodeId, !!row.pendingRemoval);
-        MessagePlugin.success(row.pendingRemoval ? '已从主节点移除记录' : '授权已撤销，正在清理子节点链接');
+        MessagePlugin.success(row.pendingRemoval ? t('已从主节点移除记录') : t('授权已撤销，正在清理子节点链接'));
         fetchNodes(true);
       } catch (e: any) {
-        MessagePlugin.error(`解除链接失败: ${e.message}`);
+        MessagePlugin.error(t('解除链接失败: {0}', [e.message]));
       }
       dialog.hide();
     },
@@ -296,12 +298,10 @@ const handleShowDetails = async (node: any) => {
 
 // 初始化 SignalR
 const initSignalR = async () => {
-  const { baseUrl, token } = userStore;
-  const hubUrl = new URL('/api/hubs/system', baseUrl || window.location.origin);
-  if (token) hubUrl.searchParams.append('x-user-token', token);
+  const hubUrl = getHubUrl('/api/hubs/system', 'local');
 
   connection.value = new signalR.HubConnectionBuilder()
-    .withUrl(hubUrl.toString(), { withCredentials: false })
+    .withUrl(hubUrl, getHubOptions(hubUrl))
     .withAutomaticReconnect()
     .build();
 
@@ -365,37 +365,37 @@ onUnmounted(async () => {
     >
       <div class="flex min-w-0 flex-col gap-1 items-start">
         <div class="flex flex-wrap items-center gap-2.5">
-          <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">节点管理</h2>
+          <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">{{ $t('节点管理') }}</h2>
           <t-tag theme="primary" variant="light-outline" size="small" shape="round" class="shrink-0 !font-mono">
             Protocol: V1
           </t-tag>
         </div>
-        <p class="text-sm text-[var(--td-text-color-secondary)] m-0">管理您的子节点映射，查看所有节点运行状态</p>
+        <p class="text-sm text-[var(--td-text-color-secondary)] m-0">{{ $t('管理您的子节点映射，查看所有节点运行状态') }}</p>
         <p class="text-sm text-[var(--td-text-color-secondary)] m-0 leading-relaxed">
-          分布式子节点功能无法保证所有插件均可正常运行，若需要体验完整插件功能，建议独立节点使用。
+          {{ $t('分布式子节点功能无法保证所有插件均可正常运行，若需要体验完整插件功能，建议独立节点使用。') }}
         </p>
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <t-button variant="outline" theme="default" @click="changeUrl(DOC_URLS.multi_nodes_doc)">
           <template #icon><help-circle-icon /></template>
-          文档
+          {{ $t('文档') }}
         </t-button>
-        <t-button v-if="userStore.isAdmin" variant="outline" @click="showSyncDialog = true">从主节点同步</t-button>
+        <t-button v-if="userStore.isAdmin" variant="outline" @click="showSyncDialog = true">{{ $t('从主节点同步') }}</t-button>
         <t-button variant="dashed" @click="fetchNodes(true)">
           <template #icon><refresh-icon /></template>
-          刷新
+          {{ $t('刷新') }}
         </t-button>
         <t-button theme="primary" @click="handleAddNode">
           <template #icon><add-icon /></template>
-          添加节点
+          {{ $t('添加节点') }}
         </t-button>
       </div>
     </div>
 
     <div class="relative min-h-[400px]">
       <div v-if="loading" class="flex flex-col items-center justify-center py-24">
-        <t-loading size="medium" text="正在获取节点列表..." />
+        <t-loading size="medium" :text="$t('正在获取节点列表...')" />
       </div>
 
       <div
@@ -408,9 +408,9 @@ onUnmounted(async () => {
           <server-icon size="32px" />
         </div>
 
-        <h3 class="text-base font-bold text-[var(--td-text-color-primary)] m-0 mb-1 tracking-tight">暂无分布式节点</h3>
+        <h3 class="text-base font-bold text-[var(--td-text-color-primary)] m-0 mb-1 tracking-tight">{{ $t('暂无分布式节点') }}</h3>
         <p class="text-xs text-[var(--td-text-color-secondary)] max-w-xs m-0 mb-6 leading-relaxed">
-          尚未链接任何子节点，立即添加以开启分布式跨服务器管理与监控
+          {{ $t('尚未链接任何子节点，立即添加以开启分布式跨服务器管理与监控') }}
         </p>
       </div>
 
@@ -425,7 +425,7 @@ onUnmounted(async () => {
             <div
               class="w-12 h-12 flex-shrink-0 flex items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-500 text-2xl overflow-hidden"
             >
-              <img v-if="item.nodeLogo" :src="item.nodeLogo" class="w-full h-full object-cover" alt="节点logo" />
+              <img v-if="item.nodeLogo" :src="item.nodeLogo" class="w-full h-full object-cover" :alt="$t('节点logo')" />
               <server-icon v-else />
             </div>
             <div class="flex-1 min-w-0 flex flex-col justify-center">
@@ -440,7 +440,7 @@ onUnmounted(async () => {
                       ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]'
                       : 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.5)]'
                   "
-                  :title="slavesStats[item.nodeId] ? '节点在线' : '节点离线或未就绪'"
+                  :title="slavesStats[item.nodeId] ? $t('节点在线') : $t('节点离线或未就绪')"
                 ></span>
                 {{ item.nodeName }}
               </h3>
@@ -463,7 +463,7 @@ onUnmounted(async () => {
                   class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-1.5 py-0.5 rounded-md border border-amber-200/50 dark:border-amber-500/20 shrink-0"
                 >
                   <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                  未加密
+                  {{ $t('未加密') }}
                 </span>
               </p>
               <div v-if="item.nodeTags || item.NodeTags" class="flex flex-wrap gap-1.5 mt-2">
@@ -487,7 +487,7 @@ onUnmounted(async () => {
             <template v-if="slavesStats[item.nodeId]">
               <div>
                 <div class="flex justify-between text-xs mb-1">
-                  <span class="text-[var(--td-text-color-secondary)]">CPU 使用率</span>
+                  <span class="text-[var(--td-text-color-secondary)]">{{ $t('CPU 使用率') }}</span>
                   <span class="font-mono">{{ slavesStats[item.nodeId].cpu }}%</span>
                 </div>
                 <t-progress
@@ -498,7 +498,7 @@ onUnmounted(async () => {
               </div>
               <div>
                 <div class="flex justify-between text-xs mb-1">
-                  <span class="text-[var(--td-text-color-secondary)]">内存使用率</span>
+                  <span class="text-[var(--td-text-color-secondary)]">{{ $t('内存使用率') }}</span>
                   <span class="font-mono">{{ slavesStats[item.nodeId].memUsage }}%</span>
                 </div>
                 <t-progress
@@ -513,10 +513,10 @@ onUnmounted(async () => {
               class="flex items-center justify-center h-full text-sm text-[var(--td-text-color-secondary)] gap-2"
             >
               <t-loading size="small" />
-              正在等待性能数据...
+              {{ $t('正在等待性能数据...') }}
             </div>
             <div v-else class="flex items-center justify-center h-full text-sm text-[var(--td-text-color-secondary)]">
-              暂无性能数据 (节点离线或未就绪)
+              {{ $t('暂无性能数据 (节点离线或未就绪)') }}
             </div>
           </div>
 
@@ -529,28 +529,28 @@ onUnmounted(async () => {
                     ? 'bg-emerald-50 text-emerald-600 border-transparent dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
                     : 'bg-red-50 text-red-600 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20'
                 ]"
-                :title="nodeVersions[item.nodeId] === masterVersion ? '与主节点版本一致' : '与主节点版本不一致，建议更新'"
+                :title="nodeVersions[item.nodeId] === masterVersion ? $t('与主节点版本一致') : $t('与主节点版本不一致，建议更新')"
               >
                 {{ nodeVersions[item.nodeId] }}
               </span>
               <t-button variant="text" size="small" class="!px-1.5" @click="handleShowDetails(item)">
                 <template #icon><info-circle-icon /></template>
-                详细
+                {{ $t('详细') }}
               </t-button>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap ml-auto">
               <t-button v-if="nodeVersions[item.nodeId] && nodeVersions[item.nodeId] !== masterVersion"
                         variant="outline" theme="primary" size="small" class="!px-2" @click="handleUpdateNode(item.nodeId, item.nodeUrl, item.nodeName)">
                 <template #icon><cloud-upload-icon /></template>
-                升级
+                {{ $t('升级') }}
               </t-button>
               <t-button v-if="!item.pendingRemoval" variant="outline" size="small" class="!px-2" @click="handleEditNode(item)">
                 <template #icon><edit-icon /></template>
-                编辑
+                {{ $t('编辑') }}
               </t-button>
               <t-button theme="danger" variant="outline" size="small" class="!px-2" @click="handleUnlink(item)">
                 <template #icon><delete-icon /></template>
-                {{ item.pendingRemoval ? '仅从主节点移除' : '解除' }}
+                {{ item.pendingRemoval ? $t('仅从主节点移除') : $t('解除') }}
               </t-button>
             </div>
           </div>
@@ -559,45 +559,45 @@ onUnmounted(async () => {
     </div>
 
     <!-- 链接/编辑 节点弹窗 -->
-    <t-dialog v-model:visible="linkVisible" :header="isEdit ? '编辑节点' : '链接新节点'" @confirm="handleLink">
+    <t-dialog v-model:visible="linkVisible" :header="isEdit ? $t('编辑节点') : $t('链接新节点')" @confirm="handleLink">
       <t-form :data="linkForm">
-        <t-form-item label="节点名称" name="nodeName">
-          <t-input v-model="linkForm.nodeName" placeholder="请输入节点名称" />
+        <t-form-item :label="$t('节点名称')" name="nodeName">
+          <t-input v-model="linkForm.nodeName" :placeholder="$t('请输入节点名称')" />
         </t-form-item>
-        <t-form-item label="节点地址" name="nodeUrl">
-          <t-input v-model="linkForm.nodeUrl" placeholder="如 http://192.168.1.100:1027" />
+        <t-form-item :label="$t('节点地址')" name="nodeUrl">
+          <t-input v-model="linkForm.nodeUrl" :placeholder="$t('如 http://192.168.1.100:1027')" />
         </t-form-item>
-        <t-form-item label="节点Logo" name="nodeLogo">
-          <t-input v-model="linkForm.nodeLogo" placeholder="如 https://www.mslmc.cn/logo.png" />
+        <t-form-item :label="$t('节点Logo')" name="nodeLogo">
+          <t-input v-model="linkForm.nodeLogo" :placeholder="$t('如 https://www.mslmc.cn/logo.png')" />
         </t-form-item>
-        <t-form-item v-if="!isEdit" label="配对密钥" name="linkKey">
-          <t-input v-model="linkForm.linkKey" type="password" placeholder="请输入子节点的 LinkKey" />
+        <t-form-item v-if="!isEdit" :label="$t('配对密钥')" name="linkKey">
+          <t-input v-model="linkForm.linkKey" type="password" :placeholder="$t('请输入子节点的 LinkKey')" />
         </t-form-item>
-        <t-form-item label="主节点地址" name="masterUrl" help="填写子节点能够访问的主节点地址（含端口）；留空自动识别，localhost 指向子节点自身">
-          <t-input v-model="linkForm.masterUrl" placeholder="如 http://192.168.1.50:1027" />
+        <t-form-item :label="$t('主节点地址')" name="masterUrl" :help="$t('填写子节点能够访问的主节点地址（含端口）；留空自动识别，localhost 指向子节点自身')">
+          <t-input v-model="linkForm.masterUrl" :placeholder="$t('如 http://192.168.1.50:1027')" />
         </t-form-item>
-        <t-form-item label="节点标签" name="nodeTags" help="输入标签后按回车(Enter)添加标签">
-          <t-tag-input v-model="tagsArray" placeholder="请输入节点标签并回车" clearable />
+        <t-form-item :label="$t('节点标签')" name="nodeTags" :help="$t('输入标签后按回车(Enter)添加标签')">
+          <t-tag-input v-model="tagsArray" :placeholder="$t('请输入节点标签并回车')" clearable />
         </t-form-item>
       </t-form>
     </t-dialog>
 
     <!-- 节点详情弹窗 -->
-    <t-dialog v-model:visible="detailsVisible" header="节点详情" :footer="false">
+    <t-dialog v-model:visible="detailsVisible" :header="$t('节点详情')" :footer="false">
       <div class="flex flex-col gap-3 text-sm">
         <div class="flex justify-between border-b border-[var(--td-component-border)] pb-2">
-          <span class="text-[var(--td-text-color-secondary)]">节点标识</span>
+          <span class="text-[var(--td-text-color-secondary)]">{{ $t('节点标识') }}</span>
           <span class="font-mono text-[var(--td-text-color-primary)]">{{ activeNodeDetails.nodeId }}</span>
         </div>
         <div class="flex justify-between border-b border-[var(--td-component-border)] pb-2">
-          <span class="text-[var(--td-text-color-secondary)]">节点名称</span>
+          <span class="text-[var(--td-text-color-secondary)]">{{ $t('节点名称') }}</span>
           <span class="text-[var(--td-text-color-primary)]">{{ activeNodeDetails.nodeName }}</span>
         </div>
         <div
           v-if="activeNodeDetails.nodeTags || activeNodeDetails.NodeTags"
           class="flex justify-between border-b border-[var(--td-component-border)] pb-2 items-center"
         >
-          <span class="text-[var(--td-text-color-secondary)]">节点标签</span>
+          <span class="text-[var(--td-text-color-secondary)]">{{ $t('节点标签') }}</span>
           <div class="flex flex-wrap gap-1">
             <t-tag
               v-for="(tag, idx) in (activeNodeDetails.nodeTags || activeNodeDetails.NodeTags)
@@ -614,7 +614,7 @@ onUnmounted(async () => {
           </div>
         </div>
         <div class="flex justify-between border-b border-[var(--td-component-border)] pb-2 items-center">
-          <span class="text-[var(--td-text-color-secondary)]">节点地址</span>
+          <span class="text-[var(--td-text-color-secondary)]">{{ $t('节点地址') }}</span>
           <span class="text-[var(--td-text-color-primary)] flex items-center gap-1.5 max-w-[70%]">
             <span class="truncate flex-1 min-w-0">{{
               activeNodeDetails.nodeUrl ? activeNodeDetails.nodeUrl.replace(/^https?:\/\//i, '') : ''
@@ -624,55 +624,55 @@ onUnmounted(async () => {
               class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-200/50 dark:border-emerald-500/20 shrink-0"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              SSL 安全
+              {{ $t('SSL 安全') }}
             </span>
             <span
               v-else-if="activeNodeDetails.nodeUrl"
               class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-1.5 py-0.5 rounded-md border border-amber-200/50 dark:border-amber-500/20 shrink-0"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-              未加密
+              {{ $t('未加密') }}
             </span>
           </span>
         </div>
         <div class="flex justify-between border-b border-[var(--td-component-border)] pb-2">
-          <span class="text-[var(--td-text-color-secondary)]">链接状态</span>
-          <span class="font-mono text-[var(--td-text-color-primary)]">{{ activeNodeDetails.pendingRemoval ? '授权已撤销，等待远端清理' : '已连接' }}</span>
+          <span class="text-[var(--td-text-color-secondary)]">{{ $t('链接状态') }}</span>
+          <span class="font-mono text-[var(--td-text-color-primary)]">{{ activeNodeDetails.pendingRemoval ? $t('授权已撤销，等待远端清理') : $t('已连接') }}</span>
         </div>
         <div class="flex justify-between border-b border-[var(--td-component-border)] pb-2">
-          <span class="text-[var(--td-text-color-secondary)]">链接时间</span>
+          <span class="text-[var(--td-text-color-secondary)]">{{ $t('链接时间') }}</span>
           <span class="text-[var(--td-text-color-primary)]">{{
-            new Date(activeNodeDetails.linkedAt).toLocaleString()
+            new Date(activeNodeDetails.linkedAt).toLocaleString(locale)
           }}</span>
         </div>
 
         <div class="mt-2">
-          <h4 class="text-sm font-bold text-[var(--td-text-color-primary)] mb-2">节点系统信息</h4>
+          <h4 class="text-sm font-bold text-[var(--td-text-color-primary)] mb-2">{{ $t('节点系统信息') }}</h4>
           <div v-if="fetchingStatus" class="flex items-center justify-center py-4">
-            <t-loading size="small" text="正在获取节点状态..." />
+            <t-loading size="small" :text="$t('正在获取节点状态...')" />
           </div>
           <div
             v-else-if="!activeNodeStatus"
             class="flex items-center justify-center py-4 text-[var(--td-text-color-secondary)]"
           >
-            无法连接到节点，或节点离线
+            {{ $t('无法连接到节点，或节点离线') }}
           </div>
           <div
             v-else
             class="flex flex-col gap-3 p-3 bg-[var(--td-bg-color-container)] rounded-xl border border-[var(--td-component-border)]"
           >
             <div class="flex justify-between">
-              <span class="text-[var(--td-text-color-secondary)]">主机名</span>
+              <span class="text-[var(--td-text-color-secondary)]">{{ $t('主机名') }}</span>
               <span class="text-[var(--td-text-color-primary)]">{{ activeNodeStatus.systemInfo?.hostname }}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-[var(--td-text-color-secondary)]">操作系统</span>
+              <span class="text-[var(--td-text-color-secondary)]">{{ $t('操作系统') }}</span>
               <span class="text-[var(--td-text-color-primary)]"
                 >{{ activeNodeStatus.systemInfo?.osType }} ({{ activeNodeStatus.systemInfo?.osArchitecture }})</span
               >
             </div>
             <div class="flex justify-between">
-              <span class="text-[var(--td-text-color-secondary)]">系统版本</span>
+              <span class="text-[var(--td-text-color-secondary)]">{{ $t('系统版本') }}</span>
               <span
                 class="text-[var(--td-text-color-primary)] truncate max-w-[200px]"
                 :title="activeNodeStatus.systemInfo?.osVersion"
@@ -680,21 +680,21 @@ onUnmounted(async () => {
               >
             </div>
             <div class="flex justify-between">
-              <span class="text-[var(--td-text-color-secondary)]">运行时</span>
+              <span class="text-[var(--td-text-color-secondary)]">{{ $t('运行时') }}</span>
               <span class="text-[var(--td-text-color-primary)]">{{ activeNodeStatus.systemInfo?.netVersion }}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-[var(--td-text-color-secondary)]">MSLX Daemon 版本</span>
+              <span class="text-[var(--td-text-color-secondary)]">{{ $t('MSLX Daemon 版本') }}</span>
               <span class="font-mono text-[var(--td-text-color-primary)]">{{ activeNodeStatus.version }}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-[var(--td-text-color-secondary)]">运行于 Docker</span>
+              <span class="text-[var(--td-text-color-secondary)]">{{ $t('运行于 Docker') }}</span>
               <t-tag
                 :theme="activeNodeStatus.systemInfo?.docker ? 'success' : 'default'"
                 size="small"
                 variant="light-outline"
               >
-                {{ activeNodeStatus.systemInfo?.docker ? '是哦' : '不是哦' }}
+                {{ activeNodeStatus.systemInfo?.docker ? $t('是哦') : $t('不是哦') }}
               </t-tag>
             </div>
           </div>

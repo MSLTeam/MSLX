@@ -58,7 +58,7 @@ public class StaticImagesController: ControllerBase
                     return BadRequest(new ApiResponse<object>()
                     {
                         Code = 400,
-                        Message = "不支持的文件类型，仅支持 .png, .jpg, .webp"
+                        Message = T("不支持的文件类型，仅支持 .png, .jpg, .webp")
                     });
             }
 
@@ -68,7 +68,7 @@ public class StaticImagesController: ControllerBase
                 return NotFound(new ApiResponse<object>()
                 {
                     Code = 404,
-                    Message = "文件不存在"
+                    Message = T("文件不存在")
                 });
             }
             
@@ -80,7 +80,7 @@ public class StaticImagesController: ControllerBase
             return BadRequest(new ApiResponse<object>()
             {
                 Code = 400,
-                Message = "获取图片失败: " + e.Message
+                Message = T("获取图片失败: {0}", e.Message)
             });
         }
     }
@@ -93,13 +93,13 @@ public class StaticImagesController: ControllerBase
         {
             if (!_uploadSessions.IsOwned(request.FileKey, User))
             {
-                return BadRequest(new ApiResponse<string> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
+                return BadRequest(new ApiResponse<string> { Code = 403, Message = T("上传会话不存在、已过期或无权访问") });
             }
 
             var finalPath = Path.Combine(IConfigBase.GetAppDataPath(), "Temp", "Uploads", request.FileKey + ".tmp");
             if (!System.IO.File.Exists(finalPath))
             {
-                return NotFound(new ApiResponse<string> { Code = 404, Message = "找不到指定的上传文件，可能已过期" });
+                return NotFound(new ApiResponse<string> { Code = 404, Message = T("找不到指定的上传文件，可能已过期") });
             }
 
             if (!Directory.Exists(Path.Combine(IConfigBase.GetAppDataPath(), "Public", "Images")))
@@ -113,14 +113,14 @@ public class StaticImagesController: ControllerBase
             return Ok(new ApiResponse<object>()
             {
                 Code = 200,
-                Message = "上传图片成功"
+                Message = T("上传图片成功")
             });
         }catch(Exception e)
         {
             return BadRequest(new ApiResponse<object>()
             {
                 Code = 400,
-                Message = "上传图片失败: " + e.Message
+                Message = T("上传图片失败: {0}", e.Message)
             });
         }
     }

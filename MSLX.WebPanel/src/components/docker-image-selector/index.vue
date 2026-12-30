@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed, ref } from 'vue';
 import { getDockerImages } from '@/api/docker';
 
@@ -14,7 +15,7 @@ const props = withDefaults(
   {
     modelValue: '',
     disabled: false,
-    placeholder: '输入或选择镜像，如 eclipse-temurin:21-jre',
+    placeholder: t('输入或选择镜像，如 eclipse-temurin:21-jre'),
   },
 );
 
@@ -38,7 +39,7 @@ const options = computed(() => {
   const list = localImages.value.map((item) => ({
     label: item.value,
     value: item.value,
-    desc: item.usedCount > 0 ? `${item.size} · 已被 ${item.usedCount} 个实例使用` : item.size,
+    desc: item.usedCount > 0 ? t('{0} · 已被 {1} 个实例使用', [item.size, item.usedCount]) : item.size,
   }));
 
   const known = new Set(list.map((i) => i.value));
@@ -47,7 +48,7 @@ const options = computed(() => {
   [...customImages.value, value.value].forEach((item) => {
     if (item && !known.has(item)) {
       known.add(item);
-      list.unshift({ label: item, value: item, desc: '自定义镜像' });
+      list.unshift({ label: item, value: item, desc: t('自定义镜像') });
     }
   });
 
@@ -68,7 +69,7 @@ const loadImages = async () => {
     }));
     loaded.value = true;
   } catch (error: any) {
-    errorTip.value = `无法读取本地镜像：${error?.message ?? error}`;
+    errorTip.value = t('无法读取本地镜像：{0}', [error?.message ?? error]);
   } finally {
     loading.value = false;
   }
@@ -112,7 +113,7 @@ const handleCreate = (val: string) => {
 
     <template #empty>
       <div class="px-3 py-2 text-xs text-[var(--td-text-color-secondary)] leading-relaxed">
-        {{ errorTip || '本地暂无镜像，直接输入镜像地址即可（回车确认）' }}
+        {{ errorTip || $t('本地暂无镜像，直接输入镜像地址即可（回车确认）') }}
       </div>
     </template>
   </t-select>

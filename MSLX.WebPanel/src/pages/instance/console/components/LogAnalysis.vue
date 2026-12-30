@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { reactive, ref, watch } from 'vue';
 import {
   AppIcon,
@@ -40,7 +41,7 @@ const formData = reactive({
   modsList: '',
   pluginsList: '',
   logContent: '',
-  result: '> ✨ 等待日志分析开始······',
+  result: t('> ✨ 等待日志分析开始······'),
   selectedModel: 'Qwen/Qwen3-14B',
 });
 const modelList = ref<ModelInfoModel[]>([]);
@@ -66,7 +67,7 @@ async function getUsage() {
     stats.lastTime = res_usage.data.last_use_time;
     stats.today = res_usage.data.today_usage;
   } else {
-    MessagePlugin.error('MSL账号未登录或已失效，请重新登录！');
+    MessagePlugin.error(t('MSL账号未登录或已失效，请重新登录！'));
     changeUrl('/frp/create');
     return;
   }
@@ -87,7 +88,7 @@ async function initInstanceInfo() {
         }
       }
     } catch (e) {
-      MessagePlugin.error('获取模型列表失败' + e.message);
+      MessagePlugin.error(t('获取模型列表失败: {0}', [e.message]));
     }
     // 获取服务端名字
     const res_info = await getInstanceInfo(props.serverId);
@@ -153,11 +154,11 @@ const onClose = () => {
 async function handleAnalyze() {
   if (!formData.logContent) return;
   if (!formData.selectedModel) {
-    MessagePlugin.warning('请先选择分析模型');
+    MessagePlugin.warning(t('请先选择分析模型'));
     return;
   }
   analysing.value = true;
-  formData.result = `> ⌛️ 分析日志中··· 请稍等`;
+  formData.result = t('> ⌛️ 分析日志中··· 请稍等');
   try {
     const res = await postAIAnalysis(
       localStorage.getItem('msl-user-token'),
@@ -169,16 +170,15 @@ async function handleAnalyze() {
     );
     formData.result = res.data.content;
   } catch (e) {
-    formData.result = `> ❌ 分析出现错误: ${e.message}`;
+    formData.result = t('> ❌ 分析出现错误: {0}', [e.message]);
   }
   analysing.value = false;
   await getUsage();
 }
 
 async function handleCopy() {
-  const finalText = `我正在使用MSLX开服器（mslx.mslmc.cn）尝试开一个我的世界（Minecraft）服务器，使用的核心是${formData.coreVersion}，
-  添加的模组有：${formData.modsList ? formData.modsList : '无'}，添加的插件有：${formData.pluginsList ? formData.pluginsList : '无'}。错误日志：${formData.logContent}。请帮我分析下是什么问题并且如何解决这个问题。`;
-  await copyText(finalText,true,'完整内容已经复制到剪贴板，您可以前往其他的AI粘贴寻求解决方案！');
+  const finalText = t('我正在使用MSLX开服器（mslx.mslmc.cn）尝试开一个我的世界（Minecraft）服务器，使用的核心是{0}，\n  添加的模组有：{1}，添加的插件有：{2}。错误日志：{3}。请帮我分析下是什么问题并且如何解决这个问题。', [formData.coreVersion, formData.modsList ? formData.modsList : t('无'), formData.pluginsList ? formData.pluginsList : t('无'), formData.logContent]);
+  await copyText(finalText,true,t('完整内容已经复制到剪贴板，您可以前往其他的AI粘贴寻求解决方案！'));
 }
 
 // md暗黑模式逻辑
@@ -201,7 +201,7 @@ watch(isDark, () => {
     attach="body"
   >
     <template #header>
-      <div class="flex items-center gap-2 font-bold text-lg text-[var(--td-text-color-primary)]">AI 错误日志分析</div>
+      <div class="flex items-center gap-2 font-bold text-lg text-[var(--td-text-color-primary)]">{{ $t('AI 错误日志分析') }}</div>
     </template>
 
     <t-loading :loading="loading">
@@ -214,13 +214,13 @@ watch(isDark, () => {
         >
           <div class="flex flex-col gap-2">
             <div class="text-[11px] font-bold text-[var(--td-text-color-secondary)] uppercase tracking-wider">
-              选择分析模型
+              {{ $t('选择分析模型') }}
             </div>
-            <t-select v-model="formData.selectedModel" placeholder="请选择 AI 模型" filterable class="!w-full">
+            <t-select v-model="formData.selectedModel" :placeholder="$t('请选择 AI 模型')" filterable class="!w-full">
               <t-option v-for="item in modelList" :key="item.name" :value="item.name" :label="item.name">
                 <div class="flex justify-between items-center w-full gap-2">
                   <span class="font-bold">{{ item.name }}</span>
-                  <t-tag size="small" variant="light" class="!rounded">倍率: {{ item.rate }}x</t-tag>
+                  <t-tag size="small" variant="light" class="!rounded">{{ $t('倍率: {0}x', [item.rate]) }}</t-tag>
                 </div>
               </t-option>
             </t-select>
@@ -228,25 +228,25 @@ watch(isDark, () => {
 
           <div class="flex flex-col gap-2">
             <div class="text-[11px] font-bold text-[var(--td-text-color-secondary)] uppercase tracking-wider">
-              服务端核心 / 版本
+              {{ $t('服务端核心 / 版本') }}
             </div>
-            <t-input v-model="formData.coreVersion" readonly placeholder="例如: Arclight 1.21.1">
+            <t-input v-model="formData.coreVersion" readonly :placeholder="$t('例如: Arclight 1.21.1')">
               <template #prefix-icon><app-icon class="text-zinc-400" /></template>
             </t-input>
           </div>
 
           <div class="flex flex-col gap-2">
             <div class="text-[11px] font-bold text-[var(--td-text-color-secondary)] uppercase tracking-wider">
-              环境列表
+              {{ $t('环境列表') }}
             </div>
 
             <t-radio-group v-model="formData.envType" variant="default-filled" class="flex w-full">
               <t-radio-button value="mods" class="flex-1 !text-center">
-                <div class="flex justify-center items-center gap-1.5"><app-icon size="14px" /> 模组 (Mods)</div>
+                <div class="flex justify-center items-center gap-1.5"><app-icon size="14px" /> {{ $t('模组 (Mods)') }}</div>
               </t-radio-button>
               <t-radio-button value="plugins" class="flex-1 !text-center">
                 <div class="flex justify-center items-center gap-1.5">
-                  <extension-icon size="14px" /> 插件 (Plugins)
+                  <extension-icon size="14px" /> {{ $t('插件 (Plugins)') }}
                 </div>
               </t-radio-button>
             </t-radio-group>
@@ -256,7 +256,7 @@ watch(isDark, () => {
               v-model="formData.modsList"
               readonly
               :autosize="{ minRows: 4, maxRows: 6 }"
-              placeholder="暂无模组数据..."
+              :placeholder="$t('暂无模组数据...')"
               class="mt-1 !bg-zinc-50 dark:!bg-zinc-900/30 !text-zinc-500 font-mono text-xs"
             />
 
@@ -265,18 +265,18 @@ watch(isDark, () => {
               v-model="formData.pluginsList"
               readonly
               :autosize="{ minRows: 4, maxRows: 6 }"
-              placeholder="暂无插件数据..."
+              :placeholder="$t('暂无插件数据...')"
               class="mt-1 !bg-zinc-50 dark:!bg-zinc-900/30 !text-zinc-500 font-mono text-xs"
             />
           </div>
 
           <div class="flex flex-col gap-2 flex-1 min-h-[150px]">
             <div class="text-[11px] font-bold text-[var(--td-text-color-secondary)] uppercase tracking-wider">
-              错误日志内容
+              {{ $t('错误日志内容') }}
             </div>
             <t-textarea
               v-model="formData.logContent"
-              placeholder="没找到有效日志，您可以手动粘贴日志......"
+              :placeholder="$t('没找到有效日志，您可以手动粘贴日志......')"
               class="flex-1 [&_textarea]:!h-full [&_textarea]:!resize-none font-mono text-xs"
             />
           </div>
@@ -289,7 +289,7 @@ watch(isDark, () => {
               class="!rounded-xl !h-12 !font-bold shadow-sm shrink-0 mt-2"
               @click="handleCopy"
             >
-              <template #icon><copy-filled-icon /></template> 复制内容
+              <template #icon><copy-filled-icon /></template> {{ $t('复制内容') }}
             </t-button>
             <t-button
               :loading="analysing"
@@ -299,7 +299,7 @@ watch(isDark, () => {
               class="!rounded-xl !h-12 !font-bold shadow-sm shrink-0 mt-2"
               @click="handleAnalyze"
             >
-              <template #icon><analytics-filled-icon /></template> 开始 AI 诊断
+              <template #icon><analytics-filled-icon /></template> {{ $t('开始 AI 诊断') }}
             </t-button>
           </t-space>
         </div>
@@ -311,16 +311,16 @@ watch(isDark, () => {
           <div
             class="px-5 py-4 flex flex-wrap justify-between items-center gap-3 border-b border-zinc-200/60 dark:border-zinc-700/60 bg-white/50 dark:bg-zinc-800/30"
           >
-            <span class="text-sm font-bold text-[var(--td-text-color-primary)]">AI 分析报告</span>
+            <span class="text-sm font-bold text-[var(--td-text-color-primary)]">{{ $t('AI 分析报告') }}</span>
             <div class="flex flex-wrap items-center gap-2">
               <t-tag theme="default" variant="light" class="!rounded font-bold">
-                <template #icon><browse-icon /></template> 今日: {{ stats.today }} / {{ stats.max }}
+                <template #icon><browse-icon /></template> {{ $t('今日: {0} / {1}', [stats.today, stats.max]) }}
               </t-tag>
               <t-tag theme="primary" variant="light" class="!rounded font-bold">
-                <template #icon><file-icon /></template> 额外: {{ stats.extra }}
+                <template #icon><file-icon /></template> {{ $t('额外: {0}', [stats.extra]) }}
               </t-tag>
               <t-tag theme="warning" variant="light" class="!rounded font-bold">
-                <template #icon><time-icon /></template> 上次: {{ formatTime(stats.lastTime) }}
+                <template #icon><time-icon /></template> {{ $t('上次: {0}', [formatTime(stats.lastTime)]) }}
               </t-tag>
             </div>
           </div>

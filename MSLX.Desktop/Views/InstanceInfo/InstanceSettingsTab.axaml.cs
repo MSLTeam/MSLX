@@ -75,7 +75,7 @@ public partial class InstanceSettingsTab : UserControl
             _pendingCoreSha256 = sha256;
             _pendingCoreFileKey = null;
             InlineCoreSelector.IsVisible = false;
-            ShowToast("核心已选择", $"已选择 {filename}，保存设置后将自动下载部署。", NotificationType.Success);
+            ShowToast(T("核心已选择"), T("已选择 {0}，保存设置后将自动下载部署。", filename), NotificationType.Success);
         };
     }
 
@@ -99,7 +99,7 @@ public partial class InstanceSettingsTab : UserControl
             var (success, settings, msg) = await InstanceService.GetGeneralSettingsAsync(instanceId);
             if (!success || settings == null)
             {
-                ShowToast("加载设置失败", msg ?? "未知错误", NotificationType.Error);
+                ShowToast(T("加载设置失败"), msg ?? T("未知错误"), NotificationType.Error);
                 return;
             }
 
@@ -109,7 +109,7 @@ public partial class InstanceSettingsTab : UserControl
         }
         catch (Exception ex)
         {
-            ShowToast("加载异常", ex.Message, NotificationType.Error);
+            ShowToast(T("加载异常"), ex.Message, NotificationType.Error);
         }
         finally
         {
@@ -148,7 +148,7 @@ public partial class InstanceSettingsTab : UserControl
                 foreach (var item in onlineArray)
                 {
                     string verStr = item.ToString();
-                    OnlineJavaCombo.Items.Add(new ComboBoxItem { Content = $"Java {verStr} (在线)", Tag = verStr });
+                    OnlineJavaCombo.Items.Add(new ComboBoxItem { Content = T("Java {0} (在线)", verStr), Tag = verStr });
                 }
             }
 
@@ -221,6 +221,8 @@ public partial class InstanceSettingsTab : UserControl
 
         CoreBox.Text = s.Core;
         ArgsBox.Text = s.Args;
+        ConsoleSlashModeRow.IsVisible = s.ConsoleSlashMode != null;
+        SelectComboByTag(ConsoleSlashModeCombo, s.ConsoleSlashMode ?? "auto");
         StopCommandBox.Text = s.StopCommand;
         AllowOriginASCIIColorsToggle.IsChecked = s.AllowOriginASCIIColors;
         EnablePtyToggle.IsChecked = s.EnablePty;
@@ -658,6 +660,7 @@ public partial class InstanceSettingsTab : UserControl
             RegionPath = NormalizeRelativeInstancePath(RegionPathBox.Text, "region"),
             BindFrpId = bindFrpIdVal,
             RconMode = rconModeVal,
+            ConsoleSlashMode = ConsoleSlashModeRow.IsVisible ? GetSelectedComboTag(ConsoleSlashModeCombo) : null,
             DockerImage = dockerImg,
             DockerWorkingDir = workingDir,
             DockerVolumes = string.IsNullOrEmpty(dockerVolumesVal) ? null : dockerVolumesVal,
@@ -729,10 +732,10 @@ public partial class InstanceSettingsTab : UserControl
         bool isDockerMode = IsDockerMode(tag);
 
         McdrPanel.IsVisible = isMcdr;
-        ArgsTitleText.Text = (tag == "none" || tag == "docker-custom") ? "启动命令 (Command)" : "启动参数 (JVM Args)";
+        ArgsTitleText.Text = (tag == "none" || tag == "docker-custom") ? T("启动命令 (Command)") : T("启动参数 (JVM Args)");
         ArgsDescText.Text = (tag == "none" || tag == "docker-custom")
-            ? "完全自定义的启动命令。程序将直接执行此段内容，不依赖 Java 环境。"
-            : "传递给 Java 的启动参数，如 GC 策略 (例如 -XX:+UseG1GC)";
+            ? T("完全自定义的启动命令。程序将直接执行此段内容，不依赖 Java 环境。")
+            : T("传递给 Java 的启动参数，如 GC 策略 (例如 -XX:+UseG1GC)");
 
         DockerGroup.IsVisible = isDockerMode;
         DockerImageBox.IsEnabled = tag != "docker-java" && tag != "mcdr-docker-java";
@@ -776,7 +779,7 @@ public partial class InstanceSettingsTab : UserControl
     {
         string py = (McdrPythonBox.Text ?? "python").Trim();
         string quoted = py.Contains(' ') && !py.StartsWith("\"") ? $"\"{py}\"" : py;
-        McdrLaunchPreviewText.Text = $"实际启动命令: {quoted} -m mcdreforged start";
+        McdrLaunchPreviewText.Text = T("实际启动命令: {0} -m mcdreforged start", quoted);
     }
 
     #endregion
@@ -788,7 +791,7 @@ public partial class InstanceSettingsTab : UserControl
         IsPathEditable = !IsPathEditable;
         if (IsPathEditable)
         {
-            ShowToast("风险操作", "修改实例路径会导致面板无法找到原有文件。请确保您已手动移动了文件，或您明确知道自己在做什么。", NotificationType.Warning);
+            ShowToast(T("风险操作"), T("修改实例路径会导致面板无法找到原有文件。请确保您已手动移动了文件，或您明确知道自己在做什么。"), NotificationType.Warning);
         }
     }
 
@@ -799,7 +802,7 @@ public partial class InstanceSettingsTab : UserControl
         {
             _isPathEditable = value;
             BaseBox.IsReadOnly = !_isPathEditable;
-            BasePathNoticeText.Text = _isPathEditable ? "警告：修改路径可能导致无法找到原文件" : "服务器文件的物理存储路径，非必要请勿修改";
+            BasePathNoticeText.Text = _isPathEditable ? T("警告：修改路径可能导致无法找到原文件") : T("服务器文件的物理存储路径，非必要请勿修改");
             PathLockIcon.Kind = _isPathEditable ? Material.Icons.MaterialIconKind.LockOpenVariant : Material.Icons.MaterialIconKind.Lock;
         }
     }
@@ -905,7 +908,7 @@ public partial class InstanceSettingsTab : UserControl
     private void OnToggleCoreToolsClick(object? sender, RoutedEventArgs e)
     {
         CoreToolsPanel.IsVisible = !CoreToolsPanel.IsVisible;
-        ToggleCoreToolsBtn.Content = CoreToolsPanel.IsVisible ? "收起工具" : "文件工具";
+        ToggleCoreToolsBtn.Content = CoreToolsPanel.IsVisible ? T("收起工具") : T("文件工具");
     }
 
     private void OnOpenCoreSelectorClick(object? sender, RoutedEventArgs e)
@@ -921,7 +924,7 @@ public partial class InstanceSettingsTab : UserControl
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "选择 Jar 核心文件",
+            Title = T("选择 Jar 核心文件"),
             AllowMultiple = false,
             FileTypeFilter = new[] { new FilePickerFileType("Jar File") { Patterns = new[] { "*.jar" } } }
         });
@@ -939,14 +942,14 @@ public partial class InstanceSettingsTab : UserControl
 
         UploadProgressPanel.IsVisible = true;
         UploadProgressBar.Value = 0;
-        UploadStatusText.Text = $"正在上传: {fileName} (0%)";
+        UploadStatusText.Text = T("正在上传: {0} (0%)", fileName);
 
         try
         {
             var initRes = await DaemonAPIService.InitFileUploadAsync();
             if (!initRes.Success || string.IsNullOrEmpty(initRes.UploadId))
             {
-                ShowToast("上传失败", initRes.Message ?? "初始化上传失败", NotificationType.Error);
+                ShowToast(T("上传失败"), initRes.Message ?? T("初始化上传失败"), NotificationType.Error);
                 UploadProgressPanel.IsVisible = false;
                 return;
             }
@@ -971,20 +974,20 @@ public partial class InstanceSettingsTab : UserControl
                 var chunkRes = await DaemonAPIService.UploadFileChunkAsync(uploadId, i, chunkData);
                 if (!chunkRes.Success)
                 {
-                    ShowToast("分片上传失败", chunkRes.Message ?? $"分片 {i} 上传失败", NotificationType.Error);
+                    ShowToast(T("分片上传失败"), chunkRes.Message ?? T("分片 {0} 上传失败", i), NotificationType.Error);
                     UploadProgressPanel.IsVisible = false;
                     return;
                 }
 
                 int prog = (int)((double)(i + 1) / totalChunks * 100);
                 UploadProgressBar.Value = prog;
-                UploadStatusText.Text = $"正在上传: {fileName} ({prog}%)";
+                UploadStatusText.Text = T("正在上传: {0} ({1}%)", fileName, prog);
             }
 
             var finishRes = await DaemonAPIService.FinishFileUploadAsync(uploadId, totalChunks);
             if (!finishRes.Success)
             {
-                ShowToast("完成上传失败", finishRes.Message ?? "合并分片失败", NotificationType.Error);
+                ShowToast(T("完成上传失败"), finishRes.Message ?? T("合并分片失败"), NotificationType.Error);
                 UploadProgressPanel.IsVisible = false;
                 return;
             }
@@ -993,11 +996,11 @@ public partial class InstanceSettingsTab : UserControl
             _pendingCoreUrl = null;
             CoreBox.Text = fileName;
 
-            ShowToast("文件就绪", "文件上传就绪，保存设置后生效。", NotificationType.Success);
+            ShowToast(T("文件就绪"), T("文件上传就绪，保存设置后生效。"), NotificationType.Success);
         }
         catch (Exception ex)
         {
-            ShowToast("上传异常", ex.Message, NotificationType.Error);
+            ShowToast(T("上传异常"), ex.Message, NotificationType.Error);
         }
         finally
         {
@@ -1014,7 +1017,7 @@ public partial class InstanceSettingsTab : UserControl
         if (_original != null)
         {
             FillForm(_original);
-            ShowToast("已重置", "表单已重置为初始配置", NotificationType.Information);
+            ShowToast(T("已重置"), T("表单已重置为初始配置"), NotificationType.Information);
         }
     }
 
@@ -1031,22 +1034,22 @@ public partial class InstanceSettingsTab : UserControl
             {
                 if (string.IsNullOrWhiteSpace(req.Name))
                 {
-                    ShowToast("验证错误", "服务器名称不能为空", NotificationType.Error);
+                    ShowToast(T("验证错误"), T("服务器名称不能为空"), NotificationType.Error);
                     return;
                 }
                 if (string.IsNullOrWhiteSpace(req.Base))
                 {
-                    ShowToast("验证错误", "基础路径不能为空", NotificationType.Error);
+                    ShowToast(T("验证错误"), T("基础路径不能为空"), NotificationType.Error);
                     return;
                 }
                 if (string.IsNullOrWhiteSpace(req.Java))
                 {
-                    ShowToast("验证错误", "Java 环境不能为空", NotificationType.Error);
+                    ShowToast(T("验证错误"), T("Java 环境不能为空"), NotificationType.Error);
                     return;
                 }
                 if (string.IsNullOrWhiteSpace(req.Core))
                 {
-                    ShowToast("验证错误", "核心文件名不能为空", NotificationType.Error);
+                    ShowToast(T("验证错误"), T("核心文件名不能为空"), NotificationType.Error);
                     return;
                 }
             }
@@ -1054,7 +1057,7 @@ public partial class InstanceSettingsTab : UserControl
             {
                 if (string.IsNullOrWhiteSpace(req.Args))
                 {
-                    ShowToast("验证错误", "自定义模式必须填写启动命令", NotificationType.Error);
+                    ShowToast(T("验证错误"), T("自定义模式必须填写启动命令"), NotificationType.Error);
                     return;
                 }
             }
@@ -1065,7 +1068,7 @@ public partial class InstanceSettingsTab : UserControl
                 var ids = req.BindFrpId.Split(',', StringSplitOptions.RemoveEmptyEntries);
                 if (!ids.All(id => Regex.IsMatch(id.Trim(), @"^[0-9]{8}$")))
                 {
-                    ShowToast("验证错误", "绑定的 FRP ID 必须是 8 位数字，多个请用英文逗号隔开", NotificationType.Error);
+                    ShowToast(T("验证错误"), T("绑定的 FRP ID 必须是 8 位数字，多个请用英文逗号隔开"), NotificationType.Error);
                     return;
                 }
             }
@@ -1079,8 +1082,8 @@ public partial class InstanceSettingsTab : UserControl
 
             if (!response.IsSuccess)
             {
-                ShowToast("保存失败", response.Exception?.Message ?? "请求失败", NotificationType.Error);
-                OnSaveResult?.Invoke($"保存失败: {response.Exception?.Message}", false);
+                ShowToast(T("保存失败"), response.Exception?.Message ?? T("请求失败"), NotificationType.Error);
+                OnSaveResult?.Invoke(T("保存失败: {0}", response.Exception?.Message), false);
                 return;
             }
 
@@ -1088,9 +1091,9 @@ public partial class InstanceSettingsTab : UserControl
             bool isOk = json["code"]?.ToString() == "200";
             if (!isOk)
             {
-                string msg = json["message"]?.ToString() ?? "保存失败";
-                ShowToast("保存失败", msg, NotificationType.Error);
-                OnSaveResult?.Invoke($"保存失败: {msg}", false);
+                string msg = json["message"]?.ToString() ?? T("保存失败");
+                ShowToast(T("保存失败"), msg, NotificationType.Error);
+                OnSaveResult?.Invoke(T("保存失败: {0}", msg), false);
                 return;
             }
 
@@ -1101,15 +1104,15 @@ public partial class InstanceSettingsTab : UserControl
             }
             else
             {
-                ShowToast("保存成功", "配置已成功更新！", NotificationType.Success);
-                OnSaveResult?.Invoke("保存成功", true);
+                ShowToast(T("保存成功"), T("配置已成功更新！"), NotificationType.Success);
+                OnSaveResult?.Invoke(T("保存成功"), true);
                 await LoadAsync(_instanceId);
             }
         }
         catch (Exception ex)
         {
-            ShowToast("保存失败", ex.Message, NotificationType.Error);
-            OnSaveResult?.Invoke($"保存失败: {ex.Message}", false);
+            ShowToast(T("保存失败"), ex.Message, NotificationType.Error);
+            OnSaveResult?.Invoke(T("保存失败: {0}", ex.Message), false);
         }
         finally
         {
@@ -1131,7 +1134,7 @@ public partial class InstanceSettingsTab : UserControl
             Dispatcher.UIThread.Post(() =>
             {
                 string timeStr = DateTime.Now.ToString("HH:mm:ss");
-                string logLine = isErr ? $"[{timeStr}] [错误] {msg}\n" : $"[{timeStr}] {msg}\n";
+                string logLine = isErr ? T("[{0}] [错误] {1}\n", timeStr, msg) : $"[{timeStr}] {msg}\n";
                 ProgressLogsTextBlock.Text += logLine;
                 LogScrollViewer.ScrollToEnd();
 
@@ -1146,7 +1149,7 @@ public partial class InstanceSettingsTab : UserControl
                     CloseProgressBtn.IsVisible = true;
                     if (prog == 100)
                     {
-                        ShowToast("更新完成", "服务器核心与配置更新成功", NotificationType.Success);
+                        ShowToast(T("更新完成"), T("服务器核心与配置更新成功"), NotificationType.Success);
                     }
                 }
             });
@@ -1158,7 +1161,7 @@ public partial class InstanceSettingsTab : UserControl
         }
         catch (Exception ex)
         {
-            ProgressLogsTextBlock.Text += $"[-] 连接 SignalR 失败: {ex.Message}\n";
+            ProgressLogsTextBlock.Text += T("[-] 连接 SignalR 失败: {0}\n", ex.Message);
             CloseProgressBtn.IsVisible = true;
         }
     }

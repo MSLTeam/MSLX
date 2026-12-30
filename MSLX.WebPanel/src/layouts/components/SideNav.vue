@@ -22,7 +22,7 @@
               v-if="!collapsed"
               class="text-[17px] font-bold truncate text-[var(--td-text-color-primary)] tracking-tight transition-opacity duration-300 leading-none mt-0.5"
             >
-              MSLX 管理中心
+              {{ $t('MSLX 管理中心') }}
             </span>
           </div>
         </template>
@@ -96,8 +96,9 @@ const active = computed(() => getActive());
 const defaultExpanded = computed(() => {
   const path = getActive();
   const parentPath = path.substring(0, path.lastIndexOf('/'));
+  const matchedParents = router.currentRoute.value.matched.slice(0, -1).map((item) => item.path).filter(Boolean);
   const expanded = getRoutesExpanded();
-  return union(expanded, parentPath === '' ? [] : [parentPath]);
+  return union(expanded, matchedParents, parentPath === '' ? [] : [parentPath]);
 });
 
 const sideNavCls = computed(() => {

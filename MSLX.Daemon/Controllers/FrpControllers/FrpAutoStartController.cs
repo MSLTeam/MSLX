@@ -26,7 +26,7 @@ public class FrpAutoStartController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = new
             {
                 frpIds = list,
@@ -58,7 +58,7 @@ public class FrpAutoStartController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = $"修改成功，已保存 {validIds.Count} 个有效配置",
+                Message = T("修改成功，已保存 {0} 个有效配置", validIds.Count),
                 Data = new
                 {
                     frpIds = validIds,
@@ -71,7 +71,7 @@ public class FrpAutoStartController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 500,
-                Message = $"保存配置失败: {ex.Message}",
+                Message = T("保存配置失败: {0}", ex.Message),
                 Data = null
             });
         }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { onUnmounted, ref, watch } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { useTaskStore } from '@/store';
@@ -65,13 +66,13 @@ const stopPolling = () => {
 
 const handleStart = async () => {
   if (!url.value.trim()) {
-    MessagePlugin.warning('请输入下载链接');
+    MessagePlugin.warning(t('请输入下载链接'));
     return;
   }
 
   status.value = 'processing';
   progress.value = 0;
-  statusMsg.value = '正在提交离线下载任务...';
+  statusMsg.value = t('正在提交离线下载任务...');
 
   try {
     const res = await addOfflineDownloadTask(
@@ -86,11 +87,11 @@ const handleStart = async () => {
       pollProgress(taskId);
       useTaskStore().fetchTasks();
     } else {
-      throw new Error('未获取到任务ID');
+      throw new Error(t('未获取到任务ID'));
     }
   } catch (err: any) {
     status.value = 'error';
-    statusMsg.value = err.message || '提交失败';
+    statusMsg.value = err.message || t('提交失败');
   }
 };
 
@@ -122,7 +123,7 @@ const pollProgress = (taskId: string) => {
 
 const handleClose = () => {
   if (status.value === 'processing') {
-    MessagePlugin.warning('任务已转入后台，可随时在右上角任务中心查看');
+    MessagePlugin.warning(t('任务已转入后台，可随时在右上角任务中心查看'));
   }
   stopPolling();
   emit('update:visible', false);
@@ -134,7 +135,7 @@ onUnmounted(() => stopPolling());
 <template>
   <t-dialog
     :visible="visible"
-    :header="status === 'idle' ? '创建离线下载任务' : '正在下载'"
+    :header="status === 'idle' ? $t('创建离线下载任务') : $t('正在下载')"
     :footer="false"
     :close-on-overlay-click="false"
     width="480px"
@@ -144,24 +145,24 @@ onUnmounted(() => stopPolling());
       <div
         class="bg-zinc-50 dark:bg-zinc-800/40 p-3 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 text-[13px] text-[var(--td-text-color-secondary)] shadow-inner"
       >
-        文件将下载至当前目录:
-        <span class="font-bold font-mono text-[var(--color-primary)]">{{ currentPath || '根目录' }}</span>
+        {{ $t('文件将下载至当前目录:') }}
+        <span class="font-bold font-mono text-[var(--color-primary)]">{{ currentPath || $t('根目录') }}</span>
       </div>
 
-      <t-input v-model="url" placeholder="请输入直链 URL (必填)" autofocus class="!rounded-lg shadow-sm" clearable />
+      <t-input v-model="url" :placeholder="$t('请输入直链 URL (必填)')" autofocus class="!rounded-lg shadow-sm" clearable />
 
       <t-input
         v-model="targetName"
-        placeholder="保存的文件名 (选填，默认从链接推断)"
+        :placeholder="$t('保存的文件名 (选填，默认从链接推断)')"
         class="!rounded-lg shadow-sm"
         @enter="handleStart"
       />
 
       <div class="flex justify-end gap-3 mt-2">
         <t-button variant="outline" class="!rounded-lg hover:!bg-zinc-100 dark:hover:!bg-zinc-800" @click="handleClose"
-          >取消</t-button
+          >{{ $t('取消') }}</t-button
         >
-        <t-button theme="primary" class="!rounded-lg shadow-sm" @click="handleStart">开始下载</t-button>
+        <t-button theme="primary" class="!rounded-lg shadow-sm" @click="handleStart">{{ $t('开始下载') }}</t-button>
       </div>
     </div>
 
@@ -186,7 +187,7 @@ onUnmounted(() => stopPolling());
 
       <div class="flex justify-center mt-2 w-full" v-if="status === 'processing'">
         <t-button variant="outline" size="small" class="!rounded-lg" @click="handleClose">
-          转入后台运行
+          {{ $t('转入后台运行') }}
         </t-button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { request } from '@/utils/request';
 // @ts-ignore
 import { Builtin, RawSymbol, RefUnwrapBailTypes, ShallowReactiveMarker, UnwrapRefSimple } from '@vue/reactivity';
@@ -156,11 +157,11 @@ function parseOAuthJson<T>(response: RawHttpResponse, fallback: string): T {
     const content = response.body.trim().toLowerCase();
 
     if (content.startsWith('<!doctype html') || content.startsWith('<html')) {
-      throw new Error('账户中心返回了登录页而不是 OAuth 响应，请检查设备码授权配置。');
+      throw new Error(t('账户中心返回了登录页而不是 OAuth 响应，请检查设备码授权配置。'));
     }
 
     if (response.status === 401) {
-      throw new Error('账户中心拒绝了当前客户端，请检查 ChmlFrp OAuth 配置。');
+      throw new Error(t('账户中心拒绝了当前客户端，请检查 ChmlFrp OAuth 配置。'));
     }
 
     throw new Error(fallback);
@@ -271,14 +272,14 @@ async function refreshAccessToken(refreshToken: string) {
 
   const response = await oauthRequest('/oauth2/token', body);
 
-  return parseOAuthJson<DeviceTokenResponse>(response, '账户服务返回了无法解析的刷新响应');
+  return parseOAuthJson<DeviceTokenResponse>(response, t('账户服务返回了无法解析的刷新响应'));
 }
 
 async function ensureAuthenticatedUser() {
   const storedUser = getStoredChmlFrpUser();
 
   if (!storedUser) {
-    throw new Error('登录信息已过期，请重新授权');
+    throw new Error(t('登录信息已过期，请重新授权'));
   }
 
   const currentAccessToken = getCurrentAccessToken(storedUser);
@@ -289,7 +290,7 @@ async function ensureAuthenticatedUser() {
 
       if (!refreshed.access_token) {
         clearStoredChmlFrpUser();
-        throw new Error(getOAuthErrorMessage(refreshed, '登录信息已过期，请重新授权'));
+        throw new Error(getOAuthErrorMessage(refreshed, t('登录信息已过期，请重新授权')));
       }
 
       const updatedUser: StoredChmlFrpUser = {
@@ -328,7 +329,7 @@ async function ensureAuthenticatedUser() {
   }
 
   clearStoredChmlFrpUser();
-  throw new Error('登录信息已过期，请重新授权');
+  throw new Error(t('登录信息已过期，请重新授权'));
 }
 
 export async function getChmlFrpAuthorizationHeader() {
@@ -353,14 +354,14 @@ export async function createDeviceAuthorization(scope = DEVICE_CODE_DEFAULT_SCOP
   const response = await oauthRequest('/oauth2/device_authorization', body);
   const data = parseOAuthJson<DeviceAuthorizationResponse | DeviceTokenResponse>(
     response,
-    '账户服务返回了无法解析的响应',
+    t('账户服务返回了无法解析的响应'),
   );
 
   if (response.status >= 200 && response.status < 300 && data && 'device_code' in data) {
     return data;
   }
 
-  throw new Error(getOAuthErrorMessage(data ?? undefined, '申请设备授权失败'));
+  throw new Error(getOAuthErrorMessage(data ?? undefined, t('申请设备授权失败')));
 }
 
 export async function exchangeDeviceCodeForToken(deviceCode: string) {
@@ -371,7 +372,7 @@ export async function exchangeDeviceCodeForToken(deviceCode: string) {
 
   const response = await oauthRequest('/oauth2/token', body);
 
-  return parseOAuthJson<DeviceTokenResponse>(response, '账户服务返回了无法解析的令牌响应');
+  return parseOAuthJson<DeviceTokenResponse>(response, t('账户服务返回了无法解析的令牌响应'));
 }
 
 export async function fetchChmlFrpUserInfo(token?: string) {
@@ -389,7 +390,7 @@ export async function fetchChmlFrpUserInfo(token?: string) {
     return data;
   }
 
-  throw new Error('未获取到有效的用户信息');
+  throw new Error(t('未获取到有效的用户信息'));
 }
 
 export async function loginWithAccessToken(
@@ -429,7 +430,7 @@ export async function fetchChmlFrpTunnels() {
     return data;
   }
 
-  throw new Error('获取隧道列表失败');
+  throw new Error(t('获取隧道列表失败'));
 }
 
 export async function fetchChmlFrpNodes() {
@@ -447,7 +448,7 @@ export async function fetchChmlFrpNodes() {
     return data;
   }
 
-  throw new Error('获取节点列表失败');
+  throw new Error(t('获取节点列表失败'));
 }
 
 export async function createChmlFrpTunnel(params: {
@@ -515,5 +516,5 @@ export async function fetchChmlFrpTunnelConfig(node: string, tunnelName: string)
     return data;
   }
 
-  throw new Error('获取配置失败：内容为空或格式异常');
+  throw new Error(t('获取配置失败：内容为空或格式异常'));
 }

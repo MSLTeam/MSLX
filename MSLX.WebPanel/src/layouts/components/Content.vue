@@ -1,18 +1,18 @@
 <template>
   <result v-if="nodePage && route.query.node && !node"
     :type="nodeStore.fetchError ? 'wifi' : '403'"
-    :title="nodeStore.fetchError ? '节点列表加载失败' : '节点不可用'"
-    :tip="nodeStore.fetchError || '节点不存在、已解除链接或无访问权限'">
-    <t-button :loading="nodeStore.loading" @click="nodeStore.fetchNodes(true)">重试</t-button>
+    :title="nodeStore.fetchError ? $t('节点列表加载失败') : $t('节点不可用')"
+    :tip="nodeStore.fetchError || $t('节点不存在、已解除链接或无访问权限')">
+    <t-button :loading="nodeStore.loading" @click="nodeStore.fetchNodes(true)">{{ $t('重试') }}</t-button>
   </result>
-  <result v-else-if="pluginUI.error" type="wifi" title="目标节点插件加载失败" :tip="pluginUI.error">
-    <t-button :loading="pluginUI.loading" @click="retryPlugins">重试</t-button>
+  <result v-else-if="pluginUI.error" type="wifi" :title="$t('目标节点插件加载失败')" :tip="pluginUI.error">
+    <t-button :loading="pluginUI.loading" @click="retryPlugins">{{ $t('重试') }}</t-button>
   </result>
   <loading-card
     v-else-if="pluginUI.loading"
     class="plugin-loading-card grow"
     role="status"
-    text="正在加载目标节点插件"
+    :text="$t('正在加载目标节点插件')"
     description=""
     min-height="320px"
   />
@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usePluginUIStore } from '@/store/modules/pluginUI';
@@ -45,7 +46,7 @@ const retryPlugins = async () => {
     await nodeStore.fetchNodes(true);
     await loadAllPlugins(nodeId, true);
   } catch (error) {
-    pluginUI.error = error instanceof Error ? error.message : '插件加载失败';
+    pluginUI.error = error instanceof Error ? error.message : t('插件加载失败');
   } finally { activatePluginNode(nodeId); }
   await router.replace(route.fullPath);
 };

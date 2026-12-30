@@ -61,7 +61,7 @@ public class UploadController : ControllerBase
             return Ok(new ApiResponse<JObject>
             {
                 Code = 200,
-                Message = "已找到可恢复的上传任务",
+                Message = T("已找到可恢复的上传任务"),
                 Data = new JObject
                 {
                     ["uploadId"] = existingUploadId,
@@ -83,7 +83,7 @@ public class UploadController : ControllerBase
         return Ok(new ApiResponse<JObject>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = new JObject()
             {
                 ["uploadId"] = uploadId,
@@ -128,25 +128,25 @@ public class UploadController : ControllerBase
         // 检查凭证
         if (!_uploadSessions.IsOwned(normalizedUploadId, User))
         {
-            return BadRequest(new ApiResponse<string> { Code = 403, Message = "上传凭证无效或已过期，请刷新页面重试" });
+            return BadRequest(new ApiResponse<string> { Code = 403, Message = T("上传凭证无效或已过期，请刷新页面重试") });
         }
 
         // 校验
         if (!Regex.IsMatch(normalizedUploadId, "^[a-fA-F0-9]{32}$"))
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "非法 ID" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("非法 ID") });
         }
 
         if (index < 0 || index > MaxChunkIndex)
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "分片索引超出范围" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("分片索引超出范围") });
         }
 
         if (file == null || file.Length == 0)
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "文件为空" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("文件为空") });
         if (!string.IsNullOrWhiteSpace(crc32c) && !Regex.IsMatch(crc32c, "^[a-fA-F0-9]{8}$"))
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "分片 CRC32C 格式无效" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("分片 CRC32C 格式无效") });
         }
 
         return await WithUploadLock(normalizedUploadId, state => UploadChunkCore(state, normalizedUploadId, index, file, crc32c));
@@ -162,7 +162,7 @@ public class UploadController : ControllerBase
         // 等待锁期间会话可能已被删除，不能仅依赖进入队列前的检查。
         if (!_uploadSessions.IsOwned(uploadId, User))
         {
-            return BadRequest(new ApiResponse<string> { Code = 403, Message = "上传凭证无效或已过期，请刷新页面重试" });
+            return BadRequest(new ApiResponse<string> { Code = 403, Message = T("上传凭证无效或已过期，请刷新页面重试") });
         }
 
         var finalPath = Path.Combine(_tempPath, $"{uploadId}.tmp");
@@ -172,7 +172,7 @@ public class UploadController : ControllerBase
             return Ok(new ApiResponse<JObject>
             {
                 Code = 200,
-                Message = "文件已完成，忽略迟到的分片",
+                Message = T("文件已完成，忽略迟到的分片"),
                 Data = new JObject
                 {
                     ["index"] = index,
@@ -200,7 +200,7 @@ public class UploadController : ControllerBase
                 return Ok(new ApiResponse<JObject>
                 {
                     Code = 200,
-                    Message = "分片已校验，忽略重复上传",
+                    Message = T("分片已校验，忽略重复上传"),
                     Data = new JObject
                     {
                         ["index"] = index,
@@ -218,7 +218,7 @@ public class UploadController : ControllerBase
             return Ok(new ApiResponse<JObject>
             {
                 Code = 200,
-                Message = "分片已校验，忽略重复上传",
+                Message = T("分片已校验，忽略重复上传"),
                 Data = new JObject
                 {
                     ["index"] = index,
@@ -257,7 +257,7 @@ public class UploadController : ControllerBase
         return Ok(new ApiResponse<JObject>
         {
             Code = 200,
-            Message = "上传完成",
+            Message = T("上传完成"),
             Data = new JObject
             {
                 ["index"] = index,
@@ -276,19 +276,19 @@ public class UploadController : ControllerBase
     {
         if (!Regex.IsMatch(uploadId ?? string.Empty, "^[a-fA-F0-9]{32}$"))
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "非法 ID" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("非法 ID") });
         }
 
         if (!_uploadSessions.IsOwned(uploadId, User))
         {
-            return BadRequest(new ApiResponse<string> { Code = 403, Message = "上传凭证无效或已过期，请刷新页面重试" });
+            return BadRequest(new ApiResponse<string> { Code = 403, Message = T("上传凭证无效或已过期，请刷新页面重试") });
         }
 
         var receivedChunks = GetChunkIndices(uploadId);
         return Ok(new ApiResponse<JObject>
         {
             Code = 200,
-            Message = "查询成功",
+            Message = T("查询成功"),
             Data = new JObject
             {
                 ["uploadId"] = uploadId,
@@ -308,7 +308,7 @@ public class UploadController : ControllerBase
         var normalizedUploadId = uploadId ?? string.Empty;
         if (!Regex.IsMatch(normalizedUploadId, "^[a-fA-F0-9]{32}$"))
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "非法 ID" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("非法 ID") });
         }
 
         return await WithUploadLock(normalizedUploadId, state => MergeChunksCore(state, normalizedUploadId, req));
@@ -352,19 +352,19 @@ public class UploadController : ControllerBase
         // 验证key
         if (!_uploadSessions.IsOwned(uploadId, User))
         {
-            return BadRequest(new ApiResponse<string> { Code = 403, Message = "凭证无效或已过期" });
+            return BadRequest(new ApiResponse<string> { Code = 403, Message = T("凭证无效或已过期") });
         }
 
         if (req == null || req.TotalChunks < 0 || req.TotalChunks > MaxTotalChunks)
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = $"分片总数必须在 0 到 {MaxTotalChunks} 之间" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("分片总数必须在 0 到 {0} 之间", MaxTotalChunks) });
         }
 
         if (req.ChunkSize is <= 0 || req.TotalSize is < 0 ||
             (req.TotalChunks == 0 && req.TotalSize is > 0) ||
             (!string.IsNullOrWhiteSpace(req.Blake3) && !Regex.IsMatch(req.Blake3, "^[a-fA-F0-9]{64}$")))
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "分片完整性参数无效" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("分片完整性参数无效") });
         }
 
         if (req.ChunkSize.HasValue && req.TotalSize.HasValue)
@@ -376,7 +376,7 @@ public class UploadController : ControllerBase
                 return BadRequest(new ApiResponse<string>
                 {
                     Code = 400,
-                    Message = $"分片总数不匹配，按文件大小应为 {expectedTotalChunks}，实际为 {req.TotalChunks}",
+                    Message = T("分片总数不匹配，按文件大小应为 {0}，实际为 {1}", expectedTotalChunks, req.TotalChunks),
                 });
             }
         }
@@ -393,7 +393,7 @@ public class UploadController : ControllerBase
                 return BadRequest(new ApiResponse<JObject>
                 {
                     Code = 400,
-                    Message = $"已合并文件大小不匹配，期望 {req.TotalSize ?? 0}，实际 {existingSize}",
+                    Message = T("已合并文件大小不匹配，期望 {0}，实际 {1}", req.TotalSize ?? 0, existingSize),
                 });
             }
 
@@ -404,7 +404,7 @@ public class UploadController : ControllerBase
                 return UnprocessableEntity(new ApiResponse<JObject>
                 {
                     Code = 422,
-                    Message = "已合并文件校验值与源文件不匹配",
+                    Message = T("已合并文件校验值与源文件不匹配"),
                     Data = new JObject
                     {
                         ["expectedBlake3"] = req.Blake3,
@@ -416,7 +416,7 @@ public class UploadController : ControllerBase
             return Ok(new ApiResponse<JObject>
             {
                 Code = 200,
-                Message = "文件上传全部成功",
+                Message = T("文件上传全部成功"),
                 Data = new JObject
                 {
                     ["uploadId"] = uploadId,
@@ -438,12 +438,12 @@ public class UploadController : ControllerBase
             var missingIndices = Enumerable.Range(0, req.TotalChunks)
                 .Where(index => !receivedIndices.Contains(index)).Take(MaxDiagnosticChunks);
             var diagnosticSuffix = missingCount > MaxDiagnosticChunks || receivedIndices.Count > MaxDiagnosticChunks
-                ? $"（索引列表最多显示 {MaxDiagnosticChunks} 项）"
+                ? T("（索引列表最多显示 {0} 项）", MaxDiagnosticChunks)
                 : string.Empty;
             return BadRequest(new ApiResponse<JObject>
             {
                 Code = 400,
-                Message = $"分片集合不完整，期望 {req.TotalChunks} 个，实际找到 {chunks.Count} 个{diagnosticSuffix}",
+                Message = T("分片集合不完整，期望 {0} 个，实际找到 {1} 个{2}", req.TotalChunks, chunks.Count, diagnosticSuffix),
                 Data = new JObject
                 {
                     ["receivedChunks"] = new JArray(receivedIndices.OrderBy(index => index).Take(MaxDiagnosticChunks)),
@@ -483,7 +483,7 @@ public class UploadController : ControllerBase
                         return UnprocessableEntity(new ApiResponse<JObject>
                         {
                             Code = 422,
-                            Message = $"分片 {chunk.Index} 大小不匹配，期望 {expectedLength}，实际 {actualLength}",
+                            Message = T("分片 {0} 大小不匹配，期望 {1}，实际 {2}", chunk.Index, expectedLength, actualLength),
                             Data = new JObject
                             {
                                 ["index"] = chunk.Index,
@@ -505,7 +505,7 @@ public class UploadController : ControllerBase
                     return UnprocessableEntity(new ApiResponse<JObject>
                     {
                         Code = 422,
-                        Message = $"分片 {chunk.Index} 的完整性元数据无效",
+                        Message = T("分片 {0} 的完整性元数据无效", chunk.Index),
                         Data = new JObject
                         {
                             ["index"] = chunk.Index,
@@ -519,7 +519,7 @@ public class UploadController : ControllerBase
                     return UnprocessableEntity(new ApiResponse<JObject>
                     {
                         Code = 422,
-                        Message = $"分片 {chunk.Index} 尚未完成完整性校验",
+                        Message = T("分片 {0} 尚未完成完整性校验", chunk.Index),
                         Data = new JObject
                         {
                             ["index"] = chunk.Index,
@@ -554,7 +554,7 @@ public class UploadController : ControllerBase
                 return BadRequest(new ApiResponse<JObject>
                 {
                     Code = 400,
-                    Message = $"合并文件大小不匹配，期望 {req.TotalSize.Value}，实际 {mergedSize}",
+                    Message = T("合并文件大小不匹配，期望 {0}，实际 {1}", req.TotalSize.Value, mergedSize),
                 });
             }
 
@@ -566,7 +566,7 @@ public class UploadController : ControllerBase
                 return UnprocessableEntity(new ApiResponse<JObject>
                 {
                     Code = 422,
-                    Message = "合并文件校验值与源文件不匹配",
+                    Message = T("合并文件校验值与源文件不匹配"),
                     Data = new JObject
                     {
                         ["expectedBlake3"] = req.Blake3,
@@ -584,7 +584,7 @@ public class UploadController : ControllerBase
             return StatusCode(500, new ApiResponse<JObject>
             {
                 Code = 500,
-                Message = $"合并失败: {ex.Message}"
+                Message = T("合并失败: {0}", ex.Message)
             });
         }
         // 合并成功后再清理分片；合并失败时保留它们，客户端可以查询状态后继续。
@@ -611,7 +611,7 @@ public class UploadController : ControllerBase
         return Ok(new ApiResponse<JObject>
         {
             Code = 200,
-            Message = "文件上传全部成功",
+            Message = T("文件上传全部成功"),
             Data = new JObject()
             {
                 ["uploadId"] = uploadId,
@@ -670,7 +670,7 @@ public class UploadController : ControllerBase
                 !string.Equals(expectedCrc32c, actualCrc32c, StringComparison.OrdinalIgnoreCase))
             {
                 System.IO.File.Delete(metadataPath);
-                return new ChunkValidationResult(false, actualCrc32c, expectedCrc32c, "分片完整性校验失败");
+                return new ChunkValidationResult(false, actualCrc32c, expectedCrc32c, T("分片完整性校验失败"));
             }
 
             await System.IO.File.WriteAllTextAsync(temporaryMetadataPath, actualCrc32c);
@@ -735,7 +735,7 @@ public class UploadController : ControllerBase
         var value = (await System.IO.File.ReadAllTextAsync(metadataPath)).Trim();
         if (!Regex.IsMatch(value, "^[a-fA-F0-9]{8}$"))
         {
-            throw new InvalidDataException($"分片 {Path.GetFileName(chunkPath)} 的 CRC32C 元数据无效");
+            throw new InvalidDataException(T("分片 {0} 的 CRC32C 元数据无效", Path.GetFileName(chunkPath)));
         }
 
         return value;
@@ -793,7 +793,7 @@ public class UploadController : ControllerBase
         // 简单的格式安全校验
         if (string.IsNullOrEmpty(uploadId) || !Regex.IsMatch(uploadId, "^[a-fA-F0-9]{32}$"))
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "ID 格式错误" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("ID 格式错误") });
         }
 
         return await WithUploadLock(uploadId, state => DeleteUploadCore(state, uploadId));
@@ -804,7 +804,7 @@ public class UploadController : ControllerBase
         // 从缓存移除
         if (!_uploadSessions.IsOwned(uploadId, User))
         {
-            return BadRequest(new ApiResponse<string> { Code = 403, Message = "上传凭证无效或已过期，请刷新页面重试" });
+            return BadRequest(new ApiResponse<string> { Code = 403, Message = T("上传凭证无效或已过期，请刷新页面重试") });
         }
 
         Task<ChunkValidationResult>[] pendingValidations;
@@ -846,11 +846,11 @@ public class UploadController : ControllerBase
                 System.IO.File.Delete(mergingPath);
             }
 
-            return Ok(new ApiResponse<string> { Code = 200, Message = "清理成功" });
+            return Ok(new ApiResponse<string> { Code = 200, Message = T("清理成功") });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<string> { Code = 500, Message = $"删除失败: {ex.Message}" });
+            return StatusCode(500, new ApiResponse<string> { Code = 500, Message = T("删除失败: {0}", ex.Message) });
         }
     }
 
@@ -870,18 +870,18 @@ public class UploadController : ControllerBase
             // 上传的整合包
             if (string.IsNullOrEmpty(uploadId) || !Regex.IsMatch(uploadId, "^[a-fA-F0-9]{32}$"))
             {
-                return BadRequest(new ApiResponse<string> { Code = 400, Message = "ID 格式错误" });
+                return BadRequest(new ApiResponse<string> { Code = 400, Message = T("ID 格式错误") });
             }
             if (!_uploadSessions.IsOwned(uploadId, User))
             {
-                return BadRequest(new ApiResponse<string> { Code = 403, Message = "上传凭证无效或已过期，请刷新页面重试" });
+                return BadRequest(new ApiResponse<string> { Code = 403, Message = T("上传凭证无效或已过期，请刷新页面重试") });
             }
             finalPath = Path.Combine(_tempPath, uploadId + ".tmp");
         }
 
         if (!System.IO.File.Exists(finalPath))
         {
-            return NotFound(new ApiResponse<string> { Code = 404, Message = "找不到指定的压缩包文件，请检查路径或文件是否已过期" });
+            return NotFound(new ApiResponse<string> { Code = 404, Message = T("找不到指定的压缩包文件，请检查路径或文件是否已过期") });
         }
 
         try
@@ -894,7 +894,7 @@ public class UploadController : ControllerBase
                 return Ok(new ApiResponse<JObject>
                 {
                     Code = 200,
-                    Message = "解析成功",
+                    Message = T("解析成功"),
                     Data = mrpackData
                 });
             }
@@ -902,17 +902,17 @@ public class UploadController : ControllerBase
             return Ok(new ApiResponse<JObject>
             {
                 Code = 200,
-                Message = "解析成功",
+                Message = T("解析成功"),
                 Data = ServerPackArchive.Inspect(archive, OperatingSystem.IsWindows())
             });
         }
         catch (InvalidDataException)
         {
-            return BadRequest(new ApiResponse<string> { Code = 400, Message = "文件不是有效的压缩包" });
+            return BadRequest(new ApiResponse<string> { Code = 400, Message = T("文件不是有效的压缩包") });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<string> { Code = 500, Message = $"读取压缩包失败: {ex.Message}" });
+            return StatusCode(500, new ApiResponse<string> { Code = 500, Message = T("读取压缩包失败: {0}", ex.Message) });
         }
     }
 }

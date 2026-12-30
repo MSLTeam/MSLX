@@ -1,3 +1,17 @@
+import { t } from '@/i18n';
+
+function titleCommand(subtitle: string, title: string) {
+  return [
+    'title @a times 10 70 20',
+    `title @a subtitle ${JSON.stringify({ text: subtitle, color: 'yellow' })}`,
+    `title @a title ${JSON.stringify({ text: title, color: 'red', bold: true })}`,
+  ].join('\n');
+}
+
+function tellrawCommand(text: string) {
+  return `tellraw @a ${JSON.stringify({ text, color: 'gold', bold: true })}`;
+}
+
 export interface CommandPreset {
   label: string;
   desc: string;
@@ -6,28 +20,28 @@ export interface CommandPreset {
 
 export const COMMON_COMMAND_PRESETS: CommandPreset[] = [
   {
-    label: '全屏大标题公告',
-    desc: '在玩家屏幕中央醒目显示副标题与红字大标题',
-    command: 'title @a times 10 70 20\ntitle @a subtitle {"text":"请注意规划您的游戏进度哦～","color":"yellow"}\ntitle @a title {"text":"服务器即将进行维护","color":"red","bold":true}',
+    label: t('全屏大标题公告'),
+    desc: t('在玩家屏幕中央醒目显示副标题与红字大标题'),
+    command: titleCommand(t('请注意规划您的游戏进度哦～'), t('服务器即将进行维护')),
   },
   {
-    label: '彩色聊天框公告',
-    desc: '向所有在线玩家聊天框发送醒目的金色公告信息',
-    command: 'tellraw @a {"text":"[服务器公告] 服务器即将进行例行维护，请注意规划您的游戏进度哦～","color":"gold","bold":true}',
+    label: t('彩色聊天框公告'),
+    desc: t('向所有在线玩家聊天框发送醒目的金色公告信息'),
+    command: tellrawCommand(t('[服务器公告] 服务器即将进行例行维护，请注意规划您的游戏进度哦～')),
   },
   {
-    label: '标准广播通知',
-    desc: '使用控制台标准 say 命令向全服发送通知',
-    command: 'say [系统广播] 每日定时备份与资源优化即将进行。',
+    label: t('标准广播通知'),
+    desc: t('使用控制台标准 say 命令向全服发送通知'),
+    command: `say ${t('[系统广播] 每日定时备份与资源优化即将进行。')}`,
   },
   {
-    label: '清理地面掉落物',
-    desc: '清除地面掉落物品以减轻服务器负担',
+    label: t('清理地面掉落物'),
+    desc: t('清除地面掉落物品以减轻服务器负担'),
     command: 'kill @e[type=item]',
   },
   {
-    label: '强制世界存档',
-    desc: '将内存中所有区块数据强制立即写入硬盘',
+    label: t('强制世界存档'),
+    desc: t('将内存中所有区块数据强制立即写入硬盘'),
     command: 'save-all flush',
   },
 ];
@@ -149,14 +163,14 @@ export function generateAdvanceNoticePayload(
 ) {
   const isRestart = taskType?.toLowerCase() === 'restart';
   const isStop = taskType?.toLowerCase() === 'stop';
-  const actionText = isRestart ? '进行例行重启' : isStop ? '进行停服维护' : `执行 [${taskName || '计划任务'}]`;
+  const actionText = isRestart ? t('进行例行重启') : isStop ? t('进行停服维护') : t('执行 [{0}]', [taskName || t('计划任务')]);
 
   if (templateType === 'title') {
-    return `title @a times 10 70 20\ntitle @a subtitle {"text":"请注意保存个人物品并做好准备","color":"yellow"}\ntitle @a title {"text":"服务器将在 ${minutes} 分钟后${actionText}","color":"red","bold":true}`;
+    return titleCommand(t('请注意保存个人物品并做好准备'), t('服务器将在 {0} 分钟后{1}', [minutes, actionText]));
   }
   if (templateType === 'tellraw') {
-    return `tellraw @a {"text":"[系统通知] 服务器将在 ${minutes} 分钟后${actionText}，请规划好您的游戏进度哦～","color":"gold","bold":true}`;
+    return tellrawCommand(t('[系统通知] 服务器将在 {0} 分钟后{1}，请规划好您的游戏进度哦～', [minutes, actionText]));
   }
   // 默认控制台标准广播 say
-  return `say [系统广播] 服务器将在 ${minutes} 分钟后${actionText}，请规划好您的游戏进度哦～`;
+  return `say ${t('[系统广播] 服务器将在 {0} 分钟后{1}，请规划好您的游戏进度哦～', [minutes, actionText])}`;
 }

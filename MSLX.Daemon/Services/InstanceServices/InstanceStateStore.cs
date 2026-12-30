@@ -33,21 +33,23 @@ public class InstanceStateStore
     internal static string GetPendingRestorePath(uint id) =>
         Path.Combine(IConfigBase.GetAppDataPath(), "PendingRestores", $"{id}.json");
 
-    internal string? GetRestoreBlockReason(uint id)
+    internal string? GetRestoreBlockReason(uint id) => GetRestoreBlockMessage(id)?.ToString();
+
+    internal TaskText? GetRestoreBlockMessage(uint id)
     {
         if (_worldOperations.TryGetValue(id, out bool restoring) && restoring)
-            return "实例正在恢复存档，请等待后台任务完成";
+            return Msg("实例正在恢复存档，请等待后台任务完成");
 
         string pending = GetPendingRestorePath(id);
         try
         {
             File.GetAttributes(pending);
-            return $"上次存档恢复未完成，请检查恢复记录: {pending}";
+            return Msg("上次存档恢复未完成，请检查恢复记录: {0}", pending);
         }
         catch (FileNotFoundException) { return null; }
         catch (DirectoryNotFoundException) { return null; }
-        catch (IOException) { return $"无法读取存档恢复记录: {pending}"; }
-        catch (UnauthorizedAccessException) { return $"无法读取存档恢复记录: {pending}"; }
+        catch (IOException) { return Msg("无法读取存档恢复记录: {0}", pending); }
+        catch (UnauthorizedAccessException) { return Msg("无法读取存档恢复记录: {0}", pending); }
     }
 
     #region 活跃实例

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import Layout from '@/layouts/index.vue';
 
 const IFrame = () => import('@/layouts/components/FrameBlank.vue');
@@ -10,7 +11,7 @@ export default [
     redirect: '/frame/doc',
     meta: {
       icon: 'earth',
-      title: '链接',
+      title: t('链接'),
       roleCode: ['admin', 'user']
     },
 
@@ -22,7 +23,7 @@ export default [
         meta: {
           frameSrc: 'https://mslx.mslmc.cn',
           frameBlank: true,
-          title: 'MSLX 文档',
+          title: t('MSLX 文档'),
           icon: 'book',
           roleCode: ['admin', 'user']
         },
@@ -34,7 +35,7 @@ export default [
         meta: {
           frameSrc: 'https://user.mslmc.net',
           frameBlank: true,
-          title: 'MSL 用户中心',
+          title: t('MSL 用户中心'),
           icon: 'user-arrow-left',
           roleCode: ['admin', 'user']
         },

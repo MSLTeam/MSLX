@@ -47,7 +47,7 @@ public class AuthController : ControllerBase
             return Unauthorized(new ApiResponse<object>
             {
                 Code = 401,
-                Message = "无法确定当前管理用户。"
+                Message = T("无法确定当前管理用户。")
             });
         }
 
@@ -59,7 +59,7 @@ public class AuthController : ControllerBase
 
         _cache.Set(
             $"BROWSER_LAUNCH_{launchToken}",
-            webToken,
+            new BrowserLaunchSession(webToken, CurrentLanguage),
             new MemoryCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = BrowserLaunchTokenLifetime,
@@ -69,7 +69,7 @@ public class AuthController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "浏览器登录令牌创建成功",
+            Message = T("浏览器登录令牌创建成功"),
             Data = new
             {
                 token = launchToken,
@@ -77,6 +77,8 @@ public class AuthController : ControllerBase
             }
         });
     }
+
+    private sealed record BrowserLaunchSession(string WebToken, string Language);
 
     /// <summary>
     /// 消费一次性浏览器登录令牌，并初始化 Web Panel 的登录状态。
@@ -86,24 +88,25 @@ public class AuthController : ControllerBase
     public IActionResult ConsumeBrowserLaunchToken([FromQuery] string? token)
     {
         if (string.IsNullOrWhiteSpace(token) ||
-            !_cache.TryGetValue($"BROWSER_LAUNCH_{token}", out string? webToken) ||
-            string.IsNullOrWhiteSpace(webToken))
+            !_cache.TryGetValue($"BROWSER_LAUNCH_{token}", out BrowserLaunchSession? session) ||
+            string.IsNullOrWhiteSpace(session?.WebToken))
         {
             return Content(
-                "<!doctype html><meta charset=\"utf-8\"><title>登录链接已失效</title><p>登录链接已失效，请从 MSLX Desktop 重新打开控制台。</p>",
+                $"<!doctype html><meta charset=\"utf-8\"><title>{T("登录链接已失效")}</title><p>{T("登录链接已失效，请从 MSLX Desktop 重新打开控制台。")}</p>",
                 "text/html; charset=utf-8");
         }
 
         // 令牌只能使用一次，避免复制链接后重复登录。
         _cache.Remove($"BROWSER_LAUNCH_{token}");
 
-        string serializedWebToken = JsonSerializer.Serialize(webToken);
+        using var language = MSLX.SDK.Localization.MessageCatalog.UseLanguage(session.Language);
+        string serializedWebToken = JsonSerializer.Serialize(session.WebToken);
         string html = $"""
             <!doctype html>
-            <html lang="zh-CN">
-            <head><meta charset="utf-8"><title>正在打开 MSLX 控制台</title></head>
+            <html lang="{CurrentLanguage}">
+            <head><meta charset="utf-8"><title>{T("正在打开 MSLX 控制台")}</title></head>
             <body>
-            <p>正在完成登录，请稍候...</p>
+            <p>{T("正在完成登录，请稍候...")}</p>
             <script>
             localStorage.removeItem('user');
             localStorage.setItem('mslx-web-token', {serializedWebToken});
@@ -138,7 +141,7 @@ public class AuthController : ControllerBase
             return StatusCode(403, new ApiResponse<object>
             {
                 Code = 403, 
-                Message = $"您的 IP 已被暂时封禁，请于 {BanDuration.TotalMinutes} 分钟后再试。"
+                Message = T("您的 IP 已被暂时封禁，请于 {0} 分钟后再试。", BanDuration.TotalMinutes)
             });
         }
 
@@ -151,13 +154,13 @@ public class AuthController : ControllerBase
                 if (AccountSecurityService.HasTotp(user))
                 {
                     if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
-                        return Ok(new ApiResponse<object> { Code = 200, Message = "请输入二步验证码", Data = new { requiresTwoFactor = true } });
+                        return Ok(new ApiResponse<object> { Code = 200, Message = T("请输入二步验证码"), Data = new { requiresTwoFactor = true } });
                     user = _security.VerifyLogin(user, request.TwoFactorCode);
                 }
                 var data = AccountSecurityService.CompleteLogin(user);
                 _cache.Remove("ACCOUNT_" + user.Id);
                 if (!isLocalIp) _cache.Remove(countKey);
-                return Ok(new ApiResponse<object> { Code = 200, Message = "登录成功", Data = data });
+                return Ok(new ApiResponse<object> { Code = 200, Message = T("登录成功"), Data = data });
             }
             catch (AccountSecurityException e)
             {
@@ -165,15 +168,15 @@ public class AuthController : ControllerBase
             }
             catch (CryptographicException)
             {
-                return StatusCode(503, new ApiResponse<object> { Code = 503, Message = "无法读取二步验证密钥，请检查 DataProtection-Keys 备份或联系管理员重置" });
+                return StatusCode(503, new ApiResponse<object> { Code = 503, Message = T("无法读取二步验证密钥，请检查 DataProtection-Keys 备份或联系管理员重置") });
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return StatusCode(500, new ApiResponse<object> { Code = 500, Message = "登录状态保存失败，请稍后重试" });
+                return StatusCode(500, new ApiResponse<object> { Code = 500, Message = T("登录状态保存失败，请稍后重试") });
             }
             catch (InvalidOperationException)
             {
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "用户不存在或已被删除" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("用户不存在或已被删除") });
             }
         }
 
@@ -192,7 +195,7 @@ public class AuthController : ControllerBase
                 return StatusCode(403, new ApiResponse<object>
                 {
                     Code = 403,
-                    Message = $"密码错误次数过多，您的 IP 已被封禁 {BanDuration.TotalMinutes} 分钟。"
+                    Message = T("密码错误次数过多，您的 IP 已被封禁 {0} 分钟。", BanDuration.TotalMinutes)
                 });
             }
             _cache.Set(countKey, currentCount, ErrorCountWindow); // 还没到封禁次数 仅累加
@@ -201,7 +204,7 @@ public class AuthController : ControllerBase
         return StatusCode(401, new ApiResponse<object>
         {
             Code = 401,
-            Message = "用户名或密码错误"
+            Message = T("用户名或密码错误")
         });
     }
 
@@ -228,7 +231,7 @@ public class AuthController : ControllerBase
             }
             else
             {
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "用户不存在或已被删除" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("用户不存在或已被删除") });
             }
         }
 
@@ -241,7 +244,7 @@ public class AuthController : ControllerBase
             var remaining = parentExpUtc - DateTime.UtcNow;
             if (remaining <= TimeSpan.Zero)
             {
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "登录状态已失效" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("登录状态已失效") });
             }
             if (remaining < lifetime)
             {
@@ -253,7 +256,7 @@ public class AuthController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "获取下载凭据成功",
+            Message = T("获取下载凭据成功"),
             Data = new { token, expiresIn = (int)lifetime.TotalSeconds }
         });
     }
@@ -281,7 +284,7 @@ public class AuthController : ControllerBase
             }
             else
             {
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "用户不存在或已被删除" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("用户不存在或已被删除") });
             }
         }
 
@@ -294,7 +297,7 @@ public class AuthController : ControllerBase
             var remaining = parentExpUtc - DateTime.UtcNow;
             if (remaining <= TimeSpan.Zero)
             {
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "登录状态已失效" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("登录状态已失效") });
             }
             lifetime = remaining;
         }
@@ -303,7 +306,7 @@ public class AuthController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "获取媒体凭据成功",
+            Message = T("获取媒体凭据成功"),
             Data = new { token, expiresIn = (int)lifetime.TotalSeconds }
         });
     }

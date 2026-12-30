@@ -28,7 +28,7 @@ public class FrpController : ControllerBase
     {
         var userId = User?.FindFirst("UserId")?.Value ?? "";
         var currentUser = IConfigBase.UserList.GetUserById(userId);
-        if (currentUser == null) return Unauthorized(ApiResponseService.Error("用户不存在", 401));
+        if (currentUser == null) return Unauthorized(ApiResponseService.Error(T("用户不存在"), 401));
 
         bool isAdmin = currentUser.Role == "admin";
 
@@ -81,7 +81,7 @@ public class FrpController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = resultList
         });
     }
@@ -106,11 +106,11 @@ public class FrpController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = success ? 200 : 500,
-                Message = success ? "已停止" : "停止失败或未运行"
+                Message = success ? T("已停止") : T("停止失败或未运行")
             });
         }
         
-        return BadRequest(new ApiResponse<object> { Code = 400, Message = "未知操作" });
+        return BadRequest(new ApiResponse<object> { Code = 400, Message = T("未知操作") });
     }
 
     
@@ -130,7 +130,7 @@ public class FrpController : ControllerBase
         var frpConfigMeta = IConfigBase.FrpList.GetFrpConfig(id);
         if (frpConfigMeta == null)
         {
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "找不到该配置" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("找不到该配置") });
         }
 
         string configType = frpConfigMeta["ConfigType"]?.ToString() ?? "ini";
@@ -142,7 +142,7 @@ public class FrpController : ControllerBase
             {
                 Code = 200,
                 Data = response,
-                Message = "非 TOML 格式，无法解析详情"
+                Message = T("非 TOML 格式，无法解析详情")
             });
         }
 
@@ -155,7 +155,7 @@ public class FrpController : ControllerBase
             {
                 Code = 200, 
                 Data = response, 
-                Message = "配置文件丢失" 
+                Message = T("配置文件丢失")
             });
         }
 
@@ -165,7 +165,7 @@ public class FrpController : ControllerBase
             string tomlContent = System.IO.File.ReadAllText(configPath);
             var model = TomlSerializer.Deserialize<TomlTable>(tomlContent)!;
 
-            string serverAddr = "未知";
+            string serverAddr = T("未知");
             if (model.TryGetValue("serverAddr", out var addrObj))
             {
                 serverAddr = addrObj.ToString()!;
@@ -257,14 +257,14 @@ public class FrpController : ControllerBase
             {
                 Code = 200,
                 Data = response, 
-                Message = $"配置文件解析失败: {ex.Message}"
+                Message = T("配置文件解析失败: {0}", ex.Message)
             });
         }
 
         return Ok(new ApiResponse<FrpInfoResponse>
         {
             Code = 200,
-            Message = "获取成功",
+            Message = T("获取成功"),
             Data = response
         });
     }

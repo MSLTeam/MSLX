@@ -93,11 +93,11 @@ public class PlayerManagerController : ControllerBase
 
             var list = ReadJsonFile<WhitelistItem>(path);
             if (list.Any(x => x.Name.Equals(req.Name, StringComparison.OrdinalIgnoreCase)))
-                return Error("该玩家已在白名单中");
+                return Error(T("该玩家已在白名单中"));
 
             list.Add(new WhitelistItem { Name = req.Name, Uuid = uuid });
             WriteJsonFile(path, list);
-            return Success("添加白名单成功");
+            return Success(T("添加白名单成功"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -114,7 +114,7 @@ public class PlayerManagerController : ControllerBase
             var removed = list.RemoveAll(x => x.Name.Equals(req.Name, StringComparison.OrdinalIgnoreCase));
 
             if (removed > 0) WriteJsonFile(path, list);
-            return Success(removed > 0 ? "移除白名单成功" : "玩家不在白名单中");
+            return Success(removed > 0 ? T("移除白名单成功") : T("玩家不在白名单中"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -149,11 +149,11 @@ public class PlayerManagerController : ControllerBase
 
             var list = ReadJsonFile<OpItem>(path);
             if (list.Any(x => x.Name.Equals(req.Name, StringComparison.OrdinalIgnoreCase)))
-                return Error("该玩家已经是管理员");
+                return Error(T("该玩家已经是管理员"));
 
             list.Add(new OpItem { Name = req.Name, Uuid = uuid }); // level和bypass默认值已在Model中设置
             WriteJsonFile(path, list);
-            return Success("设置管理员成功");
+            return Success(T("设置管理员成功"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -170,7 +170,7 @@ public class PlayerManagerController : ControllerBase
             var removed = list.RemoveAll(x => x.Name.Equals(req.Name, StringComparison.OrdinalIgnoreCase));
 
             if (removed > 0) WriteJsonFile(path, list);
-            return Success(removed > 0 ? "移除管理员成功" : "玩家不是管理员");
+            return Success(removed > 0 ? T("移除管理员成功") : T("玩家不是管理员"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -202,7 +202,7 @@ public class PlayerManagerController : ControllerBase
             var path = Path.Combine(GetServerBasePath(id), "banned-ips.json");
             var list = ReadJsonFile<BannedIpItem>(path);
 
-            if (list.Any(x => x.Ip == req.Ip)) return Error("该IP已被封禁");
+            if (list.Any(x => x.Ip == req.Ip)) return Error(T("该IP已被封禁"));
 
             var newItem = new BannedIpItem
             {
@@ -213,7 +213,7 @@ public class PlayerManagerController : ControllerBase
 
             list.Add(newItem);
             WriteJsonFile(path, list);
-            return Success("IP封禁成功");
+            return Success(T("IP封禁成功"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -230,7 +230,7 @@ public class PlayerManagerController : ControllerBase
             var removed = list.RemoveAll(x => x.Ip == req.Ip);
 
             if (removed > 0) WriteJsonFile(path, list);
-            return Success(removed > 0 ? "IP解封成功" : "该IP未被封禁");
+            return Success(removed > 0 ? T("IP解封成功") : T("该IP未被封禁"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -265,7 +265,7 @@ public class PlayerManagerController : ControllerBase
 
             var list = ReadJsonFile<BannedPlayerItem>(path);
             if (list.Any(x => x.Name.Equals(req.Name, StringComparison.OrdinalIgnoreCase)))
-                return Error("该玩家已被封禁");
+                return Error(T("该玩家已被封禁"));
 
             var newItem = new BannedPlayerItem
             {
@@ -277,7 +277,7 @@ public class PlayerManagerController : ControllerBase
 
             list.Add(newItem);
             WriteJsonFile(path, list);
-            return Success("玩家封禁成功");
+            return Success(T("玩家封禁成功"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -294,7 +294,7 @@ public class PlayerManagerController : ControllerBase
             var removed = list.RemoveAll(x => x.Name.Equals(req.Name, StringComparison.OrdinalIgnoreCase));
 
             if (removed > 0) WriteJsonFile(path, list);
-            return Success(removed > 0 ? "玩家解封成功" : "该玩家未被封禁");
+            return Success(removed > 0 ? T("玩家解封成功") : T("该玩家未被封禁"));
         }
         catch (Exception e) { return Error(e.Message); }
     }
@@ -310,7 +310,7 @@ public class PlayerManagerController : ControllerBase
 
     private (string BasePath, string ServerDir) GetServerPaths(uint id)
     {
-        var server = IConfigBase.ServerList.GetServer(id) ?? throw new Exception("实例不存在");
+        var server = IConfigBase.ServerList.GetServer(id) ?? throw new Exception(T("实例不存在"));
         return (server.Base, ServerPropertiesPathUtils.ResolveServerDirectory(server));
     }
 
@@ -344,12 +344,12 @@ public class PlayerManagerController : ControllerBase
 
         if (user != null && !string.IsNullOrWhiteSpace(user.Uuid)) return user.Uuid;
 
-        throw new Exception($"未提供UUID，且在 usercache 中未找到玩家 '{name}' 的历史记录。");
+        throw new Exception(T("未提供UUID，且在 usercache 中未找到玩家 '{0}' 的历史记录。", name));
     }
 
-    private IActionResult Success(object? data = null, string message = "操作成功")
+    private IActionResult Success(object? data = null)
     {
-        return Ok(new ApiResponse<object> { Code = 200, Message = message, Data = data });
+        return Ok(new ApiResponse<object> { Code = 200, Message = T("操作成功"), Data = data });
     }
 
     private IActionResult Error(string message, int code = 400)

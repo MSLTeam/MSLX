@@ -44,11 +44,12 @@ public class InstanceSettingsController : ControllerBase
         try
         {
             McServerInfo.ServerInfo serverInfo =
-                IConfigBase.ServerList.GetServer(id) ?? throw new Exception("未找到服务端实例配置");
+                IConfigBase.ServerList.GetServer(id) ?? throw new Exception(T("未找到服务端实例配置"));
+            serverInfo.ConsoleSlashMode ??= "auto";
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = serverInfo
             });
         }
@@ -70,19 +71,19 @@ public class InstanceSettingsController : ControllerBase
         if (id != request.ID) return BadRequest(new ApiResponse<object>
         {
             Code = 400,
-            Message = "路由ID与请求体ID不一致",
+            Message = T("路由ID与请求体ID不一致"),
         });
         // if (!ModelState.IsValid) return BadRequest(ModelState);
         if (_stateStore.GetRestoreBlockReason(id) is { } blocked)
             return Conflict(new ApiResponse<object> { Code = 409, Message = blocked });
 
         var server = IConfigBase.ServerList.GetServer(id);
-        if (server == null) return NotFound("服务器不存在");
+        if (server == null) return NotFound(T("服务器不存在"));
 
         var userId = User?.FindFirst("UserId")?.Value ?? "";
         if (!string.IsNullOrWhiteSpace(request.CoreFileKey) && !_uploadSessions.IsOwned(request.CoreFileKey, userId))
         {
-            return BadRequest(new ApiResponse<object> { Code = 403, Message = "上传会话不存在、已过期或无权访问" });
+            return BadRequest(new ApiResponse<object> { Code = 403, Message = T("上传会话不存在、已过期或无权访问") });
         }
 
         try
@@ -101,13 +102,13 @@ public class InstanceSettingsController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = $"备份目录与实例 \"{shared.Name}\" (#{shared.ID}) 冲突，请为每个实例指定独立的备份目录"
+                    Message = T("备份目录与实例 \"{0}\" (#{1}) 冲突，请为每个实例指定独立的备份目录", shared.Name, shared.ID)
                 });
             }
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = $"备份目录配置无效: {ex.Message}" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("备份目录配置无效: {0}", ex.Message) });
         }
 
         // 是否存在耗时操作
@@ -127,7 +128,7 @@ public class InstanceSettingsController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "涉及修改运行核心内容，请先关闭服务器再操作！",
+                    Message = T("涉及修改运行核心内容，请先关闭服务器再操作！"),
                 });
             }
             
@@ -135,13 +136,14 @@ public class InstanceSettingsController : ControllerBase
                 userId, 
                 id, 
                 MSLX.SDK.Models.Files.TaskType.UpdateServer, 
-                $"更新实例 {server.Name}", 
+                Msg("更新实例 {0}", server.Name),
                 request.Core ?? server.Core
             );
 
             // 丢后台
             await _updateQueue.QueueTaskAsync(new UpdateServerTask 
             { 
+                Language = CurrentLanguage,
                 Request = request,
                 BackgroundTaskId = bgTask.Id,
                 UserId = userId
@@ -149,7 +151,7 @@ public class InstanceSettingsController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "更新任务已提交，正在后台处理...",
+                Message = T("更新任务已提交，正在后台处理..."),
                 Data = new { needListen = true } 
             });
         }
@@ -184,6 +186,7 @@ public class InstanceSettingsController : ControllerBase
             server.ExpireTime = request.ExpireTime;
             server.BindFrpId = request.BindFrpId;
             server.RconMode = request.RconMode;
+            server.ConsoleSlashMode = request.ConsoleSlashMode ?? server.ConsoleSlashMode;
             // docker的一堆配置
             server.DockerImage = request.DockerImage;
             server.DockerWorkingDir = request.DockerWorkingDir;
@@ -204,10 +207,10 @@ public class InstanceSettingsController : ControllerBase
             try
             {
                 server.ServerPropertiesPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.ServerPropertiesPath);
-                server.PluginsPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.PluginsPath, "plugins", "插件目录路径必须是实例目录内的相对路径");
-                server.ModsPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.ModsPath, "mods", "模组目录路径必须是实例目录内的相对路径");
-                server.WorldPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.WorldPath, "world", "地图目录路径必须是实例目录内的相对路径");
-                server.RegionPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.RegionPath, "region", "Region 目录路径必须是地图目录内的相对路径");
+                server.PluginsPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.PluginsPath, "plugins", T("插件目录路径必须是实例目录内的相对路径"));
+                server.ModsPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.ModsPath, "mods", T("模组目录路径必须是实例目录内的相对路径"));
+                server.WorldPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.WorldPath, "world", T("地图目录路径必须是实例目录内的相对路径"));
+                server.RegionPath = ServerPropertiesPathUtils.NormalizeRelativePath(request.RegionPath, "region", T("Region 目录路径必须是地图目录内的相对路径"));
             }
             catch (ArgumentException ex)
             {
@@ -229,7 +232,7 @@ public class InstanceSettingsController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "配置更新成功！",
+                Message = T("配置更新成功！"),
                 Data = new { needListen = false }
             });
         }

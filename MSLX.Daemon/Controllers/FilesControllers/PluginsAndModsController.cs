@@ -27,7 +27,7 @@ public class PluginsAndModsController : ControllerBase
                 return NotFound(new ApiResponse<object>
                 {
                     Code = 404,
-                    Message = "服务器不存在"
+                    Message = T("服务器不存在")
                 });
             }
 
@@ -87,7 +87,7 @@ public class PluginsAndModsController : ControllerBase
             return Ok(new ApiResponse<object>()
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = new
                 {
                     path = relativePath,
@@ -107,7 +107,7 @@ public class PluginsAndModsController : ControllerBase
             return BadRequest(new ApiResponse<object>
             {
                 Code = 500,
-                Message = "服务器内部错误" + e.Message,
+                Message = T("服务器内部错误{0}", e.Message),
             });
         }
     }
@@ -116,13 +116,13 @@ public class PluginsAndModsController : ControllerBase
     private static string GetPluginOrModPath(McServerInfo.ServerInfo server, string? mode, out string relativePath)
     {
         var isMods = string.Equals(mode, "mods", StringComparison.OrdinalIgnoreCase);
-        var label = isMods ? "模组" : "插件";
+        var label = isMods ? T("模组") : T("插件");
         relativePath = isMods
-            ? ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", "模组目录路径必须是实例目录内的相对路径")
-            : ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", "插件目录路径必须是实例目录内的相对路径");
+            ? ServerPropertiesPathUtils.NormalizeRelativePath(server.ModsPath, "mods", T("模组目录路径必须是实例目录内的相对路径"))
+            : ServerPropertiesPathUtils.NormalizeRelativePath(server.PluginsPath, "plugins", T("插件目录路径必须是实例目录内的相对路径"));
 
         var check = FileUtils.GetSafePath(server.Base, relativePath);
-        if (!check.IsSafe) throw new ArgumentException($"{label}目录不安全: {check.Message}");
+        if (!check.IsSafe) throw new ArgumentException(T("{0}目录不安全: {1}", label, check.Message));
         return check.FullPath;
     }
 
@@ -311,14 +311,14 @@ public class PluginsAndModsController : ControllerBase
         
         var server = IConfigBase.ServerList.GetServer(id);
         if (server == null)
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "服务器不存在" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("服务器不存在") });
 
         string targetPath = GetPluginOrModPath(server, request.Mode, out _);
         if (!Directory.Exists(targetPath))
-            return NotFound(new ApiResponse<object> { Code = 404, Message = "配置的目录不存在" });
+            return NotFound(new ApiResponse<object> { Code = 404, Message = T("配置的目录不存在") });
 
         if (request.Targets == null || request.Targets.Count == 0)
-            return BadRequest(new ApiResponse<object> { Code = 400, Message = "请选择至少一个文件" });
+            return BadRequest(new ApiResponse<object> { Code = 400, Message = T("请选择至少一个文件") });
 
         int successCount = 0;
         int failCount = 0;
@@ -385,7 +385,7 @@ public class PluginsAndModsController : ControllerBase
         return Ok(new ApiResponse<object>
         {
             Code = 200,
-            Message = $"操作完成。成功: {successCount}, 失败/忽略: {failCount}",
+            Message = T("操作完成。成功: {0}, 失败/忽略: {1}", successCount, failCount),
             Data = new { successCount, failCount }
         });
     }

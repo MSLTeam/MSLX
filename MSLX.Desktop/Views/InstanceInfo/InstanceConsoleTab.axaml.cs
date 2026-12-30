@@ -109,7 +109,7 @@ public partial class InstanceConsoleTab : UserControl
             }
             catch (Exception ex)
             {
-                AppendLog($"[PTY 挂载失败] {ex.Message}", LogLevel.Error);
+                AppendLog(T("[PTY 挂载失败] {0}", ex.Message), LogLevel.Error);
             }
         }
     }
@@ -181,7 +181,7 @@ public partial class InstanceConsoleTab : UserControl
     {
         Dispatcher.UIThread.Post(() =>
         {
-            ConsoleTitleText.Text = $"MSLX 控制台 | #{name}";
+            ConsoleTitleText.Text = T("MSLX 控制台 | #{0}", name);
         });
     }
 
@@ -316,7 +316,7 @@ public partial class InstanceConsoleTab : UserControl
                 }
                 catch (Exception ex)
                 {
-                    AppendLog($"[PTY 挂载失败] {ex.Message}", LogLevel.Error);
+                    AppendLog(T("[PTY 挂载失败] {0}", ex.Message), LogLevel.Error);
                 }
             }
 
@@ -381,7 +381,7 @@ public partial class InstanceConsoleTab : UserControl
         }
         catch (Exception ex)
         {
-            AppendLog($"[发送失败] {ex.Message}", LogLevel.Error);
+            AppendLog(T("[发送失败] {0}", ex.Message), LogLevel.Error);
         }
     }
     #endregion

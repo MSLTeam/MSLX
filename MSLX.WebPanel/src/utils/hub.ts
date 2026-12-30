@@ -1,4 +1,5 @@
 import { useUserStore } from '@/store';
+import { languageHeaders, locale } from '@/i18n';
 import { getPageNodeId, getNodeTarget, getNodeToken } from './nodeTarget';
 
 export function getHubUrl(hubPath: string, targetNodeId?: string): string {
@@ -25,6 +26,8 @@ export function getHubUrl(hubPath: string, targetNodeId?: string): string {
 
   // 拼接 URL 节点ID Token
   const hubUrl = new URL(hubPath, finalBase);
+  // 浏览器的 WebSocket 握手不能自定义请求头。
+  hubUrl.searchParams.set('lang', locale);
   if (token && (activeNodeId === 'local' || !isSlaveRoute)) {
     hubUrl.searchParams.append('x-user-token', token);
   }
@@ -38,5 +41,9 @@ export function getHubUrl(hubPath: string, targetNodeId?: string): string {
 // SignalR 重连的时候调用这个（存在续订调用）
 export function getHubOptions(hubUrl: string) {
   const nodeId = new URL(hubUrl).searchParams.get('x-node-id');
-  return nodeId ? { withCredentials: false, accessTokenFactory: () => getNodeToken(nodeId) } : { withCredentials: false };
+  return {
+    withCredentials: false,
+    headers: { ...languageHeaders },
+    accessTokenFactory: nodeId ? () => getNodeToken(nodeId) : undefined,
+  };
 }

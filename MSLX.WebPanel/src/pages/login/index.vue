@@ -57,8 +57,8 @@ onMounted(() => {
     <div class="login-content">
       <div class="login-container">
         <div class="title-container">
-          <h1 class="title">连接到 MSLX</h1>
-          <p class="sub-title">网页管理中心</p>
+          <h1 class="title">{{ $t('连接到 MSLX') }}</h1>
+          <p class="sub-title">{{ $t('网页管理中心') }}</p>
         </div>
         <login />
         <footer class="copyright">Copyright @ 2021-{{ new Date().getFullYear() }} MSLTeam</footer>
@@ -81,36 +81,36 @@ onMounted(() => {
       <template #header>
         <div class="dialog-header-row">
           <span class="emoji-icon">🎉</span>
-          <span class="header-text">欢迎使用 MSLX 开服器</span>
+          <span class="header-text">{{ $t('欢迎使用 MSLX 开服器') }}</span>
         </div>
       </template>
 
       <div class="welcome-content">
         <t-alert theme="success" class="security-alert">
-          <template #message> 您似乎是第一次使用？请查阅以下信息，然后开始享受您的MC开服之旅吧～ </template>
+          <template #message> {{ $t('您似乎是第一次使用？请查阅以下信息，然后开始享受您的MC开服之旅吧～') }} </template>
         </t-alert>
 
         <div class="account-card">
           <div class="info-row">
-            <span class="label"><user-circle-icon /> 默认账户:</span>
+            <span class="label"><user-circle-icon /> {{ $t('默认账户:') }}</span>
             <span class="value highlight">mslx</span>
           </div>
           <div class="info-row">
-            <span class="label"><lock-on-icon /> 默认密码:</span>
-            <span class="value mono">请在MSLX守护进程端控制台查看</span>
+            <span class="label"><lock-on-icon /> {{ $t('默认密码:') }}</span>
+            <span class="value mono">{{ $t('请在MSLX守护进程端控制台查看') }}</span>
           </div>
         </div>
 
         <t-alert theme="warning" class="security-alert">
           <template #message>
-            安全提醒：请登录后<b><u>立即修改默认的账户名和密码</u></b
-            >，保障您的服务安全。
+            {{ $t('安全提醒：请登录后') }}<b><u>{{ $t('立即修改默认的账户名和密码') }}</u></b
+            >{{ $t('，保障您的服务安全。') }}
           </template>
         </t-alert>
 
         <t-button block theme="primary" size="large" variant="base" @click="closeInitDialog">
           <template #icon><check-circle-icon /></template>
-          我已知晓，立即登录
+          {{ $t('我已知晓，立即登录') }}
         </t-button>
       </div>
     </t-dialog>

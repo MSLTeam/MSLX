@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { confirmNodeAction } from '@/utils/nodeDialog';
 import { ref, computed, onMounted } from 'vue';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -33,10 +34,10 @@ const handleNodeChange = () => {
 // 表格列
 const columns = [
   { colKey: 'row-select', type: 'multiple', width: 30, fixed: 'left' },
-  { colKey: 'fileName', title: '文件名', ellipsis: true },
-  { colKey: 'fileSizeStr', title: '大小', width: 100 },
-  { colKey: 'createTime', title: '创建时间', width: 180 },
-  { colKey: 'op', title: '操作', width: 128, fixed: 'right', className: 'backup-actions-cell' },
+  { colKey: 'fileName', title: t('文件名'), ellipsis: true },
+  { colKey: 'fileSizeStr', title: t('大小'), width: 100 },
+  { colKey: 'createTime', title: t('创建时间'), width: 180 },
+  { colKey: 'op', title: t('操作'), width: 128, fixed: 'right', className: 'backup-actions-cell' },
 ];
 
 
@@ -66,7 +67,7 @@ const fetchData = async () => {
     const res = await getAllInstanceBackupFiles(nodeId);
     if (getPageNodeId() === nodeId) instanceList.value = res || [];
   } catch (error) {
-    MessagePlugin.error('获取备份列表失败');
+    MessagePlugin.error(t('获取备份列表失败'));
     console.error(error);
   } finally {
     if (getPageNodeId() === nodeId) loading.value = false;
@@ -92,12 +93,12 @@ const handleDownload = async (id: number, fileName: string) => {
 // 删除逻辑
 const processDelete = async (instanceId: number, fileNames: string[]) => {
   const confirmDialog = confirmNodeAction({
-    header: '确认删除',
-    body: `确定要删除选中的 ${fileNames.length} 个备份文件吗？此操作不可恢复。`,
+    header: t('确认删除'),
+    body: t('确定要删除选中的 {0} 个备份文件吗？此操作不可恢复。', [fileNames.length]),
     theme: 'danger',
     onConfirm: async () => {
       confirmDialog.hide();
-      const msg = MessagePlugin.loading('正在删除中...');
+      const msg = MessagePlugin.loading(t('正在删除中...'));
 
       try {
         // 并发调用接口
@@ -105,7 +106,7 @@ const processDelete = async (instanceId: number, fileNames: string[]) => {
 
         await Promise.all(promises);
 
-        MessagePlugin.success('删除成功');
+        MessagePlugin.success(t('删除成功'));
         // 清空该实例的选中状态
         if (selectedRowKeys.value[instanceId]) {
           selectedRowKeys.value[instanceId] = [];
@@ -113,7 +114,7 @@ const processDelete = async (instanceId: number, fileNames: string[]) => {
         // 刷新列表
         await fetchData();
       } catch (error) {
-        MessagePlugin.error('部分文件删除失败，请重试 ' + error.message);
+        MessagePlugin.error(t('部分文件删除失败，请重试: {0}', [error.message]));
       } finally {
         MessagePlugin.close(msg);
       }
@@ -130,7 +131,7 @@ const handleDeleteOne = (instanceId: number, fileName: string) => {
 const handleBatchDelete = (instanceId: number) => {
   const selected = selectedRowKeys.value[instanceId];
   if (!selected || selected.length === 0) {
-    MessagePlugin.warning('请先选择要删除的文件');
+    MessagePlugin.warning(t('请先选择要删除的文件'));
     return;
   }
   processDelete(instanceId, selected);
@@ -156,9 +157,9 @@ onMounted(() => {
       class="design-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[var(--td-bg-color-container)]/80  rounded-2xl border border-[var(--td-component-border)] shadow-sm text-left"
     >
       <div class="flex flex-col gap-1 items-start">
-        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">实例备份管理</h2>
+        <h2 class="text-lg font-bold tracking-tight text-[var(--td-text-color-primary)] m-0">{{ $t('实例备份管理') }}</h2>
         <p class="text-sm text-[var(--td-text-color-secondary)] m-0">
-          管理所有服务器实例的本地备份文件
+          {{ $t('管理所有服务器实例的本地备份文件') }}
         </p>
       </div>
 
@@ -166,7 +167,7 @@ onMounted(() => {
         <node-switcher @change="handleNodeChange" />
         <t-button variant="dashed" :loading="loading" @click="fetchData">
           <template #icon><refresh-icon /></template>
-          刷新列表
+          {{ $t('刷新列表') }}
         </t-button>
       </div>
     </div>
@@ -174,7 +175,7 @@ onMounted(() => {
     <div class="relative min-h-[400px]">
 
       <div v-if="loading && instanceList.length === 0" class="flex justify-center items-center py-24">
-        <t-loading text="加载数据中..." size="small"></t-loading>
+        <t-loading :text="$t('加载数据中...')" size="small"></t-loading>
       </div>
 
       <template v-else-if="sortedInstances.length > 0">
@@ -206,9 +207,9 @@ onMounted(() => {
 
                 <div class="flex items-center gap-2 mt-2 sm:mt-0">
                   <t-tag v-if="instance.backups?.length" theme="success" variant="light" shape="round" class="!px-3 !font-medium">
-                    {{ instance.backups.length }} 个备份
+                    {{ $t('{0} 个备份', [instance.backups.length]) }}
                   </t-tag>
-                  <t-tag v-else theme="default" variant="light" shape="round" class="!px-3 !text-zinc-400 !bg-zinc-100 dark:!bg-zinc-800">无备份</t-tag>
+                  <t-tag v-else theme="default" variant="light" shape="round" class="!px-3 !text-zinc-400 !bg-zinc-100 dark:!bg-zinc-800">{{ $t('无备份') }}</t-tag>
                 </div>
               </div>
 
@@ -218,7 +219,7 @@ onMounted(() => {
                   @click="togglePath(instance.id)"
                 >
                   <folder-open-icon class="opacity-80" size="18px" />
-                  <span class="text-xs font-medium select-none">存储路径</span>
+                  <span class="text-xs font-medium select-none">{{ $t('存储路径') }}</span>
                   <component :is="expandedPaths.has(instance.id) ? ChevronUpIcon : ChevronDownIcon" class="ml-auto opacity-70" />
                 </div>
                 <div
@@ -233,9 +234,9 @@ onMounted(() => {
                 <div v-if="instance.backups?.length" class="flex flex-col gap-3">
 
                   <div v-if="selectedRowKeys[instance.id]?.length > 0" class="flex items-center gap-3 p-2 px-4 bg-red-500/10 border border-red-500/20 rounded-xl mb-1 transition-all">
-                    <span class="text-xs font-medium text-red-600 dark:text-red-400">已选 {{ selectedRowKeys[instance.id].length }} 项</span>
+                    <span class="text-xs font-medium text-red-600 dark:text-red-400">{{ $t('已选 {0} 项', [selectedRowKeys[instance.id].length]) }}</span>
                     <t-button theme="danger" variant="text" size="small" class="!h-auto !py-1 hover:!bg-red-500/20" @click="handleBatchDelete(instance.id)">
-                      批量删除
+                      {{ $t('批量删除') }}
                     </t-button>
                   </div>
 
@@ -264,23 +265,23 @@ onMounted(() => {
                           :file-name="row.fileName"
                           :node-id="listNodeId"
                         />
-                        <t-tooltip content="下载备份">
+                        <t-tooltip :content="$t('下载备份')">
                           <t-button
                             theme="primary"
                             variant="text"
                             shape="square"
-                            aria-label="下载备份"
+                            :aria-label="$t('下载备份')"
                             @click="handleDownload(instance.id, row.fileName)"
                           >
                             <template #icon><download-icon /></template>
                           </t-button>
                         </t-tooltip>
-                        <t-tooltip content="删除备份">
+                        <t-tooltip :content="$t('删除备份')">
                           <t-button
                             theme="danger"
                             variant="text"
                             shape="square"
-                            aria-label="删除备份"
+                            :aria-label="$t('删除备份')"
                             @click="handleDeleteOne(instance.id, row.fileName)"
                           >
                             <template #icon><delete-icon /></template>
@@ -293,7 +294,7 @@ onMounted(() => {
 
                 <div v-else class="flex flex-col items-center justify-center py-10">
                   <span class="text-sm font-medium text-[var(--td-text-color-secondary)] bg-zinc-50 dark:bg-zinc-800/50 px-4 py-2 rounded-full border border-[var(--td-component-border)]">
-                    当前实例暂无备份文件
+                    {{ $t('当前实例暂无备份文件') }}
                   </span>
                 </div>
               </div>
@@ -306,7 +307,7 @@ onMounted(() => {
         v-else
         class="flex flex-col items-center justify-center py-24 bg-white/40 dark:bg-zinc-800/40 rounded-2xl border-2 border-dashed border-[var(--td-component-border)]"
       >
-        <t-empty class="!bg-transparent" description="尚未发现任何实例" />
+        <t-empty class="!bg-transparent" :description="$t('尚未发现任何实例')" />
       </div>
     </div>
   </div>

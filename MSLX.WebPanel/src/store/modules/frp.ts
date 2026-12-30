@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { getPageNodeId } from '@/utils/nodeTarget';
 import { defineStore } from 'pinia'
 import { ref } from 'vue';
@@ -20,7 +21,7 @@ export const useTunnelsStore = defineStore('tunnels',()=> {
       if (getPageNodeId() !== nodeId || sequence !== requestSequence) return;
       frpList.value = result;
     }catch (e){
-      MessagePlugin.error('获取Frp列表失败:'+e.message);
+      MessagePlugin.error(t('获取Frp列表失败: {0}', [e.message]));
     }
   }
 

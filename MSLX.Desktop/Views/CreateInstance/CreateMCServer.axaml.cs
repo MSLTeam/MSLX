@@ -86,22 +86,22 @@ public partial class CreateMCServer : UserControl
             case 0:
                 Step1Panel.IsVisible = true;
                 BtnPrevious.IsVisible = false;
-                BtnNext.Content = "下一步";
+                BtnNext.Content = T("下一步");
                 break;
             case 1:
                 Step2Panel.IsVisible = true;
                 BtnPrevious.IsVisible = true;
-                BtnNext.Content = "下一步";
+                BtnNext.Content = T("下一步");
                 break;
             case 2:
                 Step3Panel.IsVisible = true;
                 BtnPrevious.IsVisible = true;
-                BtnNext.Content = "下一步";
+                BtnNext.Content = T("下一步");
                 break;
             case 3:
                 Step4Panel.IsVisible = true;
                 BtnPrevious.IsVisible = true;
-                BtnNext.Content = "立即创建";
+                BtnNext.Content = T("立即创建");
                 UpdateConfirmationInfo();
                 break;
 
@@ -154,7 +154,7 @@ public partial class CreateMCServer : UserControl
             case 0: // 基础配置 & Java
                 if (string.IsNullOrWhiteSpace(TxtServerName.Text))
                 {
-                    await ShowErrorMessage("验证失败", "请输入服务器名称");
+                    await ShowErrorMessage(T("验证失败"), T("请输入服务器名称"));
                     TxtServerName.Focus();
                     return false;
                 }
@@ -165,21 +165,21 @@ public partial class CreateMCServer : UserControl
                     case 0: // 在线安装
                         if (ComboOnlineJava.SelectedItem == null)
                         {
-                            await ShowErrorMessage("验证失败", "请选择要下载的 Java 版本");
+                            await ShowErrorMessage(T("验证失败"), T("请选择要下载的 Java 版本"));
                             return false;
                         }
                         break;
                     case 1: // 本地版本
                         if (ComboLocalJava.SelectedItem == null)
                         {
-                            await ShowErrorMessage("验证失败", "请选择一个本地 Java 环境");
+                            await ShowErrorMessage(T("验证失败"), T("请选择一个本地 Java 环境"));
                             return false;
                         }
                         break;
                     case 3: // 自定义路径
                         if (string.IsNullOrWhiteSpace(TxtJavaPath.Text))
                         {
-                            await ShowErrorMessage("验证失败", "请输入自定义 Java 路径");
+                            await ShowErrorMessage(T("验证失败"), T("请输入自定义 Java 路径"));
                             return false;
                         }
                         break;
@@ -191,7 +191,7 @@ public partial class CreateMCServer : UserControl
                 {
                     if (string.IsNullOrEmpty(_uploadId))
                     {
-                        await ShowErrorMessage("验证失败", "请先上传核心文件");
+                        await ShowErrorMessage(T("验证失败"), T("请先上传核心文件"));
                         return false;
                     }
                 }
@@ -199,20 +199,20 @@ public partial class CreateMCServer : UserControl
                 {
                     if (string.IsNullOrWhiteSpace(TxtCoreUrl.Text))
                     {
-                        await ShowErrorMessage("验证失败", "请选择一个核心");
+                        await ShowErrorMessage(T("验证失败"), T("请选择一个核心"));
                         TxtCoreUrl.Focus();
                         return false;
                     }
                     if (!Uri.TryCreate(TxtCoreUrl.Text, UriKind.Absolute, out _))
                     {
-                        await ShowErrorMessage("验证失败", "核心下载URL格式不正确");
+                        await ShowErrorMessage(T("验证失败"), T("核心下载URL格式不正确"));
                         TxtCoreUrl.Focus();
                         return false;
                     }
                 }
                 if (string.IsNullOrEmpty(TxtCoreName.Text) || string.IsNullOrWhiteSpace(TxtCoreName.Text))
                 {
-                    await ShowErrorMessage("验证失败", "请输入服务端核心文件名");
+                    await ShowErrorMessage(T("验证失败"), T("请输入服务端核心文件名"));
                     TxtCoreName.Focus();
                     return false;
                 }
@@ -221,7 +221,7 @@ public partial class CreateMCServer : UserControl
             case 2: // 内存配置
                 if (NumMinMemory.Value >= NumMaxMemory.Value)
                 {
-                    await ShowErrorMessage("验证失败", "最大内存必须大于最小内存");
+                    await ShowErrorMessage(T("验证失败"), T("最大内存必须大于最小内存"));
                     NumMaxMemory.Focus();
                     return false;
                 }
@@ -241,32 +241,32 @@ public partial class CreateMCServer : UserControl
 
         // 核心来源
         if (RbLocalUpload?.IsChecked == true)
-            TxtConfirmCoreSource.Text = $"本地上传 (ID: {_uploadId})";
+            TxtConfirmCoreSource.Text = T("本地上传 (ID: {0})", _uploadId);
         else if (RbDownloadCore?.IsChecked == true)
-            TxtConfirmCoreSource.Text = $"从URL下载: {TxtCoreUrl.Text}";
+            TxtConfirmCoreSource.Text = T("从URL下载: {0}", TxtCoreUrl.Text);
 
         // 内存配置
         TxtConfirmMemory.Text = $"{(int)(NumMinMemory.Value ?? 0)} MB - {(int)(NumMaxMemory.Value ?? 0)} MB"; // 修正了原本 MaxMemory 读取 MinMemory 的可能的bug
 
         // 路径
         TxtConfirmPath.Text = string.IsNullOrWhiteSpace(TxtStoragePath.Text)
-            ? $"默认路径：{Path.Combine(ConfigService.GetAppDataPath(), "Server")}"
+            ? T("默认路径：{0}", Path.Combine(ConfigService.GetAppDataPath(), "Server"))
             : TxtStoragePath.Text;
 
         switch (TabJavaSelection.SelectedIndex)
         {
             case 0:
-                TxtConfirmJava.Text = $"在线安装: Java {ComboOnlineJava.SelectedItem}";
+                TxtConfirmJava.Text = T("在线安装: Java {0}", ComboOnlineJava.SelectedItem);
                 break;
             case 1:
                 var local = ComboLocalJava.SelectedItem as JavaInfo;
-                TxtConfirmJava.Text = $"本地环境: {local?.Version} ({local?.Vendor})";
+                TxtConfirmJava.Text = T("本地环境: {0} ({1})", local?.Version, local?.Vendor);
                 break;
             case 2:
-                TxtConfirmJava.Text = "系统环境变量 (java)";
+                TxtConfirmJava.Text = T("系统环境变量 (java)");
                 break;
             case 3:
-                TxtConfirmJava.Text = $"自定义路径: {TxtJavaPath.Text}";
+                TxtConfirmJava.Text = T("自定义路径: {0}", TxtJavaPath.Text);
                 break;
         }
     }
@@ -305,7 +305,7 @@ public partial class CreateMCServer : UserControl
         if (ComboOnlineJava == null) return;
         try
         {
-            ComboOnlineJava.PlaceholderText = "正在获取云端列表...";
+            ComboOnlineJava.PlaceholderText = T("正在获取云端列表...");
 
             // 获取系统信息
             string os = PlatformHelper.GetOS() switch
@@ -338,18 +338,18 @@ public partial class CreateMCServer : UserControl
                 }
 
                 if (_onlineJavaList.Count > 0) ComboOnlineJava.SelectedIndex = 0;
-                ComboOnlineJava.PlaceholderText = "请选择版本";
+                ComboOnlineJava.PlaceholderText = T("请选择版本");
                 _isOnlineJavaLoaded = true;
             }
             else
             {
-                ComboOnlineJava.PlaceholderText = "获取失败: " + result.Msg;
+                ComboOnlineJava.PlaceholderText = T("获取失败: {0}", result.Msg);
             }
         }
         catch (Exception ex)
         {
-            ComboOnlineJava.PlaceholderText = "网络错误";
-            await ShowErrorMessage("获取Java列表失败", ex.Message);
+            ComboOnlineJava.PlaceholderText = T("网络错误");
+            await ShowErrorMessage(T("获取Java列表失败"), ex.Message);
         }
     }
 
@@ -361,7 +361,7 @@ public partial class CreateMCServer : UserControl
         if (ComboOnlineJava == null) return;
         try
         {
-            ComboLocalJava.PlaceholderText = "正在扫描本地环境...";
+            ComboLocalJava.PlaceholderText = T("正在扫描本地环境...");
             string path = "/api/java/list";
             var dict = new Dictionary<string, string>();
             if (forceRefresh) dict.Add("refresh", "true");
@@ -378,27 +378,27 @@ public partial class CreateMCServer : UserControl
                 }
 
                 if (_localJavaList.Count > 0) ComboLocalJava.SelectedIndex = 0;
-                ComboLocalJava.PlaceholderText = "请选择...";
+                ComboLocalJava.PlaceholderText = T("请选择...");
                 _isLocalJavaLoaded = true;
                 if (forceRefresh)
                 {
                     DialogService.ToastManager.CreateToast()
                         .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                        .WithTitle("刷新成功！")
-                        .WithContent($"本地Java列表已成功刷新！")
+                        .WithTitle(T("刷新成功！"))
+                        .WithContent(T("本地Java列表已成功刷新！"))
                         .Dismiss().After(TimeSpan.FromSeconds(5))
                         .Queue();
                 }
             }
             else
             {
-                ComboLocalJava.PlaceholderText = "扫描失败: " + result.Msg;
+                ComboLocalJava.PlaceholderText = T("扫描失败: {0}", result.Msg);
             }
         }
         catch (Exception ex)
         {
-            ComboLocalJava.PlaceholderText = "扫描出错";
-            await ShowErrorMessage("本地扫描失败", ex.Message);
+            ComboLocalJava.PlaceholderText = T("扫描出错");
+            await ShowErrorMessage(T("本地扫描失败"), ex.Message);
         }
     }
 
@@ -432,17 +432,17 @@ public partial class CreateMCServer : UserControl
         if (RbDownloadCore.IsChecked == true)
         {
             TxtCoreName.IsEnabled = false; 
-            TxtCoreName.PlaceholderText = "点击'在线选择'以确定文件名";
+            TxtCoreName.PlaceholderText = T("点击'在线选择'以确定文件名");
         }
         else if (RbCustomCore.IsChecked == true)
         {
             TxtCoreName.IsEnabled = true;
-            TxtCoreName.PlaceholderText = "请输入文件名，如 server.jar";
+            TxtCoreName.PlaceholderText = T("请输入文件名，如 server.jar");
         }
         else // 本地上传
         {
             TxtCoreName.IsEnabled = false;
-            TxtCoreName.PlaceholderText = "上传文件后将自动显示文件名";
+            TxtCoreName.PlaceholderText = T("上传文件后将自动显示文件名");
         }
     }
 
@@ -472,8 +472,8 @@ public partial class CreateMCServer : UserControl
 
             DialogService.ToastManager.CreateToast()
                 .OfType(Avalonia.Controls.Notifications.NotificationType.Success)
-                .WithTitle("已选择核心")
-                .WithContent($"已加载 {coreName} 的下载配置")
+                .WithTitle(T("已选择核心"))
+                .WithContent(T("已加载 {0} 的下载配置", coreName))
                 .Dismiss().After(TimeSpan.FromSeconds(3))
                 .Queue();
         };
@@ -503,14 +503,14 @@ public partial class CreateMCServer : UserControl
 
         var txt = new TextBlock
         {
-            Text = $"已选择: {coreName}",
+            Text = T("已选择: {0}", coreName),
             FontWeight = Avalonia.Media.FontWeight.SemiBold,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
         };
 
         var btnChange = new Button
         {
-            Content = "重新选择",
+            Content = T("重新选择"),
             Classes = { "Flat" },
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
         };
@@ -537,15 +537,15 @@ public partial class CreateMCServer : UserControl
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "选择服务端核心文件",
+            Title = T("选择服务端核心文件"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("服务端文件")
+                new FilePickerFileType(T("服务端文件"))
                 {
                     Patterns = ["*.jar"]
                 },
-                new FilePickerFileType("所有文件")
+                new FilePickerFileType(T("所有文件"))
                 {
                     Patterns = ["*"]
                 }
@@ -559,7 +559,7 @@ public partial class CreateMCServer : UserControl
             _fileSize = fileInfo.Length;
 
             TxtSelectedFile.Text = fileInfo.Name;
-            TxtFileSize.Text = $"文件大小: {FormatFileSize(_fileSize)}";
+            TxtFileSize.Text = T("文件大小: {0}", FormatFileSize(_fileSize));
             BtnUpload.IsEnabled = true;
 
             // 重置上传状态
@@ -575,7 +575,7 @@ public partial class CreateMCServer : UserControl
     {
         if (string.IsNullOrEmpty(_selectedFilePath))
         {
-            await ShowErrorMessage("错误", "请先选择文件");
+            await ShowErrorMessage(T("错误"), T("请先选择文件"));
             return;
         }
 
@@ -586,13 +586,13 @@ public partial class CreateMCServer : UserControl
             PanelUploadProgress.IsVisible = true;
 
             // 1. 初始化上传
-            TxtUploadStatus.Text = "初始化上传...";
+            TxtUploadStatus.Text = T("初始化上传...");
             ProgressUpload.IsIndeterminate = true;
 
             var initResult = await DaemonAPIService.InitFileUploadAsync();
             if ((!initResult.Success) || string.IsNullOrEmpty(initResult.UploadId))
             {
-                await ShowErrorMessage("上传失败", initResult.Message ?? "初始化上传失败");
+                await ShowErrorMessage(T("上传失败"), initResult.Message ?? T("初始化上传失败"));
                 return;
             }
 
@@ -611,12 +611,12 @@ public partial class CreateMCServer : UserControl
                     var buffer = new byte[Math.Min(ChunkSize, _fileSize - i * ChunkSize)];
                     await fileStream.ReadExactlyAsync(buffer, 0, buffer.Length);
 
-                    TxtUploadStatus.Text = $"上传分片 {i + 1}/{totalChunks}...";
+                    TxtUploadStatus.Text = T("上传分片 {0}/{1}...", i + 1, totalChunks);
 
                     var chunkResult = await DaemonAPIService.UploadFileChunkAsync(_uploadId, i, buffer);
                     if (!chunkResult.Success)
                     {
-                        await ShowErrorMessage("上传失败", $"分片 {i + 1} 上传失败: {chunkResult.Message}");
+                        await ShowErrorMessage(T("上传失败"), T("分片 {0} 上传失败: {1}", i + 1, chunkResult.Message));
                         await DaemonAPIService.DeleteUploadAsync(_uploadId); // 清理
                         return;
                     }
@@ -629,13 +629,13 @@ public partial class CreateMCServer : UserControl
             }
 
             // 3. 完成上传
-            TxtUploadStatus.Text = "正在合并文件...";
+            TxtUploadStatus.Text = T("正在合并文件...");
             ProgressUpload.IsIndeterminate = true;
 
             var finishResult = await DaemonAPIService.FinishFileUploadAsync(_uploadId, totalChunks);
             if (!finishResult.Success)
             {
-                await ShowErrorMessage("上传失败", finishResult.Message ?? "完成上传失败");
+                await ShowErrorMessage(T("上传失败"), finishResult.Message ?? T("完成上传失败"));
                 await DaemonAPIService.DeleteUploadAsync(_uploadId);
                 return;
             }
@@ -645,11 +645,11 @@ public partial class CreateMCServer : UserControl
             PanelUploadSuccess.IsVisible = true;
             TxtUploadId.Text = $"Upload ID: {_uploadId}";
             TxtCoreName.Text = Path.GetFileName(_selectedFilePath);
-            await ShowSuccessMessage("上传成功", "核心文件已成功上传");
+            await ShowSuccessMessage(T("上传成功"), T("核心文件已成功上传"));
         }
         catch (Exception ex)
         {
-            await ShowErrorMessage("上传失败", $"发生异常: {ex.Message}");
+            await ShowErrorMessage(T("上传失败"), T("发生异常: {0}", ex.Message));
             if (!string.IsNullOrEmpty(_uploadId))
             {
                 await DaemonAPIService.DeleteUploadAsync(_uploadId);
@@ -692,7 +692,7 @@ public partial class CreateMCServer : UserControl
 
         var folder = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "选择服务器存储路径",
+            Title = T("选择服务器存储路径"),
             AllowMultiple = false
         });
 
@@ -712,15 +712,15 @@ public partial class CreateMCServer : UserControl
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "选择Java可执行文件",
+            Title = T("选择Java可执行文件"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("Java可执行文件")
+                new FilePickerFileType(T("Java可执行文件"))
                 {
                     Patterns = ["java", "java.exe"]
                 },
-                new FilePickerFileType("所有文件")
+                new FilePickerFileType(T("所有文件"))
                 {
                     Patterns = ["*"]
                 }
@@ -809,7 +809,7 @@ public partial class CreateMCServer : UserControl
         {
             // 锁定界面
             StatusBorder.IsVisible = true;
-            TxtStatus.Text = "正在提交创建请求...";
+            TxtStatus.Text = T("正在提交创建请求...");
             ProgressBar.IsIndeterminate = true;
             BtnNext.IsEnabled = false;
             BtnPrevious.IsEnabled = false;
@@ -820,7 +820,7 @@ public partial class CreateMCServer : UserControl
             _createdServerId = result.Data?["serverId"]?.ToString() ?? result.Data?["id"]?.ToString();
             if ((!result.Success) || _createdServerId == null)
             {
-                await ShowErrorMessage("创建请求失败", result.Message ?? "未知错误");
+                await ShowErrorMessage(T("创建请求失败"), result.Message ?? T("未知错误"));
                 // 恢复界面
                 StatusBorder.IsVisible = false;
                 BtnNext.IsEnabled = true;
@@ -843,7 +843,7 @@ public partial class CreateMCServer : UserControl
         }
         catch (Exception ex)
         {
-            await ShowErrorMessage("系统错误", ex.Message);
+            await ShowErrorMessage(T("系统错误"), ex.Message);
             // 恢复界面状态
             StatusBorder.IsVisible = false;
             BtnNext.IsEnabled = true;
@@ -856,15 +856,12 @@ public partial class CreateMCServer : UserControl
     {
         try
         {
-            AddLog("正在连接到实时进度服务...");
+            AddLog(T("正在连接到实时进度服务..."));
 
-            var baseUrl = ConfigStore.DaemonAddress;
-            var apiKey = ConfigStore.DaemonApiKey;
-
-            var hubUrl = $"{baseUrl}/api/hubs/creationProgressHub?x-api-key={apiKey}";
+            var hubUrl = $"{ConfigStore.DaemonAddress}/api/hubs/creationProgressHub";
 
             _hubConnection = new HubConnectionBuilder()
-                .WithUrl(hubUrl)
+                .WithUrl(hubUrl, DaemonAPIService.ConfigureHub)
                 .WithAutomaticReconnect()
                 .Build();
 
@@ -894,7 +891,7 @@ public partial class CreateMCServer : UserControl
             });
 
             await _hubConnection.StartAsync();
-            AddLog("连接成功，等待服务器响应...");
+            AddLog(T("连接成功，等待服务器响应..."));
 
             // 订阅任务
             await _hubConnection.InvokeAsync("TrackServer", serverId);
@@ -903,8 +900,8 @@ public partial class CreateMCServer : UserControl
         {
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                AddLog($"连接失败: {ex.Message}");
-                _ = ShowErrorMessage("连接失败", "无法连接到进度服务器，请稍后在列表查看结果。");
+                AddLog(T("连接失败: {0}", ex.Message));
+                _ = ShowErrorMessage(T("连接失败"), T("无法连接到进度服务器，请稍后在列表查看结果。"));
             });
 
             // 停止连接
@@ -950,22 +947,23 @@ public partial class CreateMCServer : UserControl
         // 停止连接
         await DisposeSignalR();
 
-        bool wasCancelling = _isCancelling || message.Contains("取消");
+        bool wasCancelling = _isCancelling || message.Contains("取消") ||
+                             message.Contains("canceled", StringComparison.OrdinalIgnoreCase);
 
         if (wasCancelling)
         {
-            AddLog("部署任务已取消。");
-            await ShowSuccessMessage("已取消", "部署任务已成功取消。");
+            AddLog(T("部署任务已取消。"));
+            await ShowSuccessMessage(T("已取消"), T("部署任务已成功取消。"));
         }
         else
         {
-            await ShowErrorMessage("创建失败", message);
+            await ShowErrorMessage(T("创建失败"), message);
         }
 
         _isCancelling = false;
         await Task.Delay(2000);
         BtnCancelCreation.IsEnabled = true;
-        BtnCancelCreation.Content = "取消部署";
+        BtnCancelCreation.Content = T("取消部署");
         StatusBorder.IsVisible = false;
         BtnNext.IsEnabled = true;
         BtnPrevious.IsEnabled = true;
@@ -981,11 +979,11 @@ public partial class CreateMCServer : UserControl
         // 显示确认对话框
         var tcs = new TaskCompletionSource<bool?>();
         DialogService.DialogManager.CreateDialog()
-            .WithTitle("取消部署")
-            .WithContent("是否确认取消当前部署任务？\n• 清理文件：取消部署并删除实例文件夹及已下载文件\n• 仅取消部署：取消部署并保留已下载的文件\n• 继续部署：放弃本次操作，继续部署")
-            .WithActionButton("清理文件", _ => tcs.TrySetResult(true), true, ["Danger", "Flat"])
-            .WithActionButton("仅取消部署", _ => tcs.TrySetResult(false), true)
-            .WithActionButton("继续部署", _ => tcs.TrySetResult(null), true)
+            .WithTitle(T("取消部署"))
+            .WithContent(T("是否确认取消当前部署任务？\n• 清理文件：取消部署并删除实例文件夹及已下载文件\n• 仅取消部署：取消部署并保留已下载的文件\n• 继续部署：放弃本次操作，继续部署"))
+            .WithActionButton(T("清理文件"), _ => tcs.TrySetResult(true), true, ["Danger", "Flat"])
+            .WithActionButton(T("仅取消部署"), _ => tcs.TrySetResult(false), true)
+            .WithActionButton(T("继续部署"), _ => tcs.TrySetResult(null), true)
             .OnDismissed(_ => tcs.TrySetResult(null))
             .TryShow();
 
@@ -998,20 +996,20 @@ public partial class CreateMCServer : UserControl
 
         _isCancelling = true;
         BtnCancelCreation.IsEnabled = false;
-        BtnCancelCreation.Content = "正在取消...";
-        AddLog("正在发送取消请求...");
+        BtnCancelCreation.Content = T("正在取消...");
+        AddLog(T("正在发送取消请求..."));
 
         var (Success, Message) = await DaemonAPIService.CancelServerCreationAsync(_createdServerId, cleanupFiles.Value);
         if (!Success)
         {
-            AddLog($"取消请求失败: {Message}");
+            AddLog(T("取消请求失败: {0}", Message));
             _isCancelling = false;
             BtnCancelCreation.IsEnabled = true;
-            BtnCancelCreation.Content = "取消部署";
+            BtnCancelCreation.Content = T("取消部署");
         }
         else
         {
-            AddLog(cleanupFiles.Value ? "已发送取消请求（清理文件）" : "已发送取消请求（保留文件）");
+            AddLog(cleanupFiles.Value ? T("已发送取消请求（清理文件）") : T("已发送取消请求（保留文件）"));
         }
         // 成功时不重置状态,等待 SignalR 推送取消完成的消息(progress == -1)
     }

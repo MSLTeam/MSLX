@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { getPageNodeId } from '@/utils/nodeTarget';
 const targetNodeId = getPageNodeId();
 import { confirmNodeAction } from '@/utils/nodeDialog';
@@ -43,7 +44,7 @@ const props = withDefaults(
   }>(),
   {
     allowFolder: true,
-    title: '批量上传文件',
+    title: t('批量上传文件'),
     accept: '',
   },
 );
@@ -178,7 +179,7 @@ const traverseFileTree = async (entry: any, queue: { file: File; path: string }[
         await traverseFileTree(subEntry, queue);
       }
     } else {
-      MessagePlugin.error('此处不支持上传文件夹');
+      MessagePlugin.error(t('此处不支持上传文件夹'));
     }
   }
 };
@@ -224,7 +225,7 @@ const checkPendingResumes = async () => {
         // 会话已创建但还没有分片，也仍然允许用户重新选择后复用。
       }
       pendingResumeHintShown.value = true;
-      MessagePlugin.info(`检测到未完成的文件上传，请重新选择 ${record.fileName} 继续上传`);
+      MessagePlugin.info(t('检测到未完成的文件上传，请重新选择 {0} 继续上传', [record.fileName]));
       return;
     } catch (error) {
       const status = getHttpStatus(error);
@@ -256,10 +257,10 @@ const handleStartUpload = () => {
 
   const conflicts = conflictTopLevelNames.value;
   const displayNames = conflicts.slice(0, 10).join('、');
-  const moreText = conflicts.length > 10 ? ` 等 ${conflicts.length} 项` : '';
+  const moreText = conflicts.length > 10 ? t(' 等 {0} 项', [conflicts.length]) : '';
   const confirmDialog = confirmNodeAction({
-      header: '确认覆盖上传',
-      body: `检测到 ${conflicts.length} 个同名顶层目标：${displayNames}${moreText}。继续上传将覆盖原文件，是否继续？`,
+      header: t('确认覆盖上传'),
+      body: t('检测到 {0} 个同名顶层目标：{1}{2}。继续上传将覆盖原文件，是否继续？', [conflicts.length, displayNames, moreText]),
       theme: 'warning',
       onConfirm: () => {
         confirmDialog.hide();
@@ -288,7 +289,7 @@ const processQueue = async () => {
 
   isUploading.value = false;
   if (!isCancelAction.value && tasks.value.length > 0 && tasks.value.every((t) => t.status === 'success')) {
-    MessagePlugin.success('上传完成');
+    MessagePlugin.success(t('上传完成'));
     emit('success');
   }
 };
@@ -323,7 +324,7 @@ const uploadSingleFile = async (task: UploadTask) => {
       onStatus: (status) => {
         if (status === 'merging') {
           task.status = 'merging';
-          task.speed = '合并中...';
+          task.speed = t('合并中...');
           task.progress = 98;
         }
       },
@@ -337,15 +338,15 @@ const uploadSingleFile = async (task: UploadTask) => {
 
     task.status = 'success';
     task.progress = 100;
-    task.speed = '完成';
+    task.speed = t('完成');
   } catch (err: any) {
-    if (err?.message === '已取消' || task.abortController?.signal.aborted) {
+    if (task.abortController?.signal.aborted) {
       task.status = 'pending';
-      task.speed = '已取消';
+      task.speed = t('已取消');
       task.progress = 0;
     } else {
       task.status = 'error';
-      task.errorMsg = err?.message || '失败';
+      task.errorMsg = err?.message || t('失败');
     }
   }
 };
@@ -383,7 +384,7 @@ onUnmounted(() => tasks.value.forEach((t) => t.abortController?.abort()));
       >
         <cloud-upload-icon size="40px" class="text-[var(--color-primary)]" />
         <p class="text-[13px] font-medium text-[var(--td-text-color-secondary)] m-0">
-          {{ props.allowFolder ? '拖入文件或文件夹至此处' : '拖入文件至此处' }}
+          {{ props.allowFolder ? $t('拖入文件或文件夹至此处') : $t('拖入文件至此处') }}
         </p>
         <div class="flex gap-3 mt-1">
           <t-button
@@ -392,7 +393,7 @@ onUnmounted(() => tasks.value.forEach((t) => t.abortController?.abort()));
             class="!rounded-lg !bg-white dark:!bg-zinc-900 !border-zinc-200 dark:!border-zinc-700"
             @click="handleSelectFiles"
           >
-            <template #icon><file-icon /></template> 选择文件
+            <template #icon><file-icon /></template> {{ $t('选择文件') }}
           </t-button>
           <t-button
             v-if="props.allowFolder"
@@ -401,7 +402,7 @@ onUnmounted(() => tasks.value.forEach((t) => t.abortController?.abort()));
             class="!rounded-lg !bg-white dark:!bg-zinc-900 !border-zinc-200 dark:!border-zinc-700"
             @click="handleSelectFolder"
           >
-            <template #icon><folder-icon /></template> 选择文件夹
+            <template #icon><folder-icon /></template> {{ $t('选择文件夹') }}
           </t-button>
         </div>
       </div>
@@ -411,9 +412,9 @@ onUnmounted(() => tasks.value.forEach((t) => t.abortController?.abort()));
         class="flex justify-between items-center pb-2 border-b border-zinc-200 dark:border-zinc-700/60"
       >
         <span class="text-xs text-[var(--td-text-color-secondary)] font-medium">
-          队列: <span class="text-[var(--td-text-color-primary)] font-bold mx-0.5">{{ tasks.length }}</span> 个
+          {{ $t('队列:') }} <span class="text-[var(--td-text-color-primary)] font-bold mx-0.5">{{ tasks.length }}</span> {{ $t('个') }}
           <template v-if="isUploading">
-            <span class="mx-1.5 opacity-50">|</span> 总进度
+            <span class="mx-1.5 opacity-50">|</span> {{ $t('总进度') }}
             <span class="text-[var(--color-primary)] font-bold ml-0.5">{{ totalProgress }}%</span>
           </template>
         </span>
@@ -425,7 +426,7 @@ onUnmounted(() => tasks.value.forEach((t) => t.abortController?.abort()));
             :disabled="!hasPending || isUploading"
             @click="handleStartUpload"
           >
-            <template #icon><play-circle-icon /></template> {{ isUploading ? '上传中...' : '开始上传' }}
+            <template #icon><play-circle-icon /></template> {{ isUploading ? $t('上传中...') : $t('开始上传') }}
           </t-button>
           <t-button
             variant="text"
@@ -433,7 +434,7 @@ onUnmounted(() => tasks.value.forEach((t) => t.abortController?.abort()));
             class="!rounded-md hover:!bg-zinc-100 dark:hover:!bg-zinc-800 !text-zinc-500"
             @click="clearFinished"
           >
-            <template #icon><clear-icon /></template> 清空已完成
+            <template #icon><clear-icon /></template> {{ $t('清空已完成') }}
           </t-button>
         </div>
       </div>

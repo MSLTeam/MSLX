@@ -45,7 +45,7 @@ public static class NodeModeService
 
     public static void UpdateSettings(bool? mode, string? linkKey, Action<JObject> update)
     {
-        if (!OperationLock.Wait(0)) throw new SyncConflictException("正在处理节点配对或设置，请稍后保存");
+        if (!OperationLock.Wait(0)) throw new SyncConflictException(T("正在处理节点配对或设置，请稍后保存"));
         CancellationTokenSource? previousLifetime = null;
         try
         {
@@ -53,14 +53,14 @@ public static class NodeModeService
             {
                 var wasSlave = IsSlaveMode;
                 if (mode.HasValue && ModeLocked && mode != wasSlave)
-                    throw new SyncConflictException("运行模式由启动参数控制，请移除 --slave 参数后重启");
+                    throw new SyncConflictException(T("运行模式由启动参数控制，请移除 --slave 参数后重启"));
                 var currentKey = IConfigBase.Config.ReadConfigKey("SlaveLinkKey")?.ToString() ?? "";
                 if (linkKey != null && LinkKeyLocked && linkKey != currentKey)
-                    throw new SyncConflictException("配对密钥由启动参数控制，请移除 --linkkey 参数后重启");
+                    throw new SyncConflictException(T("配对密钥由启动参数控制，请移除 --linkkey 参数后重启"));
                 if (linkKey != null && string.IsNullOrWhiteSpace(linkKey))
-                    throw new InvalidDataException("配对密钥不能为空");
+                    throw new InvalidDataException(T("配对密钥不能为空"));
                 if (mode == true && !wasSlave && IConfigBase.NodeList.GetAllNodes().Any(n => !n.PendingRemoval))
-                    throw new SyncConflictException("已有已配对的子节点，请先解除配对再切换到子节点模式");
+                    throw new SyncConflictException(T("已有已配对的子节点，请先解除配对再切换到子节点模式"));
 
                 bool keyChanged = linkKey != null && linkKey != currentKey;
                 void SaveSettings() => IConfigBase.Config.UpdateConfig(config =>
@@ -104,7 +104,7 @@ public static class NodeModeService
         {
             RequireSlaveMode();
             if (lifetime.IsCancellationRequested)
-                throw new HttpRequestException("节点运行模式或配对密钥已变化，请重新配对或连接", null, HttpStatusCode.Unauthorized);
+                throw new HttpRequestException(Localization.DaemonMessages.T("节点运行模式或配对密钥已变化，请重新配对或连接"), null, HttpStatusCode.Unauthorized);
             return publish();
         }
     }
@@ -112,7 +112,7 @@ public static class NodeModeService
     private static void RequireSlaveMode()
     {
         if (!IsSlaveMode)
-            throw new HttpRequestException("当前为主节点模式，已暂停原主节点的远程访问", null, HttpStatusCode.Unauthorized);
+            throw new HttpRequestException(T("当前为主节点模式，已暂停原主节点的远程访问"), null, HttpStatusCode.Unauthorized);
     }
 
     private static void EnsureLinkKey(JObject config)

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:MSLX.Desktop.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:suki="clr-namespace:SukiUI.Controls;assembly=SukiUI"
@@ -42,10 +43,10 @@
         <Grid RowDefinitions="Auto,*">
             <Grid Grid.Row="0" Margin="0,0,0,20">
                 <StackPanel Orientation="Horizontal" Spacing="15">
-                    <TextBlock Text="设置" Classes="h3"/>
+                    <TextBlock Text="{loc:Translate '设置'}" Classes="h3"/>
                     <Button Name="BtnRefresh" 
                         VerticalAlignment="Center" Click="OnRefreshClick"
-                        ToolTip.Tip="刷新数据">
+                        ToolTip.Tip="{loc:Translate '刷新数据'}">
                     <icons:MaterialIcon Kind="Refresh"/>
                 </Button>
                 </StackPanel>
@@ -59,24 +60,34 @@
             <ScrollViewer Grid.Row="1" Padding="0,0,15,0">
                 <StackPanel>
 
-                    <TextBlock Text="界面与外观 (APPEARANCE)" FontWeight="Bold" FontSize="12" Opacity="0.5" Margin="5,0,0,5"/>
+                    <TextBlock Text="{loc:Translate '界面与外观 (APPEARANCE)'}" FontWeight="Bold" FontSize="12" Opacity="0.5" Margin="5,0,0,5"/>
                     <Border Classes="SectionCard">
                         <StackPanel>
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
+                                <icons:MaterialIcon Kind="Translate" Classes="SettingIcon"/>
+                                <StackPanel Grid.Column="1" Margin="15,0">
+                                    <TextBlock Text="{loc:Translate '界面语言'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '重启 MSLX 后生效。'}" Classes="SettingDesc"/>
+                                </StackPanel>
+                                <ComboBox Grid.Column="2" Name="ComboLanguage" MinWidth="180" SelectionChanged="OnLanguageChanged"/>
+                            </Grid>
+                            <Separator Opacity="0.1" Margin="15,0"/>
+
+                            <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Palette" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="主题色" Classes="SettingTitle"/>
-                                    <TextBlock Text="选择您喜欢的主题色调" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '主题色'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '选择您喜欢的主题色调'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <ComboBox Grid.Column="2" Name="ComboThemeColor" MinWidth="180" SelectionChanged="OnThemeColorChanged">
-                                    <ComboBoxItem Content="默认蓝" Tag="Default"/>
-                                    <ComboBoxItem Content="清霁蓝" Tag="Blue"/>
-                                    <ComboBoxItem Content="竹月青" Tag="Teal"/>
-                                    <ComboBoxItem Content="藤萝紫" Tag="Purple"/>
-                                    <ComboBoxItem Content="落樱粉" Tag="Pink"/>
-                                    <ComboBoxItem Content="暮云橙" Tag="Orange"/>
-                                    <ComboBoxItem Content="朱砂红" Tag="Red"/>
-                                    <ComboBoxItem Content="苍黛青" Tag="DarkCyan"/>
+                                    <ComboBoxItem Content="{loc:Translate '默认蓝'}" Tag="Default"/>
+                                    <ComboBoxItem Content="{loc:Translate '清霁蓝'}" Tag="Blue"/>
+                                    <ComboBoxItem Content="{loc:Translate '竹月青'}" Tag="Teal"/>
+                                    <ComboBoxItem Content="{loc:Translate '藤萝紫'}" Tag="Purple"/>
+                                    <ComboBoxItem Content="{loc:Translate '落樱粉'}" Tag="Pink"/>
+                                    <ComboBoxItem Content="{loc:Translate '暮云橙'}" Tag="Orange"/>
+                                    <ComboBoxItem Content="{loc:Translate '朱砂红'}" Tag="Red"/>
+                                    <ComboBoxItem Content="{loc:Translate '苍黛青'}" Tag="DarkCyan"/>
                                 </ComboBox>
                             </Grid>
 
@@ -85,13 +96,13 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="ThemeLightDark" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="深色模式" Classes="SettingTitle"/>
-                                    <TextBlock Text="设置应用的亮/暗色外观" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '深色模式'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '设置应用的亮/暗色外观'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <ComboBox Grid.Column="2" Name="ComboThemeMode" MinWidth="180" SelectionChanged="OnThemeModeChanged">
-                                    <ComboBoxItem Content="跟随系统" Tag="System"/>
-                                    <ComboBoxItem Content="浅色模式" Tag="Light"/>
-                                    <ComboBoxItem Content="深色模式" Tag="Dark"/>
+                                    <ComboBoxItem Content="{loc:Translate '跟随系统'}" Tag="System"/>
+                                    <ComboBoxItem Content="{loc:Translate '浅色模式'}" Tag="Light"/>
+                                    <ComboBoxItem Content="{loc:Translate '深色模式'}" Tag="Dark"/>
                                 </ComboBox>
                             </Grid>
 
@@ -100,13 +111,13 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="ImageMultiple" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="背景设置应用范围" Classes="SettingTitle"/>
-                                    <TextBlock Text="选择下方背景设置的应用范围 (全局/浅色/深色)" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '背景设置应用范围'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '选择下方背景设置的应用范围 (全局/浅色/深色)'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <ComboBox Grid.Column="2" Name="ComboBackgroundTarget" MinWidth="180" SelectionChanged="OnBackgroundTargetChanged">
-                                    <ComboBoxItem Content="全局通用" Tag="Global"/>
-                                    <ComboBoxItem Content="仅浅色模式" Tag="Light"/>
-                                    <ComboBoxItem Content="仅深色模式" Tag="Dark"/>
+                                    <ComboBoxItem Content="{loc:Translate '全局通用'}" Tag="Global"/>
+                                    <ComboBoxItem Content="{loc:Translate '仅浅色模式'}" Tag="Light"/>
+                                    <ComboBoxItem Content="{loc:Translate '仅深色模式'}" Tag="Dark"/>
                                 </ComboBox>
                             </Grid>
 
@@ -115,11 +126,11 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto, Auto">
                                 <icons:MaterialIcon Kind="Image" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="自定义背景图" Classes="SettingTitle"/>
-                                    <TextBlock Text="设置应用的全局背景图片" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '自定义背景图'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '设置应用的全局背景图片'}" Classes="SettingDesc"/>
                                 </StackPanel>
-                                <Button Grid.Column="2" Content="选择图片" Click="OnSelectBackgroundImage" Margin="0,0,10,0" />
-                                <Button Grid.Column="3" Content="清除" Click="OnClearBackgroundImage" />
+                                <Button Grid.Column="2" Content="{loc:Translate '选择图片'}" Click="OnSelectBackgroundImage" Margin="0,0,10,0" />
+                                <Button Grid.Column="3" Content="{loc:Translate '清除'}" Click="OnClearBackgroundImage" />
                             </Grid>
 
                             <Separator Opacity="0.1" Margin="15,0"/>
@@ -127,8 +138,8 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Opacity" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="背景不透明度" Classes="SettingTitle"/>
-                                    <TextBlock Text="调节自定义背景图片的显示不透明度" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '背景不透明度'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '调节自定义背景图片的显示不透明度'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <Slider Grid.Column="2" Name="SliderBackgroundOpacity" Minimum="0" Maximum="1" Value="0.8" MinWidth="180" ValueChanged="OnBackgroundOpacityChanged" />
                             </Grid>
@@ -138,26 +149,26 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Blur" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="背景高斯模糊" Classes="SettingTitle"/>
-                                    <TextBlock Text="调节自定义背景图片的模糊程度" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '背景高斯模糊'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '调节自定义背景图片的模糊程度'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <Slider Grid.Column="2" Name="SliderBackgroundBlur" Minimum="0" Maximum="50" Value="0" MinWidth="180" ValueChanged="OnBackgroundBlurChanged" />
                             </Grid>
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="守护进程设置 (DAEMON)" FontWeight="Bold" FontSize="12" Opacity="0.5" Margin="5,10,0,5"/>
+                    <TextBlock Text="{loc:Translate '守护进程设置 (DAEMON)'}" FontWeight="Bold" FontSize="12" Opacity="0.5" Margin="5,10,0,5"/>
                     <Border Classes="SectionCard">
                         <StackPanel>
                             <Grid Name="DaemonUpdateSettingRow" Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="CloudSync" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="软件更新" Classes="SettingTitle"/>
-                                    <TextBlock Text="检查并更新 MSLX 守护进程版本" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '软件更新'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '检查并更新 MSLX 守护进程版本'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <Button Grid.Column="2" Name="BtnCheckUpdate" Classes="Outlined" Click="OnCheckUpdateClick">
                                     <StackPanel Orientation="Horizontal" Spacing="5">
-                                        <TextBlock Text="检查更新"/>
+                                        <TextBlock Text="{loc:Translate '检查更新'}"/>
                                         <icons:MaterialIcon Kind="ChevronRight"/>
                                     </StackPanel>
                                 </Button>
@@ -168,8 +179,8 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Web" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="自动打开控制台" Classes="SettingTitle"/>
-                                    <TextBlock Text="启动成功后自动打开网页控制台" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '自动打开控制台'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '启动成功后自动打开网页控制台'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="2" Name="SwitchWebConsole"/>
                             </Grid>
@@ -179,8 +190,8 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Download" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="允许离线下载" Classes="SettingTitle"/>
-                                    <TextBlock Text="允许普通用户使用离线下载功能下载任意链接到其服务器目录下" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '允许离线下载'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '允许普通用户使用离线下载功能下载任意链接到其服务器目录下'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="2" Name="SwitchAllowNormalUserOfflineDownload"/>
                             </Grid>
@@ -190,13 +201,13 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="ServerNetwork" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="安装镜像源" Classes="SettingTitle"/>
-                                    <TextBlock Text="NeoForge / Forge 自动安装使用的下载源" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '安装镜像源'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate 'NeoForge / Forge 自动安装使用的下载源'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <ComboBox Grid.Column="2" Name="ComboMirrors" Width="200">
-                                    <ComboBoxItem Content="官方源 (较慢)" Tag="Official"/>
-                                    <ComboBoxItem Content="MSL镜像源 (推荐)" Tag="MSL Mirrors"/>
-                                    <ComboBoxItem Content="MSL镜像源 - 备用" Tag="MSL Mirrors Backup"/>
+                                    <ComboBoxItem Content="{loc:Translate '官方源 (较慢)'}" Tag="Official"/>
+                                    <ComboBoxItem Content="{loc:Translate 'MSL镜像源 (推荐)'}" Tag="MSL Mirrors"/>
+                                    <ComboBoxItem Content="{loc:Translate 'MSL镜像源 - 备用'}" Tag="MSL Mirrors Backup"/>
                                 </ComboBox>
                             </Grid>
 
@@ -205,10 +216,10 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Download" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="下载线程数量" Classes="SettingTitle"/>
-                                    <TextBlock Text="文件下载时的并行分块线程数 (1-8，默认 5)" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '下载线程数量'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '文件下载时的并行分块线程数 (1-8，默认 5)'}" Classes="SettingDesc"/>
                                     <TextBlock Name="TxtDownloadThreadWarning" 
-                                               Text="⚠️ 提示：线程数量过大可能导致拒绝连接或下载中断！" 
+                                               Text="{loc:Translate '⚠️ 提示：线程数量过大可能导致拒绝连接或下载中断！'}"
                                                FontSize="11" 
                                                Foreground="OrangeRed" 
                                                FontWeight="SemiBold"
@@ -223,17 +234,17 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="网络与安全 (NETWORK)" FontWeight="Bold" FontSize="12" Opacity="0.5" Margin="5,10,0,5"/>
+                    <TextBlock Text="{loc:Translate '网络与安全 (NETWORK)'}" FontWeight="Bold" FontSize="12" Opacity="0.5" Margin="5,10,0,5"/>
                     <Border Classes="SectionCard">
                         <StackPanel>
                             <Grid Name="FirewallSettingRow" Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="SecurityNetwork" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="禁止本地访问" Classes="SettingTitle"/>
-                                    <TextBlock Text="禁止本地回环地址访问以增强安全性" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '禁止本地访问'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '禁止本地回环地址访问以增强安全性'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
-                                    <TextBlock Name="TxtFirewallStatus" Text="已关闭" VerticalAlignment="Center" FontSize="12" Opacity="0.7"/>
+                                    <TextBlock Name="TxtFirewallStatus" Text="{loc:Translate '已关闭'}" VerticalAlignment="Center" FontSize="12" Opacity="0.7"/>
                                     <ToggleSwitch Name="SwitchFirewall"/>
                                 </StackPanel>
                             </Grid>
@@ -243,8 +254,8 @@
                             <Grid Name="SsrfSettingRow" Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Security" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="离线下载 SSRF 保护" Classes="SettingTitle"/>
-                                    <TextBlock Text="强烈建议开启。仅在您使用代理且导致下载误判失败时，才可酌情关闭此选项" Classes="SettingDesc" Foreground="OrangeRed"/>
+                                    <TextBlock Text="{loc:Translate '离线下载 SSRF 保护'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '强烈建议开启。仅在您使用代理且导致下载误判失败时，才可酌情关闭此选项'}" Classes="SettingDesc" Foreground="OrangeRed"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="2" Name="SwitchEnableSsrfProtection"/>
                             </Grid>
@@ -254,11 +265,11 @@
                             <Grid Name="ExternalAccessSettingRow" IsVisible="False" Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Earth" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="允许外部访问" Classes="SettingTitle"/>
-                                    <TextBlock Text="允许局域网或其他设备访问内置 Daemon，修改后需重启" Classes="SettingDesc" Foreground="OrangeRed"/>
+                                    <TextBlock Text="{loc:Translate '允许外部访问'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '允许局域网或其他设备访问内置 Daemon，修改后需重启'}" Classes="SettingDesc" Foreground="OrangeRed"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
-                                    <TextBlock Name="TxtExternalAccessStatus" Text="已关闭" VerticalAlignment="Center" FontSize="12" Opacity="0.7"/>
+                                    <TextBlock Name="TxtExternalAccessStatus" Text="{loc:Translate '已关闭'}" VerticalAlignment="Center" FontSize="12" Opacity="0.7"/>
                                     <ToggleSwitch Name="SwitchExternalAccess"/>
                                 </StackPanel>
                             </Grid>
@@ -268,8 +279,8 @@
                             <Grid Name="ListenSettingRow" Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="IpNetwork" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Name="TxtListenSettingTitle" Text="监听地址" Classes="SettingTitle"/>
-                                    <TextBlock Name="TxtListenSettingDescription" Text="设置守护进程的监听 Host 和 Port (不知道这是什么请不要修改，需重启)" Classes="SettingDesc" Foreground="OrangeRed"/>
+                                    <TextBlock Name="TxtListenSettingTitle" Text="{loc:Translate '监听地址'}" Classes="SettingTitle"/>
+                                    <TextBlock Name="TxtListenSettingDescription" Text="{loc:Translate '设置守护进程的监听 Host 和 Port (不知道这是什么请不要修改，需重启)'}" Classes="SettingDesc" Foreground="OrangeRed"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
                                     <TextBox Name="TxtListenHost" PlaceholderText="localhost" Width="140"/>
@@ -284,8 +295,8 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="ShieldCheck" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="CDN/反代真实IP" Classes="SettingTitle"/>
-                                    <TextBlock Text="允许通过请求头提取真实 IP (修改后需重启)" Classes="SettingDesc" Foreground="OrangeRed"/>
+                                    <TextBlock Text="{loc:Translate 'CDN/反代真实IP'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '允许通过请求头提取真实 IP (修改后需重启)'}" Classes="SettingDesc" Foreground="OrangeRed"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="2" Name="SwitchCdnProxy" IsCheckedChanged="SwitchCdnProxy_OnIsCheckedChanged"/>
                             </Grid>
@@ -295,8 +306,8 @@
                             <Grid Name="CdnProxyIpHeaderRow" Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="IpOutline" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="IP来源字段" Classes="SettingTitle"/>
-                                    <TextBlock Text="获取真实 IP 的请求头名称" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate 'IP来源字段'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '获取真实 IP 的请求头名称'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="2" Name="TxtCdnProxyIpHeader" PlaceholderText="X-Forwarded-For" Width="240"/>
                             </Grid>
@@ -306,12 +317,12 @@
                             <Grid Name="CdnProxySecretRow" Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="Key" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="请求头验证密钥" Classes="SettingTitle"/>
-                                    <TextBlock Text="用于匹配 X-MSLX-CDN-Secret-Key 的值。强烈建议设置以防伪造 (清空即关闭校验)" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '请求头验证密钥'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '用于匹配 X-MSLX-CDN-Secret-Key 的值。强烈建议设置以防伪造 (清空即关闭校验)'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
-                                    <TextBox Name="TxtCdnProxySecretValue" PasswordChar="•" PlaceholderText="留空不进行校验" Width="200"/>
-                                    <Button Classes="Flat" Click="OnRandomCdnSecretClick" Content="随机"/>
+                                    <TextBox Name="TxtCdnProxySecretValue" PasswordChar="•" PlaceholderText="{loc:Translate '留空不进行校验'}" Width="200"/>
+                                    <Button Classes="Flat" Click="OnRandomCdnSecretClick" Content="{loc:Translate '随机'}"/>
                                 </StackPanel>
                             </Grid>
 
@@ -320,13 +331,13 @@
                             <Grid Classes="SettingItem" ColumnDefinitions="Auto, *, Auto">
                                 <icons:MaterialIcon Kind="RemoteDesktop" Classes="SettingIcon"/>
                                 <StackPanel Grid.Column="1" Margin="15,0">
-                                    <TextBlock Text="远程访问" Classes="SettingTitle"/>
-                                    <TextBlock Text="查看配置远程访问的官方文档" Classes="SettingDesc"/>
+                                    <TextBlock Text="{loc:Translate '远程访问'}" Classes="SettingTitle"/>
+                                    <TextBlock Text="{loc:Translate '查看配置远程访问的官方文档'}" Classes="SettingDesc"/>
                                 </StackPanel>
                                 <Button Classes="Outlined" Grid.Column="2" Click="OnRemoteAccessHelpClick">
                                     <StackPanel Orientation="Horizontal">
 										<icons:MaterialIcon Kind="OpenInNew" Width="20" Height="20" Margin="0,0,5,0"/>
-                                    <TextBlock Text="查看文档" FontWeight="Bold" FontSize="15"/>
+                                    <TextBlock Text="{loc:Translate '查看文档'}" FontWeight="Bold" FontSize="15"/>
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -341,7 +352,7 @@
                             Click="OnSaveClick">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <icons:MaterialIcon Kind="ContentSaveOutline" Width="20" Height="20"/>
-                            <TextBlock Text="保存设置" FontWeight="Bold" FontSize="15"/>
+                            <TextBlock Text="{loc:Translate '保存设置'}" FontWeight="Bold" FontSize="15"/>
                         </StackPanel>
                     </Button>
 

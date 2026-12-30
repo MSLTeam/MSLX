@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { reactive, ref, watch } from 'vue';
 import { CreateInstanceQucikModeModel } from '@/api/model/instance';
 import { type FormProps, FormRules, MessagePlugin } from 'tdesign-vue-next';
@@ -34,8 +35,8 @@ const formData = reactive(<CreateInstanceQucikModeModel>{
 });
 
 const rules: FormRules<CreateInstanceQucikModeModel> = {
-  name: [{ required: true, message: '请输入服务器名称', type: 'error' }],
-  args: [{ required: true, message: '请输入自定义启动参数', type: 'error' }],
+  name: [{ required: true, message: t('请输入服务器名称'), type: 'error' }],
+  args: [{ required: true, message: t('请输入自定义启动参数'), type: 'error' }],
 };
 
 // docker
@@ -99,13 +100,13 @@ const onSubmit: FormProps['onSubmit'] = async ({ validateResult }) => {
 
       const res = await postCreateInstanceQuickMode(apiData);
       createdServerId.value = res.serverId;
-      MessagePlugin.success('创建成功');
+      MessagePlugin.success(t('创建成功'));
       isSuccess.value = true;
     } catch (e: any) {
-      MessagePlugin.error('创建失败！' + e.message);
+      MessagePlugin.error(t('创建失败: {0}', [e.message]));
     }
   } else {
-    MessagePlugin.warning('请检查表单填写');
+    MessagePlugin.warning(t('请检查表单填写'));
   }
 };
 
@@ -116,7 +117,7 @@ const goToHome = () => {
   dockerImagePresetVersion.value = '25';
 
   Object.assign(formData, {
-    name: '新建服务器',
+    name: t('新建服务器'),
     path: null,
     java: 'none',
     core: 'none',
@@ -148,31 +149,31 @@ const goToHome = () => {
         class="flex-1 flex flex-col [&_.t-form__item]:!mb-6"
         @submit="onSubmit"
       >
-        <t-form-item label="实例名称" name="name">
-          <t-input v-model="formData.name" placeholder="给你的服务器起一个名字" class="!w-full sm:!w-[28rem]" />
+        <t-form-item :label="$t('实例名称')" name="name">
+          <t-input v-model="formData.name" :placeholder="$t('给你的服务器起一个名字')" class="!w-full sm:!w-[28rem]" />
         </t-form-item>
 
         <t-form-item
-          label="存储路径 (可选)"
+          :label="$t('存储路径 (可选)')"
           name="path"
           :help="
             userStore.userInfo.systemInfo.docker
-              ? '您的MSLX正在运行于Docker环境内，为保数据安全，仅支持使用默认数据路径'
-              : '选填，留空将使用默认路径'
+              ? $t('您的MSLX正在运行于Docker环境内，为保数据安全，仅支持使用默认数据路径')
+              : $t('选填，留空将使用默认路径')
           "
         >
           <t-input
             v-model="formData.path"
             :disabled="userStore.userInfo.systemInfo.docker"
-            placeholder="请填写服务端保存位置"
+            :placeholder="$t('请填写服务端保存位置')"
             class="!w-full sm:!w-[28rem] !font-mono"
           />
         </t-form-item>
 
-        <t-form-item label="Docker 容器沙盒隔离" name="dockerToggle">
+        <t-form-item :label="$t('Docker 容器沙盒隔离')" name="dockerToggle">
           <template #help
             ><span class="text-[11px] text-zinc-500 mt-1 inline-block"
-              >开启后，您的自定义命令将在独立的 Docker 容器内拉起。</span
+              >{{ $t('开启后，您的自定义命令将在独立的 Docker 容器内拉起。') }}</span
             ></template
           >
           <div class="flex items-center gap-3">
@@ -181,7 +182,7 @@ const goToHome = () => {
               class="text-sm font-bold transition-colors"
               :class="isDockerActive ? 'text-[var(--color-primary)]' : 'text-[var(--td-text-color-secondary)]'"
             >
-              {{ isDockerActive ? '已启用沙盒运行' : '已关闭' }}
+              {{ isDockerActive ? $t('已启用沙盒运行') : $t('已关闭') }}
             </span>
           </div>
         </t-form-item>
@@ -192,14 +193,14 @@ const goToHome = () => {
         >
           <div class="mb-4">
             <t-radio-group v-model="dockerImageType" size="small" variant="outline">
-              <t-radio-button value="preset">使用 MSLX 官方运行时环境</t-radio-button>
-              <t-radio-button value="custom">自定义镜像</t-radio-button>
+              <t-radio-button value="preset">{{ $t('使用 MSLX 官方运行时环境') }}</t-radio-button>
+              <t-radio-button value="custom">{{ $t('自定义镜像') }}</t-radio-button>
             </t-radio-group>
           </div>
 
           <div v-if="dockerImageType === 'preset'">
             <div class="flex items-center gap-3">
-              <span class="text-xs font-bold text-zinc-500 shrink-0">内部预设环境:</span>
+              <span class="text-xs font-bold text-zinc-500 shrink-0">{{ $t('内部预设环境:') }}</span>
               <t-select v-model="dockerImagePresetVersion" class="!w-48" :clearable="false">
                 <t-option label="Java 25" value="25" />
                 <t-option label="Java 21" value="21" />
@@ -213,37 +214,36 @@ const goToHome = () => {
           <div v-if="dockerImageType === 'custom'">
             <docker-image-selector
               v-model="formData.dockerImage"
-              placeholder="输入或选择本地镜像，例如: ubuntu:latest"
+              :placeholder="$t('输入或选择本地镜像，例如: ubuntu:latest')"
             />
             <div class="text-[11px] text-amber-500 mt-2">
-              ⚠️ 提示：使用自定义公共镜像创建时，系统将通过终端执行标准 docker
-              pull，请确保网络通畅（如有需要请添加镜像源前缀）。
+              {{ $t('⚠️ 提示：使用自定义公共镜像创建时，系统将通过终端执行标准 docker pull，请确保网络通畅（如有需要请添加镜像源前缀）。') }}
             </div>
           </div>
 
           <div class="mt-4 pt-4 border-t border-zinc-200/60 dark:border-zinc-700/50 flex flex-col gap-2">
-            <span class="text-xs font-bold text-[var(--td-text-color-primary)]">基础映射端口放行</span>
+            <span class="text-xs font-bold text-[var(--td-text-color-primary)]">{{ $t('基础映射端口放行') }}</span>
             <t-input
               v-model="formData.dockerPorts"
-              placeholder="例如 25565:25565，留空或0代表使用Host模式"
+              :placeholder="$t('例如 25565:25565，留空或0代表使用Host模式')"
               class="!font-mono"
             />
           </div>
         </div>
 
-        <t-form-item label="启动指令" name="args" class="w-full sm:!w-[40rem]">
+        <t-form-item :label="$t('启动指令')" name="args" class="w-full sm:!w-[40rem]">
           <t-textarea
             v-model="formData.args"
-            placeholder="例如: ./start.sh 或 java -jar server.jar..."
+            :placeholder="$t('例如: ./start.sh 或 java -jar server.jar...')"
             :autosize="{ minRows: 5, maxRows: 25 }"
             class="code-font-textarea !bg-zinc-50/50 dark:!bg-zinc-900/30 !rounded-xl"
           />
         </t-form-item>
 
-        <t-form-item label="忽略 EULA 提示" name="ignoreEula">
+        <t-form-item :label="$t('忽略 EULA 提示')" name="ignoreEula">
           <template #help
             ><span class="text-[11px] text-zinc-500 mt-1 inline-block"
-              >若您的实例并非 MC 服务器，可打开此选项。</span
+              >{{ $t('若您的实例并非 MC 服务器，可打开此选项。') }}</span
             ></template
           >
           <div class="flex items-center gap-3">
@@ -252,7 +252,7 @@ const goToHome = () => {
               class="text-sm font-bold transition-colors"
               :class="formData.ignoreEula ? 'text-[var(--color-primary)]' : 'text-[var(--td-text-color-secondary)]'"
             >
-              {{ formData.ignoreEula ? '已开启' : '已关闭' }}
+              {{ formData.ignoreEula ? $t('已开启') : $t('已关闭') }}
             </span>
           </div>
         </t-form-item>
@@ -262,7 +262,7 @@ const goToHome = () => {
             theme="primary"
             type="submit"
             class="!rounded-xl !font-bold !h-11 !px-8 shadow-md shadow-[var(--color-primary-light)]/30 hover:shadow-[var(--color-primary-light)]/50"
-            >提交创建</t-button
+            >{{ $t('提交创建') }}</t-button
           >
         </div>
       </t-form>
@@ -272,11 +272,11 @@ const goToHome = () => {
       <t-icon name="check-circle" size="64px" class="text-[var(--color-success)]" />
 
       <div class="text-xl text-[var(--td-text-color-primary)] text-center font-medium leading-[22px] !mt-4">
-        服务器 ({{ createdServerId }}) 已创建成功
+        {{ $t('服务器 ({0}) 已创建成功', [createdServerId]) }}
       </div>
 
       <div class="text-sm text-[var(--td-text-color-secondary)] leading-[22px] !my-2 !mb-8">
-        你现在可以去服务器列表启动它了
+        {{ $t('你现在可以去服务器列表启动它了') }}
       </div>
 
       <div class="flex gap-4">
@@ -287,7 +287,7 @@ const goToHome = () => {
               changeUrl('/instance/list');
             }
           "
-          >返回服务端列表</t-button
+          >{{ $t('返回服务端列表') }}</t-button
         >
         <t-button
           theme="default"
@@ -297,7 +297,7 @@ const goToHome = () => {
               changeUrl(`/instance/console/${createdServerId}`);
             }
           "
-          >前往控制台</t-button
+          >{{ $t('前往控制台') }}</t-button
         >
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { ref, onUnmounted } from 'vue';
 import { getPageNodeId } from '@/utils/nodeTarget';
 import {
@@ -13,6 +14,12 @@ import {
   type UploadResumeRecord,
 } from '@/utils/uploadResume';
 import { uploadFileInChunks } from '@/utils/chunkedUpload';
+
+export class UploadCanceledError extends Error {
+  constructor() {
+    super(t('已取消'));
+  }
+}
 
 export interface UploadStartOptions {
   fileHandle?: UploadFileHandleLike;
@@ -94,18 +101,16 @@ export function useFileUpload() {
           if (status === 'merging') uploadProgress.value = 99;
         },
       });
-      if (!isCurrentUpload()) throw new Error('已取消');
+      if (!isCurrentUpload()) throw new UploadCanceledError();
       const finalKey = result.response.uploadId;
-      if (!finalKey) throw new Error('上传合并未返回文件标识');
+      if (!finalKey) throw new Error(t('上传合并未返回文件标识'));
       activeUploadId = '';
       activeResumeRecord = null;
       fileKey.value = finalKey;
       uploadProgress.value = 100;
       return finalKey;
     } catch (error: any) {
-      if (error?.message === '已取消' || currentAbortController.signal.aborted) {
-        throw new Error('已取消');
-      }
+      if (currentAbortController.signal.aborted) throw new UploadCanceledError();
       throw error;
     } finally {
       if (abortController === currentAbortController) {

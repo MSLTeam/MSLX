@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { h, ref } from 'vue';
 import { postCreateFrpTunnel } from '@/api/frp';
 import { changeUrl } from '@/router';
@@ -30,14 +31,14 @@ export async function createFrpTunnel(
         const inputTags = ref<string[]>([]);
 
         const dialog = DialogPlugin({
-          header: '自定义隧道设置',
+          header: t('自定义隧道设置'),
           body: () =>
             h('div', { class: 'flex flex-col gap-4 py-2' }, [
               h('div', { class: 'flex flex-col gap-1.5' }, [
-                h('label', { class: 'text-xs text-[var(--td-text-color-secondary)] font-medium' }, '隧道名称'),
+                h('label', { class: 'text-xs text-[var(--td-text-color-secondary)] font-medium' }, t('隧道名称')),
                 h(Input, {
                   value: inputName.value,
-                  placeholder: '请输入隧道名称',
+                  placeholder: t('请输入隧道名称'),
                   clearable: true,
                   onChange: (val: string) => {
                     inputName.value = val;
@@ -45,13 +46,13 @@ export async function createFrpTunnel(
                 }),
               ]),
               h('div', { class: 'flex flex-col gap-1.5' }, [
-                h('label', { class: 'text-xs text-[var(--td-text-color-secondary)] font-medium' }, '隧道标签 (选填，支持回车创建新标签)'),
+                h('label', { class: 'text-xs text-[var(--td-text-color-secondary)] font-medium' }, t('隧道标签 (选填，支持回车创建新标签)')),
                 h(Select, {
                   value: inputTags.value,
                   multiple: true,
                   filterable: true,
                   creatable: true,
-                  placeholder: '选择已有标签或输入新标签并回车',
+                  placeholder: t('选择已有标签或输入新标签并回车'),
                   options: tagOptions,
                   onChange: (val: any) => {
                     inputTags.value = val;
@@ -61,7 +62,7 @@ export async function createFrpTunnel(
             ]),
           onConfirm: () => {
             if (!inputName.value.trim()) {
-              MessagePlugin.warning('隧道名称不能为空');
+              MessagePlugin.warning(t('隧道名称不能为空'));
               return;
             }
             dialog.hide();
@@ -84,7 +85,7 @@ export async function createFrpTunnel(
     }
   }
   await postCreateFrpTunnel(finalName, config, provider, format, clientPath, finalTags);
-  MessagePlugin.success('添加成功');
+  MessagePlugin.success(t('添加成功'));
   await tunnelsStore.getTunnels();
   changeUrl('/frp/list');
 }
@@ -92,7 +93,7 @@ export async function createFrpTunnel(
 export function convertIniToToml(config: string) {
   const content = config.trim();
   if (!content) {
-    MessagePlugin.warning('请先输入 INI 配置内容');
+    MessagePlugin.warning(t('请先输入 INI 配置内容'));
     return '';
   }
 

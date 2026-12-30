@@ -128,16 +128,16 @@ internal sealed class RecommendedPluginPreinstaller(
         PluginPackageService.ValidateId(id);
         var (versions, _) = await GetPageAsync<MarketVersion>(
             $"versions/list/{Uri.EscapeDataString(id)}?page=1&size=1", cancellationToken);
-        var version = versions.FirstOrDefault() ?? throw new InvalidDataException("插件中心没有可下载版本");
+        var version = versions.FirstOrDefault() ?? throw new InvalidDataException(T("插件中心没有可下载版本"));
         if (!Uri.TryCreate(version.DownloadLink, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps)
-            throw new InvalidDataException("插件中心返回了无效的下载地址");
+            throw new InvalidDataException(T("插件中心返回了无效的下载地址"));
 
         logger.LogInformation("[插件预装] 正在下载 {PluginId} v{Version}", id, version.VersionName);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
         var result = await Downloader.DownloadFileAsync(url.AbsoluteUri, path, cancellationToken: timeout.Token, strictSsrfCheck: true);
         cancellationToken.ThrowIfCancellationRequested();
-        if (timeout.IsCancellationRequested) throw new TimeoutException("插件下载超时");
+        if (timeout.IsCancellationRequested) throw new TimeoutException(T("插件下载超时"));
         if (!result.Success) throw new IOException(result.ErrorMessage);
         await PluginPackageService.ValidateDownloadedPackageAsync(path, version.Sha256);
         logger.LogInformation("[插件预装] 已下载 {PluginId} v{Version}", id, version.VersionName);
@@ -150,7 +150,7 @@ internal sealed class RecommendedPluginPreinstaller(
         var response = await HttpService.SharedClient.GetFromJsonAsync<ApiResponse<MarketPage<T>>>(
             $"{MarketApi}/{endpoint}", timeout.Token);
         if (response is not { Code: 200, Data.List: { } items })
-            throw new InvalidDataException($"插件中心返回无效列表: {response?.Code} {response?.Message}");
+            throw new InvalidDataException(Localization.DaemonMessages.T("插件中心返回无效列表: {0} {1}", response?.Code, response?.Message));
         return (items, response.Data.Total);
     }
 

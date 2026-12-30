@@ -60,7 +60,7 @@ public class CreateTaskRequest
             }
             catch (Exception)
             {
-                return new ValidationResult(ErrorMessage ?? "Cron 表达式格式无效 (示例: '0 0 12 * * ?' 或 '0 12 * * *')");
+                return new ValidationResult(ErrorMessage ?? T("Cron 表达式格式无效 (示例: '0 0 12 * * ?' 或 '0 12 * * *')"));
             }
         }
     }

@@ -33,7 +33,7 @@ internal sealed class MacAppSparkleUpdater : SparkleUpdater
 
             string targetAppPath = GetTargetAppPath();
             string targetParentDirectory = Directory.GetParent(targetAppPath)?.FullName
-                ?? throw new InvalidOperationException("无法确定应用安装目录。");
+                ?? throw new InvalidOperationException(T("无法确定应用安装目录。"));
             bool requiresAdministrator = !CanWriteToDirectory(targetParentDirectory);
             string workDirectory = Path.Combine(Path.GetTempPath(), $"mslx-update-{Guid.NewGuid():N}");
             string scriptPath = Path.Combine(workDirectory, "install-update.sh");
@@ -75,8 +75,8 @@ internal sealed class MacAppSparkleUpdater : SparkleUpdater
                 TryStopProcess(installerProcess);
                 UIFactory?.ShowDownloadErrorMessage(
                     requiresAdministrator
-                        ? "未获得安装更新所需的管理员授权，当前版本将继续运行。"
-                        : "自动安装程序未能启动，当前版本将继续运行。",
+                        ? T("未获得安装更新所需的管理员授权，当前版本将继续运行。")
+                        : T("自动安装程序未能启动，当前版本将继续运行。"),
                     AppCastUrl);
                 return;
             }
@@ -88,7 +88,7 @@ internal sealed class MacAppSparkleUpdater : SparkleUpdater
         {
             LogWriter?.PrintMessage("启动 macOS 自动安装程序失败：{0}", ex);
             UIFactory?.ShowDownloadErrorMessage(
-                $"无法启动自动安装程序：{ex.Message}",
+                T("无法启动自动安装程序：{0}", ex.Message),
                 AppCastUrl);
         }
     }
@@ -144,7 +144,7 @@ internal sealed class MacAppSparkleUpdater : SparkleUpdater
         startInfo.ArgumentList.Add("-e");
         startInfo.ArgumentList.Add("end try");
         startInfo.ArgumentList.Add("-e");
-        startInfo.ArgumentList.Add("display alert \"MSLX 更新失败\" message \"无法自动安装更新，已保留当前版本。请重新打开 MSLX 后重试。\"");
+        startInfo.ArgumentList.Add("display alert (item 5 of argv) message (item 6 of argv)");
         startInfo.ArgumentList.Add("-e");
         startInfo.ArgumentList.Add("end try");
         startInfo.ArgumentList.Add("-e");
@@ -154,9 +154,11 @@ internal sealed class MacAppSparkleUpdater : SparkleUpdater
         startInfo.ArgumentList.Add(targetAppPath);
         startInfo.ArgumentList.Add(workDirectory);
         startInfo.ArgumentList.Add(readyFilePath);
+        startInfo.ArgumentList.Add(T("MSLX 更新失败"));
+        startInfo.ArgumentList.Add(T("无法自动安装更新，已保留当前版本。请重新打开 MSLX 后重试。"));
 
         return Process.Start(startInfo)
-            ?? throw new InvalidOperationException("无法启动 macOS 自动安装程序。");
+            ?? throw new InvalidOperationException(T("无法启动 macOS 自动安装程序。"));
     }
 
     private static async Task<bool> WaitForInstallerReadyAsync(
@@ -233,7 +235,7 @@ internal sealed class MacAppSparkleUpdater : SparkleUpdater
     {
         var macOsDirectory = new DirectoryInfo(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
         string appBundlePath = macOsDirectory.Parent?.Parent?.FullName
-            ?? throw new InvalidOperationException("无法确定当前应用包路径。");
+            ?? throw new InvalidOperationException(T("无法确定当前应用包路径。"));
 
         if (appBundlePath.StartsWith("/Volumes/", StringComparison.Ordinal))
         {

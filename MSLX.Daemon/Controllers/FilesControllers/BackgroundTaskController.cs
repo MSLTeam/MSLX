@@ -37,9 +37,9 @@ public class BackgroundTaskController : ControllerBase
 
         if (_taskManager.CancelTask(taskId, userId, isAdmin))
         {
-            return Ok(new ApiResponse<object> { Code = 200, Message = "已发送取消请求" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("已发送取消请求") });
         }
-        return BadRequest(new ApiResponse<object> { Code = 400, Message = "任务无法取消或没有权限" });
+        return BadRequest(new ApiResponse<object> { Code = 400, Message = T("任务无法取消或没有权限") });
     }
 
     [HttpDelete("{taskId}")]
@@ -52,9 +52,9 @@ public class BackgroundTaskController : ControllerBase
 
         if (_taskManager.DeleteTask(taskId, userId, isAdmin))
         {
-            return Ok(new ApiResponse<object> { Code = 200, Message = "删除成功" });
+            return Ok(new ApiResponse<object> { Code = 200, Message = T("删除成功") });
         }
-        return BadRequest(new ApiResponse<object> { Code = 400, Message = "删除失败或任务尚未结束" });
+        return BadRequest(new ApiResponse<object> { Code = 400, Message = T("删除失败或任务尚未结束") });
     }
 
     [HttpPost("clear-finished")]
@@ -64,6 +64,6 @@ public class BackgroundTaskController : ControllerBase
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
         _taskManager.ClearFinished(userId);
-        return Ok(new ApiResponse<object> { Code = 200, Message = "清理完成" });
+        return Ok(new ApiResponse<object> { Code = 200, Message = T("清理完成") });
     }
 }

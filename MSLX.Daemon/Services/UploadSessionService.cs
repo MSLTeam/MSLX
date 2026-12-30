@@ -26,7 +26,7 @@ public sealed class UploadSessionService(IMemoryCache cache)
     {
         var ownerId = ResolveOwnerId(principal);
         if (string.IsNullOrWhiteSpace(ownerId))
-            throw new InvalidOperationException("无法确定上传会话所属用户");
+            throw new InvalidOperationException(T("无法确定上传会话所属用户"));
 
         Create(uploadId, ownerId, nodeId);
     }
@@ -34,7 +34,7 @@ public sealed class UploadSessionService(IMemoryCache cache)
     public void Create(string uploadId, string ownerId, string? nodeId)
     {
         if (string.IsNullOrWhiteSpace(ownerId))
-            throw new ArgumentException("上传会话所属用户不能为空", nameof(ownerId));
+            throw new ArgumentException(T("上传会话所属用户不能为空"), nameof(ownerId));
 
         cache.Set(GetCacheKey(uploadId), new UploadSessionInfo(
             ownerId,

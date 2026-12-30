@@ -41,7 +41,7 @@ public class FrpConsoleHub : Hub
     {
         if (!HasPermission(frpId))
         {
-            throw new HubException("未找到资源");
+            throw new HubException(T("未找到资源"));
         }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, frpId.ToString());
@@ -63,7 +63,7 @@ public class FrpConsoleHub : Hub
     {
         if (!HasPermission(frpId))
         {
-            throw new HubException("未找到资源");
+            throw new HubException(T("未找到资源"));
         }
 
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, frpId.ToString());

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import router from '@/router';
 import Layout from '@/layouts/index.vue';
 import { getPermissionStore, usePluginUIStore, useUserStore } from '@/store';
@@ -8,6 +9,7 @@ import { BASE_URL_NAME, TOKEN_NAME } from '@/config/global';
 import { getPageNodeId, getNodeTarget, pluginNodePages } from './nodeTarget';
 import { bindPluginComponent } from './pluginNodeContext';
 import { HEADER_ACTION_SLOT, registerHeaderActions } from './pluginHeaderActions';
+import { normalizePluginI18n } from './pluginI18n';
 import { request } from './request';
 
 export const pluginStateChanged = ref(false);
@@ -51,6 +53,56 @@ function findMenu(menus: any[], name: string): any {
   }
 }
 
+interface NormalizedMenuGroup {
+  key: string;
+  title: string;
+  hasTitle: boolean;
+  icon: any;
+  hasIcon: boolean;
+  orderNo: number | undefined;
+  hasOrder: boolean;
+}
+
+interface MenuGroupEntry {
+  key: string;
+  route: any;
+  hasTitle: boolean;
+  hasIcon: boolean;
+  hasOrder: boolean;
+}
+
+function normalizeMenuGroup(rawGroup: any): NormalizedMenuGroup | null {
+  if (typeof rawGroup === 'string') {
+    const key = rawGroup.trim();
+    if (!key) return null;
+    return { key, title: key, hasTitle: false, icon: 'app', hasIcon: false, orderNo: undefined, hasOrder: false };
+  }
+  if (rawGroup && typeof rawGroup === 'object') {
+    const key = typeof rawGroup.name === 'string' ? rawGroup.name.trim() : '';
+    if (!key) return null;
+    const hasTitle = typeof rawGroup.title === 'string' && rawGroup.title.trim().length > 0;
+    const title = hasTitle ? rawGroup.title.trim() : key;
+    const hasIcon = Boolean(rawGroup.icon);
+    const icon = hasIcon ? (typeof rawGroup.icon === 'object' ? markRaw(rawGroup.icon) : rawGroup.icon) : 'app';
+    const hasOrder = typeof rawGroup.orderNo === 'number' && Number.isFinite(rawGroup.orderNo);
+    const orderNo = hasOrder ? rawGroup.orderNo : undefined;
+    return { key, title, hasTitle, icon, hasIcon, orderNo, hasOrder };
+  }
+  return null;
+}
+
+function buildGroupPath(key: string): string {
+  const slug = key.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  if (slug && slug === key) return `/plugin-group-${slug}`;
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const suffix = (hash >>> 0).toString(36);
+  return slug ? `/plugin-group-${slug}-${suffix}` : `/plugin-group-${suffix}`;
+}
+
 function install(configs: Array<{ id: string; name?: string; config: any }>, nodeId: string): string[] {
   clearRegistrations();
   const permission = getPermissionStore();
@@ -59,11 +111,15 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
   const role = useUserStore().isAdmin ? 'admin' : 'user';
   const allowed = (route: any) => !route.meta?.roleCode || route.meta.roleCode.includes(role);
   const failed: string[] = [];
+  const menuGroups = new Map<string, MenuGroupEntry>();
   for (const { id, name, config } of configs) {
     const pluginRemovers: Array<() => void> = [];
     const addedMenus: Array<{ parent: any; route: any }> = [];
     const addedAnon: string[] = [];
     const addedNodePages: string[] = [];
+    const createdGroups: MenuGroupEntry[] = [];
+    const groupMetaUpdates: Array<{ entry: MenuGroupEntry; spec: NormalizedMenuGroup }> = [];
+    const pluginI18n = normalizePluginI18n(config.i18n);
     try {
       const wrapRoute = (raw: any): any => {
         let component = raw.component;
@@ -72,26 +128,77 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
         else if (component === 'PLUGINS_PUBLIC_LAYOUT') component = () => import('@/layouts/plugins-public.vue');
         else if (typeof component === 'function') {
           const lazy = component;
-          component = async () => { const module = await lazy(); return bindPluginComponent(module.default || module, nodeId, id); };
-        } else if (component) component = markRaw(bindPluginComponent(component, nodeId, id));
+          component = async () => { const module = await lazy(); return bindPluginComponent(module.default || module, nodeId, id, pluginI18n); };
+        } else if (component) component = markRaw(bindPluginComponent(component, nodeId, id, pluginI18n));
+        const rawTitle = raw.meta?.title;
+        const localizedMeta = typeof rawTitle === 'string' && rawTitle
+          ? { ...raw.meta, title: pluginI18n.t(rawTitle) }
+          : { ...raw.meta };
         return { ...raw, component,
-          meta: { ...raw.meta, pluginOwner: id, nodeScoped: true, ...(nodeId !== 'local' && !raw.meta?.anonymous ? { anonymous: false } : {}) },
+          meta: { ...localizedMeta, pluginOwner: id, nodeScoped: true, ...(nodeId !== 'local' && !raw.meta?.anonymous ? { anonymous: false } : {}) },
           ...(raw.children ? { children: raw.children.filter(allowed).map(wrapRoute) } : {}),
         };
       };
       for (const raw of config.routes || []) {
         if (!allowed(raw)) continue;
         const route = wrapRoute(raw);
-        const parent = raw.parentName ? findMenu(permission.routers || [], raw.parentName) : null;
-        if (raw.parentName && !parent) { console.warn(`插件 ${id} 的父菜单 ${raw.parentName} 不可用，已跳过该路由`); continue; }
+        let parent: any = null;
+        let parentRouteName: string | null = null;
+        if (raw.parentName) {
+          if (raw.menuGroup !== undefined) {
+            console.warn(`插件 ${id} 的路由同时配置了 parentName 与 menuGroup，已优先使用 parentName`);
+          }
+          parent = findMenu(permission.routers || [], raw.parentName);
+          if (!parent) { console.warn(`插件 ${id} 的父菜单 ${raw.parentName} 不可用，已跳过该路由`); continue; }
+          parentRouteName = raw.parentName;
+        } else if (raw.menuGroup !== undefined) {
+          const spec = normalizeMenuGroup(raw.menuGroup);
+          if (!spec) { console.warn(`插件 ${id} 的 menuGroup 配置无效，已跳过该路由`); continue; }
+          if (spec.hasTitle) spec.title = pluginI18n.t(spec.title);
+          let entry = menuGroups.get(spec.key);
+          if (!entry) {
+            const groupRouteName = `__mslx_plugin_group__:${spec.key}`;
+            const groupRoute = {
+              path: buildGroupPath(spec.key),
+              name: groupRouteName,
+              component: Layout,
+              meta: {
+                title: spec.title,
+                icon: spec.icon,
+                ...(spec.hasOrder ? { orderNo: spec.orderNo } : {}),
+                pluginOwner: '__mslx_plugin_group__',
+                isPluginMenuGroup: true,
+                nodeScoped: true,
+              },
+              children: [] as any[],
+            };
+            pluginRemovers.push(router.addRoute(groupRoute));
+            entry = {
+              key: spec.key,
+              route: groupRoute,
+              hasTitle: spec.hasTitle,
+              hasIcon: spec.hasIcon,
+              hasOrder: spec.hasOrder,
+            };
+            menuGroups.set(spec.key, entry);
+            createdGroups.push(entry);
+          } else {
+            groupMetaUpdates.push({ entry, spec });
+          }
+          parent = entry.route;
+          parentRouteName = entry.route.name;
+        }
         delete route.parentName;
-        if (parent && !route.path.startsWith('/')) route.path = `${parent.path}/${route.path}`;
+        delete route.menuGroup;
+        if (parent && !route.path.startsWith('/')) {
+          route.path = route.path ? `${parent.path}/${route.path}` : parent.path;
+        }
         const ensureUnique = (item: any) => {
-          if (item.name && router.hasRoute(item.name)) throw new Error(`插件路由名称冲突: ${item.name}`);
+          if (item.name && router.hasRoute(item.name)) throw new Error(t('插件路由名称冲突: {0}', [item.name]));
           (item.children || []).forEach(ensureUnique);
         };
         ensureUnique(route);
-        pluginRemovers.push(parent ? router.addRoute(raw.parentName, route) : router.addRoute(route));
+        pluginRemovers.push(parentRouteName ? router.addRoute(parentRouteName, route) : router.addRoute(route));
         addedMenus.push({ parent, route });
         const collect = (item: any, base = '') => {
           const full = item.path.startsWith('/') ? item.path : `${base}/${item.path}`.replace(/\/$/, '');
@@ -103,18 +210,31 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
         collect(route);
       }
       const extensions = config.extensions || [];
-      const headerActions = registerHeaderActions(extensions, id, nodeId, component => bindPluginComponent(component, nodeId, id));
+      const headerActions = registerHeaderActions(extensions, id, nodeId, component => bindPluginComponent(component, nodeId, id, pluginI18n), pluginI18n);
       const slotExtensions = extensions
         .filter((ext: any) => ext && ext.slot !== HEADER_ACTION_SLOT && ext.slot && ext.component)
         .map((ext: any) => ({
           ...ext, pluginId: id, nodeId,
-          component: markRaw(bindPluginComponent(ext.component, nodeId, id)),
+          ...(typeof ext.label === 'string' && ext.label ? { label: pluginI18n.t(ext.label) } : {}),
+          component: markRaw(bindPluginComponent(ext.component, nodeId, id, pluginI18n)),
           ...(ext.icon && typeof ext.icon === 'object' ? { icon: markRaw(ext.icon) } : {}),
         }));
       removers.push(...pluginRemovers);
+      for (const entry of createdGroups) {
+        permission.routers = [...(permission.routers || []), entry.route];
+      }
+      for (const { entry, spec } of groupMetaUpdates) {
+        if (!entry.hasTitle && spec.hasTitle) { entry.route.meta.title = spec.title; entry.hasTitle = true; }
+        if (!entry.hasIcon && spec.hasIcon) { entry.route.meta.icon = spec.icon; entry.hasIcon = true; }
+        if (!entry.hasOrder && spec.hasOrder) { entry.route.meta.orderNo = spec.orderNo; entry.hasOrder = true; }
+      }
       for (const { parent, route } of addedMenus) {
-        if (parent) parent.children = [...(parent.children || []), route];
-        else permission.routers = [...(permission.routers || []), route];
+        if (parent) {
+          if (parent.meta?.isPluginMenuGroup && (parent.children || []).some((c: any) => c.path === route.path)) {
+            console.warn(`插件 ${id} 在菜单分组 ${parent.meta.title} 中注册了重复路径: ${route.path}`);
+          }
+          parent.children = [...(parent.children || []), route];
+        } else permission.routers = [...(permission.routers || []), route];
       }
       addedNodePages.forEach(root => pluginNodePages.add(root));
       for (const full of addedAnon) {
@@ -126,8 +246,14 @@ function install(configs: Array<{ id: string; name?: string; config: any }>, nod
       for (const ext of slotExtensions) ui.registerExtension(ext.slot, ext, nodeId);
     } catch (error) {
       pluginRemovers.forEach(remove => remove());
+      createdGroups.forEach(entry => menuGroups.delete(entry.key));
       failed.push(name || id);
       console.error(`[MSLX Plugin] 插件 ${name || id} 注册失败:`, error);
+    }
+  }
+  for (const entry of menuGroups.values()) {
+    if (!entry.route.children.some((child: any) => child.meta?.hidden !== true)) {
+      entry.route.meta.hidden = true;
     }
   }
   permission.routers = [...permission.routers];
@@ -140,7 +266,7 @@ export function invalidateNodePlugins(nodeId: string) {
 }
 
 export function setPluginLoadError(nodeId: string, error: unknown) {
-  errors.set(nodeId, error instanceof Error ? error.message : '目标节点插件加载失败');
+  errors.set(nodeId, error instanceof Error ? error.message : t('目标节点插件加载失败'));
 }
 
 export function activatePluginNode(nodeId: string) {
@@ -151,7 +277,7 @@ export function activatePluginNode(nodeId: string) {
 function notifyFailedPlugins(action: string, names: string[]) {
   if (!names.length || typeof document === 'undefined') return;
   void import('tdesign-vue-next').then(({ MessagePlugin }) =>
-    MessagePlugin.warning(`部分插件${action}（${names.join('、')}），已跳过`),
+    MessagePlugin.warning(t('部分插件{0}（{1}），已跳过', [action, names.join('、')])),
   );
 }
 
@@ -171,7 +297,7 @@ export async function loadAllPlugins(nodeId = getPageNodeId(), force = false): P
       if (!cache.has(nodeId)) {
         if (nodeId !== 'local') {
           const protocol = await request.get<any>({ url: '/api/node/protocol' }, { targetNodeId: nodeId });
-          if (!protocol?.features?.pluginMultiNode) throw new Error('子节点不支持插件多节点适配，请一起升级主、子节点');
+          if (!protocol?.features?.pluginMultiNode) throw new Error(t('子节点不支持插件多节点适配，请一起升级主、子节点'));
         }
         const plugins = await getPluginList(undefined, nodeId);
         const failedLoad: string[] = [];
@@ -180,7 +306,7 @@ export async function loadAllPlugins(nodeId = getPageNodeId(), force = false): P
           try {
             const url = new URL(plugin.entryPath, getNodeTarget(nodeId).baseUrl);
             const module = await import(/* @vite-ignore */ url.toString());
-            if (!module.pluginConfig) throw new Error(`插件 ${plugin.name} 未导出 pluginConfig`);
+            if (!module.pluginConfig) throw new Error(t('插件 {0} 未导出 pluginConfig', [plugin.name]));
             return { id: plugin.id, name: plugin.name || plugin.id, config: module.pluginConfig };
           } catch (error) {
             failedLoad.push(plugin.name || plugin.id);
@@ -189,18 +315,18 @@ export async function loadAllPlugins(nodeId = getPageNodeId(), force = false): P
           }
         }));
         const configs = loaded.filter((item): item is { id: string; name: string; config: any } => item !== null);
-        if (currentOwner !== account() || attempt !== generation) throw new Error('插件目标或登录状态已变化');
+        if (currentOwner !== account() || attempt !== generation) throw new Error(t('插件目标或登录状态已变化'));
         cache.set(nodeId, configs);
-        notifyFailedPlugins('加载失败', failedLoad);
+        notifyFailedPlugins(t('加载失败'), failedLoad);
       }
-      if (currentOwner !== account() || attempt !== generation) throw new Error('插件目标或登录状态已变化');
-      notifyFailedPlugins('注册失败', install(cache.get(nodeId)!, nodeId));
+      if (currentOwner !== account() || attempt !== generation) throw new Error(t('插件目标或登录状态已变化'));
+      notifyFailedPlugins(t('注册失败'), install(cache.get(nodeId)!, nodeId));
       errors.delete(nodeId);
     } catch (error) {
       if (attempt === generation && currentOwner === account()) {
         clearRegistrations();
         cache.delete(nodeId);
-        errors.set(nodeId, error instanceof Error ? error.message : '插件加载失败');
+        errors.set(nodeId, error instanceof Error ? error.message : t('插件加载失败'));
       }
       throw error;
     }

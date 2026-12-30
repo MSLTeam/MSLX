@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { t } from '@/i18n';
 import defaultMascot from '@/assets/logo.png';
 
 interface Props {
@@ -11,8 +12,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  text: '正在加载中...',
-  description: '请稍候，正在获取最新数据',
+  text: t('正在加载中...'),
+  description: t('请稍候，正在获取最新数据'),
   minHeight: '400px',
   cardClass: '',
   image: '',

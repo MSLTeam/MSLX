@@ -42,14 +42,14 @@ public class OAuthController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "尚未配置MSL OAuth 2.0，请先前往MSLX设置中进行配置。",
+                    Message = T("尚未配置MSL OAuth 2.0，请先前往MSLX设置中进行配置。"),
                 });
             }
             var oauthUrl = $"https://user.mslmc.net/oauth/authorize?response_type=code&client_id={clientId}&redirect_uri={Uri.EscapeDataString(callback)}&state={state}";
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "获取成功",
+                Message = T("获取成功"),
                 Data = new
                 {
                     url = oauthUrl,
@@ -99,7 +99,7 @@ public class OAuthController : ControllerBase
             return StatusCode(403, new ApiResponse<object>
             {
                 Code = 403,
-                Message = $"您的 IP 已被暂时封禁，请于 {BanDuration.TotalMinutes} 分钟后再试。"
+                Message = T("您的 IP 已被暂时封禁，请于 {0} 分钟后再试。", BanDuration.TotalMinutes)
             });
         }
 
@@ -109,7 +109,7 @@ public class OAuthController : ControllerBase
             var user = IConfigBase.UserList.GetUserByOpenId(uid.ToString());
             if(user == null)
             {
-                throw new Exception("此MSL账户未绑定任何此MSLX实例的任何账户");
+                throw new Exception(T("此MSL账户未绑定任何此MSLX实例的任何账户"));
             }
 
             if (!isLocalIp) _cache.Remove(countKey);
@@ -141,7 +141,7 @@ public class OAuthController : ControllerBase
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "登录成功",
+                Message = T("登录成功"),
                 Data = resultData
             });
         }
@@ -160,7 +160,7 @@ public class OAuthController : ControllerBase
                     return StatusCode(403, new ApiResponse<object>
                     {
                         Code = 403,
-                        Message = $"错误次数过多，您的 IP 已被封禁 {BanDuration.TotalMinutes} 分钟。"
+                        Message = T("错误次数过多，您的 IP 已被封禁 {0} 分钟。", BanDuration.TotalMinutes)
                     });
                 }
                 _cache.Set(countKey, currentCount, ErrorCountWindow);
@@ -169,7 +169,7 @@ public class OAuthController : ControllerBase
             return StatusCode(401, new ApiResponse<object>
             {
                 Code = 401,
-                Message = "OAuth 验证或登录失败",
+                Message = T("OAuth 验证或登录失败"),
             });
         }
     }
@@ -182,7 +182,7 @@ public class OAuthController : ControllerBase
             var userId = User.FindFirst("UserId")?.Value;
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "未授权或Token无效" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("未授权或Token无效") });
             }
 
             uint mslUid = await GetOpenIDAsync(request.Code);
@@ -193,14 +193,14 @@ public class OAuthController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "绑定失败：用户不存在，或该MSL账户已被其他用户绑定。",
+                    Message = T("绑定失败：用户不存在，或该MSL账户已被其他用户绑定。"),
                 });
             }
 
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "绑定成功"
+                Message = T("绑定成功")
             });
         }
         catch (Exception e)
@@ -221,7 +221,7 @@ public class OAuthController : ControllerBase
             var userId = User.FindFirst("UserId")?.Value;
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized(new ApiResponse<object> { Code = 401, Message = "未授权或Token无效" });
+                return Unauthorized(new ApiResponse<object> { Code = 401, Message = T("未授权或Token无效") });
             }
 
             // 解绑
@@ -232,14 +232,14 @@ public class OAuthController : ControllerBase
                 return BadRequest(new ApiResponse<object>
                 {
                     Code = 400,
-                    Message = "解绑失败：用户不存在或发生错误",
+                    Message = T("解绑失败：用户不存在或发生错误"),
                 });
             }
 
             return Ok(new ApiResponse<object>
             {
                 Code = 200,
-                Message = "解绑成功"
+                Message = T("解绑成功")
             });
         }
         catch (Exception e)
@@ -259,7 +259,7 @@ public class OAuthController : ControllerBase
         var clientId = IConfigBase.Config.ReadConfig()["oAuthMSLClientID"]?.ToString();
         if (string.IsNullOrEmpty(clientId) || clientId.Length != 27)
         {
-            throw new Exception("尚未配置MSL OAuth 2.0，请先前往MSLX设置中进行配置。");
+            throw new Exception(T("尚未配置MSL OAuth 2.0，请先前往MSLX设置中进行配置。"));
         }
         HttpService.HttpResponse res = await MSLUser.PostAsync("/oauth/exchangeAccessToken", HttpService.PostContentType.Json, new
         {
@@ -287,10 +287,10 @@ public class OAuthController : ControllerBase
                         return uid;
                     }
                 }
-                throw new Exception("MSL用户中心获取用户信息失败！");
+                throw new Exception(T("MSL用户中心获取用户信息失败！"));
             }
         }
-        throw new Exception("MSL用户中心验证Code失败！");
+        throw new Exception(T("MSL用户中心验证Code失败！"));
     }
 }
 

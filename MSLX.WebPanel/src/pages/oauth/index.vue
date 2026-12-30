@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { CheckCircleFilledIcon, ErrorCircleFilledIcon } from 'tdesign-icons-vue-next';
@@ -36,7 +37,7 @@ const customBgVars = computed(() => {
 // 页面状态
 type PageStatus = 'loading' | 'success' | 'error';
 const status = ref<PageStatus>('loading');
-const loadingTip = ref('正在验证身份...');
+const loadingTip = ref(t('正在验证身份...'));
 const errorMsg = ref('');
 const successMsg = ref('');
 const countdown = ref(3);
@@ -48,7 +49,7 @@ const handleOAuth = async () => {
   // 基础参数检查
   if (!code || !state) {
     status.value = 'error';
-    errorMsg.value = '无效的回调参数，缺少 Code 或 State。';
+    errorMsg.value = t('无效的回调参数，缺少 Code 或 State。');
     return;
   }
 
@@ -58,7 +59,7 @@ const handleOAuth = async () => {
 
   if (state !== storedState) {
     status.value = 'error';
-    errorMsg.value = '安全校验失败 (State Mismatch)，请求可能被篡改。';
+    errorMsg.value = t('安全校验失败 (State Mismatch)，请求可能被篡改。');
     return;
   }
 
@@ -68,17 +69,17 @@ const handleOAuth = async () => {
     } else if (mode === 'bind') {
       await handleBind(code as string);
     } else {
-      throw new Error('未知的操作模式');
+      throw new Error(t('未知的操作模式'));
     }
   } catch (e: any) {
     status.value = 'error';
-    errorMsg.value = e.message || '处理请求时发生未知错误';
+    errorMsg.value = e.message || t('处理请求时发生未知错误');
   }
 };
 
 // --- 登录逻辑 ---
 const handleLogin = async (code: string) => {
-  loadingTip.value = '正在登录 MSLX...';
+  loadingTip.value = t('正在登录 MSLX...');
   try {
     const res: any = await request.post({
       url: '/api/auth/oauth/login',
@@ -86,7 +87,7 @@ const handleLogin = async (code: string) => {
     });
     await userStore.loginByOAuth(res);
     status.value = 'success';
-    successMsg.value = `欢迎回来，${userStore.userInfo.name || res.data.userInfo?.name}`;
+    successMsg.value = t('欢迎回来，{0}', [userStore.userInfo.name || res.data.userInfo?.name]);
     startCountdown('/dashboard/base');
   } catch (e) {
     status.value = 'error';
@@ -96,14 +97,14 @@ const handleLogin = async (code: string) => {
 
 // --- 绑定逻辑 ---
 const handleBind = async (code: string) => {
-  loadingTip.value = '正在绑定 MSL 账号...';
+  loadingTip.value = t('正在绑定 MSL 账号...');
   try {
     await request.post({
       url: '/api/auth/oauth/bind',
       data: { code },
     });
     status.value = 'success';
-    successMsg.value = '账号绑定成功！';
+    successMsg.value = t('账号绑定成功！');
     await userStore.getUserInfo();
     startCountdown('/settings');
   } catch (err) {
@@ -139,7 +140,7 @@ onMounted(() => {
     <div class="login-panel">
       <div class="login-container">
         <div class="title-container">
-          <h1 style="margin-bottom: 10px" class="title">MSL 统一身份认证</h1>
+          <h1 style="margin-bottom: 10px" class="title">{{ $t('MSL 统一身份认证') }}</h1>
         </div>
 
         <div class="callback-content">
@@ -152,26 +153,26 @@ onMounted(() => {
 
           <div v-else-if="status === 'success'" class="status-box success">
             <check-circle-filled-icon class="icon-success" />
-            <h2 class="status-title">操作成功</h2>
+            <h2 class="status-title">{{ $t('操作成功') }}</h2>
             <p class="desc">{{ successMsg }}</p>
-            <p class="sub-desc">{{ countdown }} 秒后自动跳转...</p>
+            <p class="sub-desc">{{ $t('{0} 秒后自动跳转...', [countdown]) }}</p>
             <div class="btn-group">
               <t-button block size="large" class="login-btn" @click="router.push('/dashboard/base')">
-                立即进入
+                {{ $t('立即进入') }}
               </t-button>
             </div>
           </div>
 
           <div v-else class="status-box error">
             <error-circle-filled-icon class="icon-error" />
-            <h2 class="status-title">操作失败</h2>
+            <h2 class="status-title">{{ $t('操作失败') }}</h2>
 
             <div class="error-msg-box">
               {{ errorMsg }}
             </div>
 
             <div class="btn-group">
-              <t-button block size="large" class="login-btn" @click="goBack"> 返回登录页 </t-button>
+              <t-button block size="large" class="login-btn" @click="goBack"> {{ $t('返回登录页') }} </t-button>
             </div>
           </div>
         </div>

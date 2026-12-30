@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import axios, { AxiosRequestConfig, AxiosInstance, AxiosResponse, AxiosError,InternalAxiosRequestConfig } from 'axios';
 import { stringify } from 'qs';
 import isFunction from 'lodash/isFunction';
@@ -161,7 +162,7 @@ export class VAxios {
               const ret = transformRequestHook(res, opt);
               resolve(ret);
             } catch (err) {
-              reject(err || new Error('请求错误!'));
+              reject(err || new Error(t('请求错误!')));
             }
             return;
           }
